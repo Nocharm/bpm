@@ -1,6 +1,6 @@
 # 설계 기록 (Design Specs)
 
-기능별 설계 스냅샷(날짜별). **main에 머지된 기능의 스냅샷은 폐기한다** — git history가 보존하므로 저장소에는 아직 소비될 문서만 남긴다(2026-08-12 정리, `rules/common/documentation.md`). 살아있는 명세는 `docs/spec.md`, 진행 로그는 `PROGRESS.md`.
+기능별 설계 스냅샷(날짜별). **main에 머지된 기능의 스냅샷은 폐기한다** — git history가 보존하므로 저장소에는 아직 소비될 문서만 남긴다(2026-08-12 정리, `docs/README.md` "문서 정리 정책"). 살아있는 명세는 `docs/spec.md`, 진행 로그는 `PROGRESS.md`.
 
 남은 문서가 코드 주석(`// 설계: docs/design/…`)에서 참조되는 동안은 옮기거나 삭제할 때 `git grep "docs/design/"`으로 참조를 함께 정리한다. 폐기된 스냅샷의 주석 참조는 경로 없이 파일명만 남겨뒀다(git history에서 조회).
 

@@ -3,6 +3,11 @@
 프로젝트 진행 로그. 커밋 직전 갱신 (`rules/common/git.md`). **한 줄 요약만** — 상세는 git 이력·`docs/spec.md` 참조.
 최근 요약만 유지하고, 이전 상세 이력은 [`docs/history/PROGRESS-archive.md`](docs/history/PROGRESS-archive.md)(2026-07-20 전체 스냅샷 + 이후 이동분) + git history로 아카이브한다.
 
+## 2026-11-30 — 늘 실리는 md 다이어트 · 교정 사다리 (docs/md-diet)
+
+- 매 세션 실리던 CLAUDE.md+규칙 102KB를 28KB로. 상태 줄은 `docs/history/feature-log.md`, Lessons 계약 20항목은 원문 그대로 `docs/lessons/contracts.md`(루트엔 같은 이름 한 줄 포인터), 일반 규칙 6개는 `conventions.md`로 합치고 프런트·백엔드 규칙은 폴더 CLAUDE.md가 싣는다. main 머지 절차는 `docs/deploy/release.md`+`/release`. 옛 파일의 백틱 식별자는 일반 규칙 예시를 빼고 전부 새 위치에 남았다(스크립트 대조).
+- sop-archivist에서 효과를 본 "일 크기에 맞는 절차"와 `/harden`, 편집 직후 lint hook(에디터 page.tsx는 26초라 제외)을 들였다. 같은 교정이 두 번째면 산문 대신 검사로.
+
 ## 2026-11-13 — AI 인터뷰 그리기(안 생성) 운영 전멸 수정 (v1.10.0, main 머지)
 
 - 원인: 드래프터만 사고량을 생략(GLM-5.3 최대 사고)해 매 호출이 `AI_MAX_TOKENS` 8000 상한을 사고로 다 썼다(실패 행 completion이 전부 8000의 배수, 나머지는 타임아웃). 처방: 드래프터를 high로, `_ask_json`은 예산 소진 응답(빈·상한에 닿아 잘린 본문)이면 교정 문구 없이 같은 메시지를 low로 재시도. 로그에 예외 형식명·completion 토큰 추가. 상한·타임아웃 기본값은 그대로(올리면 생성 시간만 늘어 타임아웃 악화).

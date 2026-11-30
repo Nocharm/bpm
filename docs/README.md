@@ -6,6 +6,7 @@
 - [`spec.md`](spec.md) — 기능 명세(데이터 모델·UX·구현 순서). **살아있는 명세**.
 
 ## 배포 · DB ([`deploy/`](deploy/))
+- [`deploy/release.md`](deploy/release.md) — main 머지 · 서비스 버전 · 태그 · 배포 기록 절차(`/release`가 따른다).
 - [`deploy/setup-once.md`](deploy/setup-once.md) — **초기 1회 셋업 모음**(스택 구축 1회 A절 · 릴리스 이후 1회 B절). 다른 배포 문서가 여기를 참조한다.
 - [`deploy/gitlab-runner.md`](deploy/gitlab-runner.md) — **사내 GitLab Runner 배포 파이프라인**(운영 9900 ▶·개발 9901 자동, 러너 등록·GitLab 설정·배포 폴더·내부 대역 → `FORWARDED_ALLOW_IPS`·손으로 띄운 스택에서 넘어가기·롤백·비상 수동 경로·트러블슈팅).
 - [`deploy/deploy.md`](deploy/deploy.md) — 서버 docker-compose 배포 절차(매 배포 반복분 — 포트·nginx 토폴로지·인증 모드·헬스체크·트러블슈팅·롤백).
@@ -29,9 +30,10 @@
 
 ## 교훈 ([`lessons/`](lessons/README.md))
 캔버스 에디터(React Flow) 시행착오 방지 — 좌표·렌더·검증 함정. 에디터(`page.tsx`) 수정 전 필독.
+- [`lessons/contracts.md`](lessons/contracts.md) — 계약 · 이중 구현 체크리스트(노드 속성 추가 열거 지점, FE↔BE 동치 구현, 핸들 · 출력 · 엣지 규칙). 루트 CLAUDE.md는 항목마다 한 줄 포인터만 둔다.
 
 ## 설계 기록 ([`design/`](design/README.md))
-아직 소비될 설계 문서만 유지(컨설턴트 체계 스키마·엔진, 인터뷰 임포트 어댑터 원설계 — 둘 다 코드 주석이 경로로 참조) — 전체 목록은 [`design/README.md`](design/README.md). **main 머지된 기능의 스냅샷은 폐기** — git history에서 조회(`rules/common/documentation.md`).
+아직 소비될 설계 문서만 유지(컨설턴트 체계 스키마·엔진, 인터뷰 임포트 어댑터 원설계 — 둘 다 코드 주석이 경로로 참조) — 전체 목록은 [`design/README.md`](design/README.md). **main 머지된 기능의 스냅샷은 폐기** — git history에서 조회(아래 "문서 정리 정책").
 
 ## 릴리스 공지 ([`notices/`](notices/))
 - [2026-11-10](notices/2026-11-10-release.md) — v1.8.0 공지 초안(v1.7.1 초안에 2026-11-12 화면 다듬기 절을 더함). v1.5.0 공지 이후 변경(한국어 "실행" → "Run", Run 소개 말풍선·Draft의 게시본으로 가기·홈 첫 Run 권유, 서브프로세스 목록 우클릭 후 S, 개발 서버 포트 9901).
@@ -47,4 +49,16 @@ CSV 임포트 샘플 3종(procurement·recruitment·incident-change).
 
 ## 아카이브 ([`history/`](history/))
 - [`history/PROGRESS-archive.md`](history/PROGRESS-archive.md) — 루트 `PROGRESS.md`에서 옮긴 이전 진행 로그(이동분은 원문 그대로, 최신 이동분이 위).
+- [`history/feature-log.md`](history/feature-log.md) — 루트 CLAUDE.md 상단에 쌓이던 기능 묶음 상태 줄(⑤~㉔, main 머지 기준) 원문.
 - [`history/release-notices.md`](history/release-notices.md) — 2026-07 ~ 2026-10 릴리스 공지 원문 모음(미게시 초안 포함).
+
+## 문서 정리 정책
+
+문서는 카테고리 폴더로 정리한다. 인덱스는 이 문서다. 원문은 `rules/common/documentation.md`에 있던 절(2026-11-30 이동).
+
+- **루트 유지**: `docs/spec.md`(살아있는 기능 명세 — 코드 다수가 `docs/spec.md §X`로 참조하니 이동 금지), `docs/README.md`(인덱스).
+- **카테고리 폴더**: `docs/deploy/`(배포·DB 시드·마이그레이션) · `docs/qa/`(검증·감사) · `docs/design/`(기능별 설계 스냅샷 + 분야별 인덱스) · `docs/manual/` · `docs/lessons/` · `docs/notices/` · `docs/samples/` · `docs/history/`(아카이브).
+- **설계 문서 참조 불변식**: `docs/design/*-design.md`는 **소스 코드 주석(`// 설계: docs/design/…`)이 정확한 경로로 참조**한다. 옮기거나 이름을 바꾸면 `git grep "docs/design/"`로 그 참조도 반드시 함께 갱신한다.
+- **설계 스냅샷 폐기 정책**: 기능이 **main에 머지되면 해당 설계 스냅샷은 삭제**한다(git history가 보존). 저장소에는 아직 소비될 문서(미구현 트랙·대기 중 계약·핸드오프)만 남긴다. **단, 개발 중 자주 참조하는 불변식·계약은 삭제 전에 살아있는 문서(CLAUDE.md 계약 섹션·`docs/lessons/`·`docs/spec.md`)로 흡수했는지 확인하고, 흡수가 어색하면 파일을 유지한다.** 삭제 시 `git grep`으로 코드 주석 참조는 `docs/design/` 경로 접두를 떼 파일명만 남기고, 문서 링크는 라벨 텍스트로 강등한다. 완료된 기능의 구현 플랜(`docs/superpowers/plans/`)도 동일하게 삭제.
+- **새 문서**: 위 카테고리 중 하나에 넣고 `docs/README.md` 인덱스(설계 문서면 `docs/design/README.md`도)에 한 줄 추가한다. 문서를 옮기면 `git grep`으로 참조를 전수 갱신하고 끊긴 링크가 없는지 확인한다.
+- **PROGRESS 아카이브**: 루트 `PROGRESS.md`는 최근 항목만 유지하고, 오래된 상세 항목은 `docs/history/PROGRESS-archive.md`로 옮긴다(더 오래된 것은 git history).

@@ -1,7 +1,7 @@
 # Changelog
 
 서비스 버전 기록. 버전 값은 `frontend/package.json` `version` 하나이고, 빌드 때 상단 바 서비스 이름 옆에 `vX.Y.Z`로 보인다.
-**main 머지마다 버전을 올리고 `vX.Y.Z` 태그를 단다**(규칙: [`rules/common/git.md`](rules/common/git.md) "On Main Merge — 서비스 버전").
+**main 머지마다 버전을 올리고 `vX.Y.Z` 태그를 단다**(규칙: [`rules/common/git.md`](rules/common/git.md), 절차: [`docs/deploy/release.md`](docs/deploy/release.md)).
 상세 작업 로그는 [`PROGRESS.md`](PROGRESS.md), 사용자 공지는 [`docs/notices/`](docs/notices/).
 
 ## v1.10.0 — 2026-11-13 (운영 미배포)

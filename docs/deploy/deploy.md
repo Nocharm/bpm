@@ -119,7 +119,7 @@ AI_ENDPOINTS=
 
 GitLab 파이프라인의 배포 Job이 `ci/deploy.sh`로 배포 폴더를 checkout으로 바꾸고 `docker compose -p <프로젝트> up -d --build` → proxy 재시작(운영은 db-backup 재생성) → 헬스체크까지 한다([`gitlab-runner.md`](gitlab-runner.md) 4절). 아래 "`up -d`로 반영"은 `.env`만 바꾸고 파이프라인을 다시 돌리는 것을 뜻한다(같은 문서 5절).
 
-- **배포 단위는 서비스 버전**(`vX.Y.Z` 태그, 맨 위 항목은 루트 `CHANGELOG.md`). 버전마다 배포 메모(사이드카 재생성 등)가 CHANGELOG에 있으니 배포 전에 읽는다. 버전 규칙은 `rules/common/git.md` "On Main Merge — 서비스 버전".
+- **배포 단위는 서비스 버전**(`vX.Y.Z` 태그, 맨 위 항목은 루트 `CHANGELOG.md`). 버전마다 배포 메모(사이드카 재생성 등)가 CHANGELOG에 있으니 배포 전에 읽는다. 버전 규칙은 `docs/deploy/release.md`.
 
 - `AUTH_MODE`/`AUTH_ENABLED`/`KEYCLOAK_*`/`AUTH_JWT_SECRET`는 backend **런타임** 환경변수(§2.1) → 값만 바꾸면 `docker compose up -d`(재빌드 불필요)로 backend 재생성 시 반영. frontend는 부팅 시 backend에 조회하므로 재빌드 불필요.
 - `LDAP_*`는 backend **런타임** 환경변수 → 값만 바꾸면 `docker compose up -d`(재빌드 불필요)로 backend 재생성 시 반영.

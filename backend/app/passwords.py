@@ -1,4 +1,4 @@
-"""로컬 계정 비밀번호 해싱 — stdlib scrypt (새 의존성 없이, rules/common/dependencies.md)."""
+"""로컬 계정 비밀번호 해싱 — stdlib scrypt (새 의존성 없이, rules/common/conventions.md)."""
 
 import hashlib
 import hmac

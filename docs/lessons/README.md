@@ -11,5 +11,6 @@
 | [browser-verification.md](browser-verification.md) | Playwright로 캔버스 동작을 검증할 때 (dev.db 오염 함정 필독, 워크트리 세션 Bash 제약) |
 | [react-ts-patterns.md](react-ts-patterns.md) | useCallback deps/TDZ, ref 미러, 큰 상태 모델 변경, 이펙트 내 setState(rAF/then 콜백), Tailwind display 클래스 충돌 |
 | [settings-and-forms.md](settings-and-forms.md) | 설정/관리자 화면·모달/피커/카드 헤더·소프트삭제 백엔드를 건드릴 때 (비캔버스) |
+| [contracts.md](contracts.md) | 노드 필드 추가, FE↔BE 이중 구현(서명·duration·레이아웃·Run), 하위프로세스 핸들·출력 규칙·엣지 경로, 인터뷰 JSON·내보내기 열을 건드릴 때 (루트 CLAUDE.md는 한 줄 포인터만) |
 
 > 설계 기록은 `docs/design/`(아직 소비될 문서만 유지 — 머지된 스냅샷은 git history), 진행 현황은 `PROGRESS.md` 참조.

@@ -1,79 +1,18 @@
 # Python Rules
 
-Rules for Python projects. Imported by the main CLAUDE.md.
+backend 규칙. 공통 규칙은 `rules/common/conventions.md`.
 
----
-
-## Import Order
-
-```python
-import stdlib_module          # 1. Standard library
-
-import third_party_module     # 2. Third-party packages
-
-from app.module import thing  # 3. Local imports
-```
-
-Blank line between each group. No wildcard imports (`from x import *`).
-
----
-
-## Type Hints
-
-- All function signatures must include parameter types and return type.
-- Use `X | None` over `Optional[X]` (Python 3.10+).
-- Use `list[str]` over `List[str]` (Python 3.9+).
-- Complex types deserve a type alias with a descriptive name.
-
----
-
-## Naming
-
-| Target | Convention | Example |
-|--------|-----------|---------|
-| Functions/variables | `snake_case` | `get_user_data` |
-| Classes | `PascalCase` | `UserProfile` |
-| Constants | `UPPER_SNAKE_CASE` | `MAX_RETRY_COUNT` |
-| Bool variables | `is_` / `has_` prefix | `is_valid`, `has_permission` |
-| Private | `_` prefix | `_internal_helper` |
-| Collections | Plural nouns | `results`, `users` |
-
-**Function names must start with a verb** — verb→purpose table is shared in `rules/common/naming.md`. Python casing: `get_user`, `create_session`, `is_valid()`.
-
----
+- **배포 런타임은 Python 3.11**(`python:3.11-slim`) — 로컬이 3.12+여도 상위 문법(PEP 695 등)을 쓰지 않는다. `backend/ruff.toml` `target-version = "py311"`이 가드, 확실한 검증은 3.11 venv로 `import app.main`.
+- 함수 시그니처에 매개변수 · 반환 타입을 단다. `X | None`, `list[str]`. 복잡한 타입은 이름 있는 별칭.
+- 이름: 함수 · 변수 `snake_case`, 클래스 `PascalCase`, 상수 `UPPER_SNAKE_CASE`, 참거짓 `is_`/`has_`, 내부 `_` 접두. 함수는 동사로 시작.
+- import는 표준 → 서드파티 → 로컬, 그룹 사이 빈 줄, `*` import 금지. 중첩 함수는 2단까지.
+- API 입출력 검증은 Pydantic, 검증이 필요 없는 내부 자료는 dataclass.
 
 ## Async
 
-- Use `async/await` for I/O-bound operations (network, file, DB).
-- CPU-bound work stays synchronous or uses `ProcessPoolExecutor`.
-- Never mix blocking calls inside async functions without `run_in_executor`.
+- I/O(네트워크 · 파일 · DB)는 `async/await`. CPU 작업은 동기로 두거나 `ProcessPoolExecutor`.
+- async 함수 안에서 블로킹 호출(DNS `getaddrinfo` 등)은 `run_in_executor`로 이벤트 루프 밖에서.
 
----
+## 의존성
 
-## Data Validation
-
-- Use **Pydantic** models for API request/response validation.
-- Use **dataclasses** for internal data structures without validation needs.
-- Never trust raw user input — validate at the API boundary.
-
----
-
-## Dependencies
-
-```
-requirements.txt          # Production only
-requirements-dev.txt      # Dev/test — first line: -r requirements.txt
-```
-
-- Dockerfile installs `requirements.txt` only.
-- Virtual environment: `.venv/`, included in `.gitignore`.
-- Prefer `uv pip install -r requirements.txt` for speed. Fallback to `pip install -r requirements.txt` if `uv` is unavailable.
-
----
-
-## Code Style
-
-- Follow PEP 8. Enforce with `ruff` or `black`.
-- Max line length: project convention (88 for black, 120 common alternative).
-- One blank line between functions, two blank lines between top-level definitions.
-- Avoid nested functions deeper than 2 levels — extract to helper.
+- `requirements.txt`(운영) / `requirements-dev.txt`(개발, 첫 줄 `-r requirements.txt`). Dockerfile은 `requirements.txt`만 설치. venv는 `.venv/`. 사내 로컬은 uv 불가 → pip.
