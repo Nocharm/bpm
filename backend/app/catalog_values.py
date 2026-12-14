@@ -90,14 +90,14 @@ async def list_nonstandard_values(session: AsyncSession, kind: str) -> list[NonS
                 func.count(distinct(Node.version_id)),
             )
             .join(MapVersion, MapVersion.id == Node.version_id)
-            .where(spec.node_column != "")
+            .where(func.trim(spec.node_column) != "")
             .group_by(spec.node_column, MapVersion.map_id)
         )
     ).all()
     map_rows = (
         await session.execute(
             select(spec.map_column, ProcessMap.id).where(
-                spec.map_column.is_not(None), spec.map_column != ""
+                spec.map_column.is_not(None), func.trim(spec.map_column) != ""
             )
         )
     ).all()
@@ -174,7 +174,7 @@ async def replace_catalog_value(
     if version_ids:
         await session.execute(
             update(Node)
-            .where(spec.node_column == value)
+            .where(spec.node_column == value, Node.version_id.in_(version_ids))  # 집계 뒤 새로 값을 얻은 버전은 이벤트 없이 바꾸지 않는다
             .values({spec.node_column.key: to})
             .execution_options(synchronize_session=False)
         )

@@ -253,3 +253,35 @@ def test_replace_alias_respects_alias_cap(client: TestClient) -> None:
     catalog = {e["value"]: e["aliases"] for e in client.get("/api/catalogs").json()["systems"]}
     assert catalog[f"CAP-{tag}"] == full
     _put_catalog(client, "systems", [])
+
+
+def test_list_skips_whitespace_only_values(client: TestClient) -> None:
+    """공백뿐인 값은 바꾸기가 항상 422라 목록에 올리지 않는다(노드 행·SP 지정 맵 행 모두)."""
+    _seed_map(["published"], [["   "]], sp_value="  ")
+
+    assert _row(client, "systems", "   ") is None
+    assert _row(client, "systems", "  ") is None
+
+
+def test_put_graph_returns_rev_measured_before_commit(client: TestClient) -> None:
+    """PUT 응답 rev는 커밋 뒤 재조회가 아니라 잠금 안에서 잰 값 — 표준화 이후 PUT은 새 rev, GET과 같다."""
+    tag = _uid()
+    canonical, old = f"EAM-{tag}", f"old eam {tag}"
+    _put_catalog(client, "systems", [{"value": canonical, "aliases": []}])
+    created = client.post(
+        "/api/maps", json={"owning_department": "Owning Anchor Division", "name": f"rev probe {tag}"}
+    ).json()
+    version_id = created["versions"][0]["id"]
+    client.post(f"/api/versions/{version_id}/checkout", json={})
+    graph = {"nodes": [{"id": f"rv-s-{tag}", "title": "시작", "node_type": "start"},
+                       {"id": f"rv-p-{tag}", "title": "작업", "system": old}], "edges": []}
+    assert client.put(f"/api/versions/{version_id}/graph", json=graph).json()["standardized_rev"] == 0
+    client.post("/api/admin/catalog-values/systems/replace", json={"value": old, "to": canonical})
+    fresh = client.get(f"/api/versions/{version_id}/graph").json()
+
+    put = client.put(
+        f"/api/versions/{version_id}/graph", json={**graph, "base_standardized_rev": fresh["standardized_rev"]}
+    ).json()
+
+    assert put["standardized_rev"] == fresh["standardized_rev"] > 0
+    _put_catalog(client, "systems", [])

@@ -51,8 +51,15 @@ def _node_group_ids(node: Node) -> list[str]:
     return [node.group_id] if node.group_id else []
 
 
-async def _load_graph(session: AsyncSession, version_id: int, user: str) -> GraphOut:
-    """버전 그래프 + subprocess refs. refs는 user가 볼 수 없는 미지정 링크 맵을 가린다."""
+async def _load_graph(
+    session: AsyncSession, version_id: int, user: str, standardized_rev: int | None = None
+) -> GraphOut:
+    """버전 그래프 + subprocess refs. refs는 user가 볼 수 없는 미지정 링크 맵을 가린다.
+    standardized_rev를 주면 다시 읽지 않는다 — PUT은 버전 행 잠금 안에서 잰 값을 돌려줘야 한다."""
+    # 노드보다 먼저 읽는다 — 그 사이 관리자 일괄 변경이 커밋되면 새 rev에 옛 값이 실리는 대신
+    # 옛 rev에 새 값이 실려 불필요한 409만 난다(안전한 쪽)
+    if standardized_rev is None:
+        standardized_rev = await get_standardized_rev(session, version_id)
     node_rows = (
         await session.scalars(
             select(Node).where(Node.version_id == version_id).order_by(Node.sort_order)
@@ -85,7 +92,7 @@ async def _load_graph(session: AsyncSession, version_id: int, user: str) -> Grap
     )
     return GraphOut(
         nodes=nodes, edges=edges, groups=groups, subprocess_refs=refs,
-        standardized_rev=await get_standardized_rev(session, version_id),
+        standardized_rev=standardized_rev,
     )
 
 
@@ -273,9 +280,8 @@ async def replace_graph(
     # 커밋 뒤 옛 값을 덮는 경합이 없다(Postgres READ COMMITTED. sqlite는 FOR UPDATE를 무시하지만 쓰기가 직렬이다)
     if payload.base_standardized_rev is not None:
         await session.execute(select(MapVersion.id).where(MapVersion.id == version_id).with_for_update())
-    if payload.base_standardized_rev is not None and (
-        await get_standardized_rev(session, version_id) > payload.base_standardized_rev
-    ):
+    current_rev = await get_standardized_rev(session, version_id)
+    if payload.base_standardized_rev is not None and current_rev > payload.base_standardized_rev:
         raise HTTPException(
             status_code=409,
             detail="values were standardized by an admin since this graph was loaded - reload to continue",
@@ -608,4 +614,6 @@ async def replace_graph(
 
     version.updated_at = now  # 그래프 내용 갱신도 버전 갱신 시각에 반영 — 인터뷰 충돌 경고의 신호원 (final review C1)
     await session.commit()
-    return await _load_graph(session, version_id, user)
+    # 잠금 안에서 잰 rev를 돌려준다 — 커밋 뒤에 다시 읽으면 그 사이 관리자 변경의 새 rev가 옛 노드 값에 붙어
+    # 다음 저장이 가드를 통과해 표준화를 되돌린다
+    return await _load_graph(session, version_id, user, standardized_rev=current_rev)
