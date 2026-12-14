@@ -239,7 +239,7 @@ def test_removing_nodes_cleans_up(client: TestClient) -> None:
     saved = client.get(f"/api/versions/{version_id}/graph").json()
 
     assert saved == {
-        "nodes": [], "edges": [], "groups": [], "locked": False, "subprocess_refs": {},
+        "nodes": [], "edges": [], "groups": [], "locked": False, "subprocess_refs": {}, "standardized_rev": 0,
     }
 
 

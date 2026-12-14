@@ -63,6 +63,16 @@ contracts.md·CLAUDE.md의 "폐기 컬럼은 모델에서 지우지 않는다" �
   "이 표기를 별칭으로 등록" `CheckInput` 기본 켜짐, 바뀔 건수 안내, 적용. 적용 후 목록·카탈로그 다시 읽기(`invalidateCatalogs`).
   "목록에 추가"는 기존 카드 초안에 항목 추가(저장은 카드의 저장 버튼). 비sysadmin에게는 구역을 그리지 않는다.
 - 버전 이력 타임라인이 새 event_type을 모르면 표시 문구를 추가한다.
+- **구현 메모(설계와 다르게 간 곳, 2026-12-15)**:
+  - 열린 에디터 충돌 신호는 `updated_at`이 아니라 `standardized_rev`다. 그래프 PUT엔 기준 시각 검사가 없고(점유 잠금만), `updated_at`은
+    체크아웃 폴링(10초)마다 onupdate로 올라 기준으로 쓸 수 없다. GET 그래프가 마지막 `value_standardized` 이벤트 id를 싣고, 에디터가
+    PUT `base_standardized_rev`로 돌려보내면 그 뒤 표준화가 있었을 때 409("values were standardized", FE `apiError.valuesStandardized`).
+    생략하면 검사하지 않는다(새 버전을 채우는 생성 경로). `updated_at`은 설계대로 올린다(인터뷰 충돌 경고 신호).
+  - SP 지정 값(`sp_system`·`sp_assignee_role`)이 바뀐 맵은 버전 이벤트 없이 `sp_changed_by/at`을 갱신한다(SP 지정 변경 관례, 고아 참조 `sp_dept`와 같다).
+    그래서 `version_count`는 노드가 바뀌는 버전 수다.
+  - 시스템 `to`가 `Other`면 422 — Other 값은 그 자체가 비표준이라 바꿀 대상이 될 수 없다. FE 대상 목록에서도 뺀다.
+  - 건수·교체 범위에 휴지통 맵도 들어간다(복구하면 같은 값으로 돌아오지 않게).
+  - 카드에 저장 안 한 변경이 있으면 바꾸기를 막는다 — 바꾸기 뒤 목록 재조회가 카드 초안을 서버 값으로 덮는다.
 
 ## DB 삭제 방식 (D·C·B 공통)
 `db.py`의 기존 `_drop_legacy_sp_description` 방식: `init_models()`에서 `inspect`로 있을 때만 `ALTER TABLE … DROP COLUMN` /

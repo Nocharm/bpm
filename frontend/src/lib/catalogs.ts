@@ -101,3 +101,11 @@ export function formatSystem(value: string | null | undefined, otherLabel: strin
   const system = value ?? "";
   return system === OTHER_SYSTEM ? otherLabel : system;
 }
+
+/** 비표준 값 바꾸기 대상 — 저장된 목록의 정식 표기. 시스템 Other는 목록 밖 값을 적는 입구라 대상에서 뺀다
+ *  (BE `catalog_values.replace_catalog_value`가 to=Other를 422로 거절하는 것과 같다, design 2026-12-14 §E) */
+export function listReplaceTargets(entries: readonly CatalogEntry[], kind: "systems" | "roles"): string[] {
+  return entries
+    .map((entry) => entry.value)
+    .filter((value) => kind !== "systems" || value !== OTHER_SYSTEM);
+}

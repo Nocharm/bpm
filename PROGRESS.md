@@ -13,6 +13,8 @@
 - C: 엔트리 `label`·`externalTasks[].note`는 0.5 계약 키라 경고 없이 받되 버린다(샘플·AI 프롬프트가 아직 싣는다). 홈 맵 상세는 설명이 전체 폭.
 - B: 원문 메모(`nodes.system_fallback`·`process_maps.sp_*_fallback` 5종)와 그 화면·API를 지웠다. 시스템은 이제 역할처럼 목록 값·별칭이면 정식 표기, 아니면 적은 그대로 저장(BE `commit_system` ↔ FE `commitSystem`). Other를 고르면 그 자리에 입력칸이 열려 적은 이름이 값이 되고, 비우고 닫으면 Other로 남는다.
 - B: DROP 전 같은 트랜잭션에서 `system='Other'`+메모 행만 메모를 시스템 값으로 옮긴다(`_carry_other_system_fallbacks`, 100자 절단, 다시 돌면 무변경). 다른 원문 메모는 버린다(사용자 결정). 임포트 서명에서 `system_fallback`이 빠져 기존 맵 첫 재등록은 한 번 "변경"으로 잡힌다.
+- E: 설정 Catalogs 카드 아래 "비표준 값" 구역(사용 중 값 칩·`available_systems` 대체) + sysadmin API `GET/POST /admin/catalog-values/{kind}[/replace]`. 목록 밖 값이 적은 그대로 쌓이므로 모든 버전에서 정확히 같은 값만 목록 값으로 일괄 교체(승인·새 Draft 없음, 버전마다 `value_standardized` 이벤트, 별칭 등록 선택).
+- E: 그래프 PUT엔 낡은 쓰기 검사가 없고(점유 잠금뿐) `updated_at`은 체크아웃 폴링마다 올라 쓸 수 없어, GET이 주는 `standardized_rev`(마지막 표준화 이벤트 id)를 에디터가 PUT `base_standardized_rev`로 돌려보내 일괄 변경 뒤 옛 값 되쓰기를 409로 막는다.
 
 ## 2026-11-30 — 늘 실리는 md 다이어트 · 교정 사다리 (docs/md-diet)
 

@@ -1346,6 +1346,9 @@ class GraphIn(BaseModel):
     nodes: list[NodeIn]
     edges: list[EdgeIn]
     groups: list[GroupIn] = []
+    # 읽을 때 받은 GraphOut.standardized_rev — 그 뒤 관리자가 값을 표준화했으면 409(낡은 값 되쓰기 방지).
+    # None이면 검사 생략(새 버전을 채우는 생성 경로 등)
+    base_standardized_rev: int | None = None
 
 
 class SubprocessRefOut(BaseModel):
@@ -1444,6 +1447,8 @@ class GraphOut(BaseModel):
     locked: bool = False  # True → caller is below viewer; empty payload, no graph built
     # 그래프 내 subprocess 노드들의 linked_map_id별 지정 정보 — 경고·잠금·어트리뷰트 표시 소스
     subprocess_refs: dict[int, SubprocessRefOut] = {}
+    # 마지막 값 표준화 이벤트 id(없으면 0) — 저장 때 GraphIn.base_standardized_rev로 돌려보낸다 (design 2026-12-14 §E)
+    standardized_rev: int = 0
 
 
 class VersionGraphOut(BaseModel):
@@ -2114,8 +2119,6 @@ class AppSettingsOut(BaseModel):
     # 관리 목록(카탈로그) — 역할·시스템 자동완성 옵션 + 별칭 (design 2026-09-11 §3.1, 2026-09-12 §1)
     assignee_roles: list[CatalogEntryOut] = []
     systems: list[CatalogEntryOut] = []
-    # nodes.system ∪ process_maps.sp_system distinct — 관리자가 사용 중 값을 목록으로 승격하는 후보(읽기전용)
-    available_systems: list[str] = []
     updated_by: str | None = None
     updated_at: datetime | None = None
 
@@ -2141,6 +2144,33 @@ class AppSettingsUpdate(BaseModel):
     # 문자열은 별칭 없는 엔트리로 승격(구 클라이언트·스크립트 호환)
     assignee_roles: list[CatalogEntryIn | str] | None = Field(default=None, max_length=500)
     systems: list[CatalogEntryIn | str] | None = Field(default=None, max_length=500)
+
+
+class CatalogValueOut(BaseModel):
+    """카탈로그 비표준 값 한 줄 — 모든 버전 기준 사용 건수 (design 2026-12-14 §E)."""
+
+    value: str
+    # 별칭·대소문자로 맞는 정식 표기(바꾸기 창 미리 선택). 목록 밖 값·시스템 Other는 None
+    suggested: str | None = None
+    node_count: int
+    # 노드가 있는 버전의 맵 ∪ SP 지정 값을 가진 맵
+    map_count: int
+    # 바꾸면 이벤트가 남는 버전 수(노드가 있는 버전)
+    version_count: int
+
+
+class CatalogValueReplaceIn(BaseModel):
+    value: str = Field(min_length=1, max_length=100)
+    # 카탈로그 정식 표기여야 한다(라우터 422)
+    to: str = Field(min_length=1, max_length=100)
+    # value를 to 항목 별칭에 추가 — 이미 어떤 값·별칭과 겹치거나 별칭 상한이면 조용히 건너뛴다
+    add_alias: bool = True
+
+
+class CatalogValueReplaceOut(BaseModel):
+    nodes: int
+    maps: int
+    versions: int
 
 
 class CatalogsOut(BaseModel):

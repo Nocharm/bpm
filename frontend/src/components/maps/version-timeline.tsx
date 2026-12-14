@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 
-import { ArrowRight, BadgeCheck, Check, ChevronRight, Clock, GitCommit, Layers, Link2, type LucideIcon, MessageSquare, MousePointerClick, Plus, Send, TimerOff, Undo2, Upload, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, Check, ChevronRight, Clock, GitCommit, Layers, Link2, type LucideIcon, MessageSquare, MousePointerClick, Plus, Replace, Send, TimerOff, Undo2, Upload, X } from "lucide-react";
 
 import type { VersionDetail, VersionEvent } from "@/lib/api";
 import { CommentHistoryModal } from "@/components/version/comment-history-modal";
@@ -29,6 +29,8 @@ const EVENT_LABEL: Record<string, MessageKey> = {
   withdrawn: "home.verEvent.withdrawn",
   expired: "home.verEvent.expired",
   external_linked: "home.verEvent.external_linked",
+  // 관리자 카탈로그 값 일괄 표준화 — note에 "system: 옛 값 → 목록 값" (design 2026-12-14 §E)
+  value_standardized: "home.verEvent.value_standardized",
 };
 
 // 이벤트 칩/단계 아이콘 / icon per event type.
@@ -42,6 +44,7 @@ function EventIcon({ type }: { type: string }) {
   if (type === "withdrawn") return <Undo2 size={12} strokeWidth={1.5} />;
   if (type === "external_linked") return <Link2 size={12} strokeWidth={1.5} />;
   if (type === "expired") return <TimerOff size={12} strokeWidth={1.5} />;
+  if (type === "value_standardized") return <Replace size={12} strokeWidth={1.5} />;
   return <GitCommit size={12} strokeWidth={1.5} />;
 }
 
@@ -56,6 +59,7 @@ const EVENT_CHIP: Record<string, string> = {
   withdrawn: "border-changed/40 bg-changed/10 text-changed",
   expired: "border-hairline bg-surface-alt text-ink-tertiary", // 만료 — 상태 필(expired)과 같은 중립 톤
   external_linked: "border-accent-tint-border bg-accent-tint text-accent",
+  value_standardized: "border-hairline bg-surface-alt text-ink-secondary", // 내용 정리 — 생성과 같은 중립 톤
 };
 
 // 만료 버전의 타임라인 노드 — 중립 테두리 + TimerOff(홈 최근 변경 카드의 만료 아이콘과 동일, 게시 Upload와 구분)

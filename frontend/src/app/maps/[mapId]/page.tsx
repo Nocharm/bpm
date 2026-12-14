@@ -473,6 +473,16 @@ const IO_PATCH_FIELDS = [
   "input", "output", "input_forms", "output_forms", "output_ids", "input_links", "output_links",
 ] as const satisfies readonly (keyof NodeData)[];
 
+// 그래프를 읽을 때 받은 값 표준화 rev — 같은 버전에서 받은 것만 저장 때 돌려보낸다 (design 2026-12-14 §E)
+interface StandardizedRev {
+  versionId: number;
+  rev: number;
+}
+
+function pickBaseStandardizedRev(current: StandardizedRev | null, versionId: number): number | undefined {
+  return current?.versionId === versionId ? current.rev : undefined;
+}
+
 function hasIoPatchField(patch: Partial<NodeData>): boolean {
   return IO_PATCH_FIELDS.some((field) => field in patch);
 }
@@ -2231,6 +2241,9 @@ function MapEditor({ mapId }: { mapId: number }) {
   const lastTextEditAtRef = useRef(0);
   const dirtyRef = useRef(false);
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 루트 그래프를 읽을 때 받은 값 표준화 rev — 저장 때 돌려보내 관리자 일괄 표준화 뒤의 낡은 되쓰기를 409로 막는다.
+  // 버전 id와 함께 들어 다른 버전의 rev를 보내지 않는다 (design 2026-12-14 §E)
+  const standardizedRevRef = useRef<StandardizedRev | null>(null);
 
   // ── 저장 ──────────────────────────────────────────────
 
@@ -2249,10 +2262,12 @@ function MapEditor({ mapId }: { mapId: number }) {
     }
     setSaveState("saving");
     try {
-      await saveGraph(
+      const saved = await saveGraph(
         versionId,
         buildGraph(nodesRef.current, edgesRef.current, groupsRef.current),
+        pickBaseStandardizedRev(standardizedRevRef.current, versionId),
       );
+      standardizedRevRef.current = { versionId, rev: saved.standardized_rev ?? 0 };
       dirtyRef.current = false;
       setSaveState("saved");
       setSaveErrorDetail(null); // 저장 성공 — 실패 상세 배너 해제
@@ -2535,7 +2550,8 @@ function MapEditor({ mapId }: { mapId: number }) {
       ? withKeptNodes(outcome.graph, outcome.merge.removedNodes)
       : outcome.graph;
     try {
-      const saved = await saveGraph(versionId, payload);
+      const saved = await saveGraph(versionId, payload, pickBaseStandardizedRev(standardizedRevRef.current, versionId));
+      standardizedRevRef.current = { versionId, rev: saved.standardized_rev ?? 0 };
       previewRef.current = null;
       setPreviewSource(null);
       setImportOrigin(null);
@@ -3110,6 +3126,7 @@ function MapEditor({ mapId }: { mapId: number }) {
           if (!active) {
             return;
           }
+          standardizedRevRef.current = { versionId, rev: graph.standardized_rev ?? 0 };
           // 로드 정합화 — 원본 소실 링크 해산·드리프트한 미러 텍스트 치유 (io-linking §5).
           // 읽기전용이면 scheduleAutoSave가 자체 게이트로 무시하므로 메모리 치유만 남는다.
           const { nodes: reconciled, changed } = propagateIoLinks(

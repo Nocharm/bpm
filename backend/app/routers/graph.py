@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import workflow
 from app.clock import now as now_kst
 from app.auth import get_current_user
+from app.catalog_values import get_standardized_rev
 from app.subprocess import (
     assert_no_cycle,
     lock_link_graph,
@@ -82,7 +83,10 @@ async def _load_graph(session: AsyncSession, version_id: int, user: str) -> Grap
     nodes = _apply_placeholder_paths(
         nodes, await get_placeholder_category_paths(session, nodes)
     )
-    return GraphOut(nodes=nodes, edges=edges, groups=groups, subprocess_refs=refs)
+    return GraphOut(
+        nodes=nodes, edges=edges, groups=groups, subprocess_refs=refs,
+        standardized_rev=await get_standardized_rev(session, version_id),
+    )
 
 
 # 배포 런타임이 python:3.11-slim이라 PEP 695 제네릭 문법(`def f[T]()`, 3.12+)은 쓸 수 없다 — TypeVar로 표기.
@@ -261,6 +265,16 @@ async def replace_graph(
     if not (is_checkout_active(version, now) and version.checked_out_by == user):
         raise HTTPException(
             status_code=409, detail="must hold checkout to edit"
+        )
+
+    # 낡은 값 되쓰기 방지 — 읽은 뒤 관리자가 카탈로그 값을 표준화했으면(모든 버전 일괄) 에디터 메모리의 옛 값이
+    # 그대로 저장된다. 점유 잠금은 관리자 일괄 변경을 막지 않아 이벤트 id로 따로 본다 (design 2026-12-14 §E)
+    if payload.base_standardized_rev is not None and (
+        await get_standardized_rev(session, version_id) > payload.base_standardized_rev
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="values were standardized by an admin since this graph was loaded - reload to continue",
         )
 
     # 같은 id가 두 번 오면 노드는 마지막 값이 조용히 이기고 엣지는 유니크 위반 500이었다 (리뷰 A-2·A-4)

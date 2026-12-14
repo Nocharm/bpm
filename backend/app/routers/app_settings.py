@@ -1,8 +1,9 @@
-"""앱 런타임 설정 API — sysadmin이 재배포 없이 켜고 끄는 플래그·AI 챗 팁 GET/PUT."""
+"""앱 런타임 설정 API — sysadmin이 재배포 없이 켜고 끄는 플래그·AI 챗 팁 GET/PUT, 카탈로그 비표준 값 일괄 변경."""
 
 import json
+from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import distinct, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,9 +37,17 @@ from app.app_settings import (
     strip_lone_surrogates,
 )
 from app.auth import get_current_user, require_sysadmin
+from app.catalog_values import CatalogValueError, list_nonstandard_values, replace_catalog_value
 from app.db import get_session
-from app.models import AppSetting, Employee, Node, ProcessMap
-from app.schemas import AppSettingsOut, AppSettingsUpdate, CatalogEntryIn
+from app.models import AppSetting, Employee
+from app.schemas import (
+    AppSettingsOut,
+    AppSettingsUpdate,
+    CatalogEntryIn,
+    CatalogValueOut,
+    CatalogValueReplaceIn,
+    CatalogValueReplaceOut,
+)
 
 router = APIRouter(
     prefix="/api",
@@ -76,16 +85,6 @@ async def _to_out(session: AsyncSession) -> AppSettingsOut:
             .order_by(Employee.position)
         )
     ).all()
-    # 사용 중인 시스템 값 — 노드 system ∪ SP 지정 sp_system (빈값 제외, 대소문자 무시 정렬)
-    node_systems = (await session.scalars(select(distinct(Node.system)).where(Node.system != ""))).all()
-    sp_systems = (
-        await session.scalars(
-            select(distinct(ProcessMap.sp_system)).where(
-                ProcessMap.sp_system.is_not(None), ProcessMap.sp_system != ""
-            )
-        )
-    ).all()
-    available_systems = sorted({*node_systems, *sp_systems}, key=str.casefold)
     run_limits = await get_run_limits(session)
     return AppSettingsOut(
         ai_chat_tips=await get_ai_chat_tips(session),
@@ -104,7 +103,6 @@ async def _to_out(session: AsyncSession) -> AppSettingsOut:
         available_positions=list(available_positions),
         assignee_roles=await get_assignee_roles(session),
         systems=await get_systems(session),
-        available_systems=available_systems,
         updated_by=latest.updated_by if latest else None,
         updated_at=latest.updated_at if latest else None,
     )
@@ -165,3 +163,33 @@ async def put_app_settings(
 def _entry_payload(entry: "CatalogEntryIn | str") -> object:
     """PUT 페이로드 항목 → 정규화 입력(str 그대로 / 모델은 dict)."""
     return entry if isinstance(entry, str) else entry.model_dump()
+
+
+CatalogKindParam = Literal["systems", "roles"]
+
+
+@router.get("/admin/catalog-values/{kind}", response_model=list[CatalogValueOut])
+async def get_catalog_values(
+    kind: CatalogKindParam, session: AsyncSession = Depends(get_session)
+) -> list[CatalogValueOut]:
+    """목록과 표기가 다른 저장값 — 노드(모든 버전)·SP 지정 값. 사용 건수 내림차순 (design 2026-12-14 §E)."""
+    rows = await list_nonstandard_values(session, kind)
+    return [CatalogValueOut.model_validate(row, from_attributes=True) for row in rows]
+
+
+@router.post("/admin/catalog-values/{kind}/replace", response_model=CatalogValueReplaceOut)
+async def post_catalog_value_replace(
+    kind: CatalogKindParam,
+    payload: CatalogValueReplaceIn,
+    user: str = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> CatalogValueReplaceOut:
+    """value를 목록 값 to로 모든 버전에서 바꾼다 — 승인·새 Draft 없이 한 트랜잭션."""
+    try:
+        result = await replace_catalog_value(
+            session, kind, value=payload.value, to=payload.to, add_alias=payload.add_alias, actor=user
+        )
+    except CatalogValueError as err:
+        raise HTTPException(status_code=422, detail=str(err)) from err
+    await session.commit()
+    return CatalogValueReplaceOut(nodes=result.nodes, maps=result.maps, versions=result.versions)

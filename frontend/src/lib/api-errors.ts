@@ -46,6 +46,8 @@ const DETAIL_PREFIX_MAP: [string, MessageKey][] = [
   ["a designation request is already pending", "apiError.spDesignationPending"],
   ["backup request could not be written", "apiError.backupRequestBlocked"],
   ["choose a primary end", "apiError.choosePrimaryEnd"],
+  // 그래프 PUT 409 — 읽은 뒤 관리자가 카탈로그 값을 표준화함(backend app/routers/graph.py replace_graph)
+  ["values were standardized", "apiError.valuesStandardized"],
 ];
 
 export function humanizeApiError(err: unknown, t: TFunc): string {

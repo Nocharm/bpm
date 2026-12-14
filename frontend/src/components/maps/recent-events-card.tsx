@@ -3,7 +3,7 @@
 // (아이콘·칩 색은 버전 타임라인 version-timeline.tsx의 이벤트 칩과 같은 톤).
 "use client";
 
-import { BadgeCheck, Check, GitCommit, History, Plus, Send, TimerOff, Upload, User, X } from "lucide-react";
+import { BadgeCheck, Check, GitCommit, History, Plus, Replace, Send, TimerOff, Upload, User, X } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { MeDashboardEvent } from "@/lib/api";
@@ -27,6 +27,7 @@ const EVENT_STYLE: Record<string, { chip: string; icon: ReactNode; key: MessageK
   published: { chip: "border-added/40 bg-added/10 text-added", icon: <Upload size={11} strokeWidth={1.5} />, key: "home.dash.event.published" },
   confirmed: { chip: "border-accent-tint-border bg-accent-tint text-accent", icon: <BadgeCheck size={11} strokeWidth={1.5} />, key: "home.dash.event.confirmed" },
   expired: { chip: "border-hairline bg-surface-alt text-ink-muted", icon: <TimerOff size={11} strokeWidth={1.5} />, key: "home.dash.event.expired" },
+  value_standardized: { chip: "border-hairline bg-surface-alt text-ink-secondary", icon: <Replace size={11} strokeWidth={1.5} />, key: "home.dash.event.value_standardized" },
 };
 const UNKNOWN_CHIP = "border-hairline bg-surface text-ink-tertiary";
 

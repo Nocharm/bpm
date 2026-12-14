@@ -1,6 +1,5 @@
 """앱 런타임 설정(app-settings) 팁·대화 보존 상한 테스트."""
 
-import uuid
 from typing import Iterator
 
 import pytest
@@ -230,27 +229,6 @@ def test_app_settings_alias_cap_and_legacy_string_storage(client: TestClient) ->
         {"value": "Legacy Two", "aliases": []},
     ]
     client.put("/api/admin/app-settings", json={"assignee_roles": []})
-
-
-def test_app_settings_available_systems_lists_values_in_use(client: TestClient) -> None:
-    created = client.post(
-        "/api/maps", json={"owning_department": "Owning Anchor Division", "name": f"catalog probe {uuid.uuid4().hex[:6]}"}
-    ).json()
-    version_id = created["versions"][0]["id"]
-    client.post(f"/api/versions/{version_id}/checkout", json={})
-    probe = f"Probe-{uuid.uuid4().hex[:6]}"
-    client.put(
-        f"/api/versions/{version_id}/graph",
-        json={
-            "nodes": [
-                {"id": f"cat-s-{probe}", "title": "시작", "node_type": "start"},
-                {"id": f"cat-p-{probe}", "title": "작업", "system": probe},
-            ],
-            "edges": [],
-        },
-    )
-    body = client.get("/api/admin/app-settings").json()
-    assert probe in body["available_systems"]
 
 
 def test_catalogs_readable_by_non_sysadmin(client: TestClient, sysadmin_enforced: None) -> None:

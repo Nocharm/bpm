@@ -1,7 +1,7 @@
 // 카탈로그 순수 함수 — 시스템 정규화·별칭 매칭·커밋 규칙 (design 2026-09-11 §4.2, 2026-09-12 §1, 2026-12-14)
 import { describe, expect, it } from "vitest";
 
-import { commitRole, commitSystem, formatSystem, normalizeToCatalog, OTHER_SYSTEM } from "./catalogs";
+import { commitRole, commitSystem, formatSystem, listReplaceTargets, normalizeToCatalog, OTHER_SYSTEM } from "./catalogs";
 
 const SYSTEMS = [
   { value: OTHER_SYSTEM, aliases: ["기타"] },
@@ -60,5 +60,15 @@ describe("formatSystem", () => {
     expect(formatSystem("Other", "기타")).toBe("기타");
     expect(formatSystem("SAP", "기타")).toBe("SAP");
     expect(formatSystem(null, "기타")).toBe("");
+  });
+});
+
+describe("listReplaceTargets", () => {
+  it("drops the reserved Other entry for systems only", () => {
+    expect(listReplaceTargets(SYSTEMS, "systems")).toEqual(["LIMS", "SAP"]);
+    expect(listReplaceTargets([{ value: OTHER_SYSTEM, aliases: [] }, { value: "검토자", aliases: [] }], "roles")).toEqual([
+      OTHER_SYSTEM,
+      "검토자",
+    ]);
   });
 });

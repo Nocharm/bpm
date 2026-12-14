@@ -65,6 +65,7 @@ run_events     run_id, actor(None=정리 잡), action, scope_path, node_id, node
 - 폐기 컬럼은 기동 시 `db._RETIRED_COLUMNS`가 물리 삭제한다(Word 잔재 `process_maps.doc_*`·`nodes.section_anchor`·`interview_sessions.mode`는 2026-12-14).
 - 노드는 평면(버전 스코프) — 계층은 subprocess 노드의 `linked_map_id` 참조로 표현(§1).
 - 맵·L5 노트(`map_notes`)는 2026-12-14 기능째 제거(손으로 쓴 노트 포함, 사용자 결정 2026-12-14) — 기동 스텝 `db._drop_retired_tables`가 테이블을 지운다. 원문 메모 컬럼(`nodes.system_fallback`·`process_maps.sp_*_fallback` 5종)과 `PATCH /maps/{id}/fallback-notes`도 같은 날 제거 — 기동 스텝 `db._drop_retired_columns`가 지우기 전에 `system='Other'`+메모가 있는 행의 메모를 시스템 값으로 옮긴다(`_carry_other_system_fallbacks`). 시스템 입력 규칙: 빈 값은 빈 값, 카탈로그 값·별칭(대소문자 무시)은 정식 표기, 그 밖은 trim한 입력 그대로(BE `commit_system` ↔ FE `commitSystem`).
+- 카탈로그 비표준 값(2026-12-14, design `2026-12-14-pwc-import-diet-design.md` §E) — sysadmin 전용 `GET /admin/catalog-values/{systems|roles}`(노드 `system`/`assignee_role` + 맵 `sp_system`/`sp_assignee_role` 중 목록과 표기가 다른 값, 모든 버전 기준 건수)·`POST …/replace {value, to, add_alias}`(정확히 같은 값만 모든 버전에서 바꿈, 승인·새 Draft 없음). 바뀐 버전은 `updated_at`을 올리고 `version_events`에 `value_standardized`(note `system: 옛 값 → 목록 값`)를 남긴다. SP 지정 값은 맵의 `sp_changed_by/at`을 갱신한다. 열린 에디터의 낡은 되쓰기는 그래프 GET의 `standardized_rev`(마지막 `value_standardized` 이벤트 id)를 PUT `base_standardized_rev`로 돌려받아 409로 막는다 — `updated_at`은 체크아웃 폴링마다 올라 쓸 수 없다.
 - 버전 생성: 기존 버전(예: As-Is)의 노드/엣지 전체를 깊은 복사해 새 라벨(To-Be)로 생성. 권한·버전 워크플로 데이터 모델은 권한 설계 문서 참조(git history `2026-06-20-permission-management-design.md`).
 
 ## 3. 화면 / UX

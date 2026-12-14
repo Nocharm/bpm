@@ -274,6 +274,8 @@ export interface Graph {
   locked?: boolean;
   // linked_map_id별 지정 정보 — 경고·잠금·어트리뷰트 표시 소스 (JSON 키라 문자열 인덱스)
   subprocess_refs?: Record<number, SubprocessRef>;
+  // 마지막 값 표준화 이벤트 id(없으면 0) — 에디터가 저장 때 baseStandardizedRev로 돌려보낸다 (design 2026-12-14 §E)
+  standardized_rev?: number;
 }
 
 export interface VersionGraph {
@@ -796,10 +798,13 @@ export function deleteComment(commentId: number): Promise<void> {
   return request<void>(`/comments/${commentId}`, { method: "DELETE" });
 }
 
-export function saveGraph(versionId: number, graph: Graph): Promise<Graph> {
+// baseStandardizedRev — 읽을 때 받은 standardized_rev. 그 뒤 관리자가 값을 표준화했으면 409로 낡은 값 되쓰기를 막는다.
+// 생략하면 서버가 검사하지 않는다(새 버전을 채우는 생성 경로).
+export function saveGraph(versionId: number, graph: Graph, baseStandardizedRev?: number): Promise<Graph> {
+  const body = baseStandardizedRev === undefined ? graph : { ...graph, base_standardized_rev: baseStandardizedRev };
   return request<Graph>(`/versions/${versionId}/graph`, {
     method: "PUT",
-    body: JSON.stringify(graph),
+    body: JSON.stringify(body),
   });
 }
 
@@ -1460,8 +1465,6 @@ export interface AppSettings {
   // 관리 목록(카탈로그) — 역할·시스템 자동완성 옵션 (design 2026-09-11 §3.1)
   assignee_roles: CatalogEntry[];
   systems: CatalogEntry[];
-  // nodes.system ∪ sp_system distinct — 사용 중 값을 목록으로 승격하는 후보(읽기전용)
-  available_systems: string[];
   // 실행 체크(Run) 숫자 설정 — 일수 1~3650, 상한 1~1000 (기본 30/40/30/10/30/50/10)
   run_idle_warn_days: number; // 마지막 활동 후 방치 알림까지
   run_idle_stop_days: number; // 마지막 활동 후 자동 중단까지(서버는 warn+1 이상으로 보정)
@@ -1488,6 +1491,38 @@ export interface Catalogs {
 
 export function getCatalogs(): Promise<Catalogs> {
   return request<Catalogs>("/catalogs");
+}
+
+// 카탈로그 비표준 값 (sysadmin) — 목록과 표기가 다른 저장값, 모든 버전 기준 건수 (design 2026-12-14 §E)
+export type CatalogKind = "systems" | "roles";
+
+export interface CatalogNonstandardValue {
+  value: string;
+  suggested: string | null; // 별칭·대소문자로 맞는 정식 표기 — 바꾸기 창 미리 선택
+  node_count: number;
+  map_count: number;
+  version_count: number;
+}
+
+export interface CatalogReplaceResult {
+  nodes: number;
+  maps: number;
+  versions: number;
+}
+
+export function listCatalogNonstandardValues(kind: CatalogKind): Promise<CatalogNonstandardValue[]> {
+  return request<CatalogNonstandardValue[]>(`/admin/catalog-values/${kind}`);
+}
+
+// value를 목록 값 to로 모든 버전에서 바꾼다(승인·새 Draft 없음). addAlias면 value를 to의 별칭으로 등록
+export function replaceCatalogValue(
+  kind: CatalogKind,
+  body: { value: string; to: string; add_alias: boolean },
+): Promise<CatalogReplaceResult> {
+  return request<CatalogReplaceResult>(`/admin/catalog-values/${kind}/replace`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 }
 
 export function getAppSettings(): Promise<AppSettings> {
