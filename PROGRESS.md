@@ -16,6 +16,7 @@
 - E: 설정 Catalogs 카드 아래 "비표준 값" 구역(사용 중 값 칩·`available_systems` 대체) + sysadmin API `GET/POST /admin/catalog-values/{kind}[/replace]`. 목록 밖 값이 적은 그대로 쌓이므로 모든 버전에서 정확히 같은 값만 목록 값으로 일괄 교체(승인·새 Draft 없음, 버전마다 `value_standardized` 이벤트, 별칭 등록 선택).
 - E: 그래프 PUT엔 낡은 쓰기 검사가 없고(점유 잠금뿐) `updated_at`은 체크아웃 폴링마다 올라 쓸 수 없어, GET이 주는 `standardized_rev`(마지막 표준화 이벤트 id)를 에디터가 PUT `base_standardized_rev`로 돌려보내 일괄 변경 뒤 옛 값 되쓰기를 409로 막는다.
 - E: 그룹 일괄 편집의 시스템·역할 값도 `commitSystem`/`commitRole`을 거쳐 쓴다(B 단계에서 빠져 별칭이 정식 표기로 안 바뀌었다). 덧붙이기는 새 값만 커밋한 뒤 잇는다.
+- 브랜치 검토 반영: 그래프 PUT·일괄 변경이 버전 행을 먼저 잠가 표준화 직후 옛 값 되쓰기 경합을 막고, 폐기 컬럼 DROP 실패는 기동을 멈춘다(매핑 없는 NOT NULL이 남으면 INSERT 전부 500). 기동 이관도 카탈로그 정식 표기로, 옛 캠페인 행의 screen·quote는 문서에 싣기 전에 뗀다. 일회용 PostgreSQL 16에서 옛 스키마 → 새 기동 2회·API로 확인.
 
 ## 2026-11-30 — 늘 실리는 md 다이어트 · 교정 사다리 (docs/md-diet)
 

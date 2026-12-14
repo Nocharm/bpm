@@ -192,3 +192,24 @@ def test_finalize_does_not_restore_parallel_from_a_decision_source() -> None:
 
     # Assert
     assert gateways == [None, None]
+
+
+def test_rows_drawn_before_the_diet_lose_pwc_action_keys_without_warnings(client: TestClient) -> None:
+    """2026-12-14 전에 그린 행의 screen·quote·dataForm은 문서에 싣기 전에 떨어져 미지 키 경고가 없다."""
+    l5_id, l5_code = _make_l5(client, "asm-old")
+
+    async def _chain() -> list[dict]:
+        async with SessionLocal() as db:
+            return await load_category_chain(db, l5_id)
+
+    chain = asyncio.run(_chain())
+    l5 = {"label": chain[-1]["name"], "nodeCode": l5_code}
+    old_row = {"taskId": f"{l5_code}-01", **ROW}
+    old_row["actions"] = [{**a, "screen": "조회 화면", "quote": "인용", "dataForm": "엑셀"} for a in ROW["actions"]]
+
+    doc = build_document(chain, l5, [old_row], None, label="t", session_id=1)
+
+    assert all(not ({"screen", "quote", "dataForm"} & set(a)) for a in doc["rows"][0]["actions"])
+    messages = [i.message for i in convert_interview(doc).issues]
+    assert not [m for m in messages if "screen" in m or "quote" in m or "dataForm" in m], messages
+    assert "screen" in old_row["actions"][0]  # 저장된 원본 행은 건드리지 않는다

@@ -1,5 +1,6 @@
 """Async database engine, session factory, and schema init."""
 
+import json
 import logging
 from collections.abc import AsyncGenerator
 
@@ -7,6 +8,7 @@ from sqlalchemy import Connection, DateTime, MetaData, String, Text, event, insp
 from sqlalchemy.types import TypeEngine
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.app_settings import SYSTEMS_KEY, normalize_managed_entries, normalize_to_catalog
 from app.models import Base
 from app.settings import settings
 
@@ -426,6 +428,15 @@ def _carry_other_system_fallbacks(conn: Connection) -> None:
     trim·자르기는 Python에서 — Postgres TRIM은 공백만 지워 줄바꿈 끝이 남는다."""
     inspector = inspect(conn)
     tables = set(inspector.get_table_names())
+    catalog: list[dict[str, object]] = []
+    if "app_settings" in tables:
+        stored = conn.execute(text("SELECT value FROM app_settings WHERE key = :key"), {"key": SYSTEMS_KEY}).scalar()
+        try:
+            parsed = json.loads(stored) if stored else []
+        except ValueError:
+            parsed = []
+        if isinstance(parsed, list):
+            catalog = normalize_managed_entries(parsed)
     for table, system_col, fallback_col, max_len in _SYSTEM_FALLBACK_CARRY:
         if table not in tables:
             continue
@@ -441,6 +452,8 @@ def _carry_other_system_fallbacks(conn: Connection) -> None:
             value = " ".join((fallback or "").split())[:max_len]
             if not value:
                 continue
+            # 새 커밋 규칙과 같게 — 목록 값·별칭과 맞으면 정식 표기
+            value = normalize_to_catalog(value, catalog) or value
             conn.execute(
                 text(f'UPDATE {table} SET "{system_col}" = :value WHERE id = :id'),
                 {"value": value, "id": row_id},
@@ -453,6 +466,9 @@ def _carry_other_system_fallbacks(conn: Connection) -> None:
 def _drop_retired_columns(conn: Connection) -> None:
     """`_RETIRED_COLUMNS` 물리 삭제 — 있을 때만 DROP이라 멱등. sqlite는 3.35+에서 DROP COLUMN 지원.
     원문 이관을 같은 트랜잭션에서 먼저 한다 — 이관이 실패하면 DROP도 함께 되돌아가 원문이 남는다."""
+    if conn.dialect.name == "postgresql":
+        # 오래 쥔 잠금 뒤에서 기동이 하염없이 멈추지 않게 — 실패하면 기동을 멈춘다(init_models _FATAL_STEPS)
+        conn.execute(text("SET LOCAL lock_timeout = '30s'"))
     _carry_other_system_fallbacks(conn)
     inspector = inspect(conn)
     tables = set(inspector.get_table_names())
@@ -512,6 +528,11 @@ def _migrate_framework_confirmed(conn: Connection) -> None:
         ))
 
 
+# 실패하면 기동을 멈추는 스텝 — 모델이 더는 매핑하지 않는 NOT NULL·기본값 없는 컬럼이 남으면 노드·맵 INSERT가
+# 전부 500이라, 고장 난 채 서빙하느니 기동 실패로 드러낸다(배포 로그에 바로 보인다)
+_FATAL_STEPS = frozenset({_drop_retired_columns})
+
+
 async def init_models() -> None:
     """Create tables if absent + 누락 컬럼 보강. 본격 마이그레이션(Alembic)은 후속 단계."""
     async with engine.begin() as conn:
@@ -539,6 +560,8 @@ async def init_models() -> None:
                 await conn.run_sync(step)
         except Exception:  # noqa: BLE001 -- 실패는 크게 로깅하고 기동은 계속
             logger.exception("bootstrap step %s failed - continuing startup", step.__name__)
+            if step in _FATAL_STEPS:
+                raise
 
 
 async def get_session() -> AsyncGenerator[AsyncSession, None]:

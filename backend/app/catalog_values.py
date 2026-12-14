@@ -154,6 +154,13 @@ async def replace_catalog_value(
         raise CatalogValueError(f"'{OTHER_SYSTEM}' cannot be a replacement target")
 
     now = now_kst()
+    # 바뀔 버전 행을 먼저 잠근다 — 열린 에디터의 그래프 PUT도 같은 행을 잠근 뒤 rev를 보므로 순서가 같아 교착이 없고,
+    # 이 커밋 뒤에 PUT이 rev를 읽어 409를 낸다(graph.replace_graph)
+    await session.execute(
+        select(MapVersion.id)
+        .where(MapVersion.id.in_(select(distinct(Node.version_id)).where(spec.node_column == value)))
+        .with_for_update()
+    )
     per_version = (
         await session.execute(
             select(Node.version_id, func.count(Node.id))

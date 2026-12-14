@@ -260,3 +260,27 @@ def test_keeps_retired_table_referenced_by_foreign_key(tmp_path: pathlib.Path) -
 
     with engine.connect() as conn:
         assert {"map_notes", "note_links"} <= set(inspect(conn).get_table_names())
+
+
+def test_carry_other_system_fallbacks_uses_catalog_spelling(tmp_path: pathlib.Path) -> None:
+    """옮기는 원문이 시스템 목록 값·별칭과 맞으면 정식 표기로 — 새 커밋 규칙과 같은 결과 (2026-12-14)."""
+    import json
+
+    from app.db import _carry_other_system_fallbacks
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'carry-catalog.db'}")
+    _make_fallback_schema(engine)
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE app_settings (key VARCHAR PRIMARY KEY, value TEXT)"))
+        conn.execute(
+            text("INSERT INTO app_settings (key, value) VALUES ('systems', :value)"),
+            {"value": json.dumps([{"value": "EAM", "aliases": []}, {"value": "Legacy Ledger", "aliases": ["legacy ledger"]}])},
+        )
+
+    with engine.begin() as conn:
+        _carry_other_system_fallbacks(conn)
+    with engine.connect() as conn:
+        systems = dict(conn.execute(text("SELECT id, system FROM nodes")).all())
+    assert systems["lower-other"] == "EAM"  # 원문 'EAM' 그대로가 아니라 목록 표기(같음)
+    assert systems["other-note"] == "Legacy Ledger"  # 여러 줄을 합친 'Legacy ledger'가 별칭으로 맞는다
+    assert systems["free"] == "Legacy"  # Other가 아닌 행은 손대지 않는다

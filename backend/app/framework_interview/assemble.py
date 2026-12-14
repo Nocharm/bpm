@@ -64,6 +64,7 @@ def build_document(
     chain: list[dict], l5: dict, rows: list[dict], relations: dict | None,
     *, label: str, session_id: int, external_tasks: list[dict] | None = None,
 ) -> dict:
+    rows = [_strip_retired_action_keys(row) for row in rows]
     doc: dict = {
         "_readme": [f"AI campaign session {session_id} · {now_kst():%Y-%m-%d %H:%M} · {label}"],
         "schema_version": SCHEMA_VERSION,
@@ -77,6 +78,22 @@ def build_document(
     if external_tasks:
         doc["externalTasks"] = external_tasks
     return doc
+
+
+# 2026-12-14 전에 그린 캠페인 행에 남은 PwC 전용 action 키 — 어댑터가 미지 키 경고를 내지 않게 문서에 싣기 전에 뗀다
+_RETIRED_ACTION_KEYS = ("screen", "quote", "dataForm")
+
+
+def _strip_retired_action_keys(row: dict) -> dict:
+    actions = row.get("actions")
+    if not isinstance(actions, list) or not any(
+        isinstance(a, dict) and any(k in a for k in _RETIRED_ACTION_KEYS) for a in actions
+    ):
+        return row
+    cleaned = [
+        {k: v for k, v in a.items() if k not in _RETIRED_ACTION_KEYS} if isinstance(a, dict) else a for a in actions
+    ]
+    return {**row, "actions": cleaned}
 
 
 def external_tasks_of(plan: list[dict] | None) -> list[dict]:

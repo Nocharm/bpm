@@ -269,6 +269,10 @@ async def replace_graph(
 
     # 낡은 값 되쓰기 방지 — 읽은 뒤 관리자가 카탈로그 값을 표준화했으면(모든 버전 일괄) 에디터 메모리의 옛 값이
     # 그대로 저장된다. 점유 잠금은 관리자 일괄 변경을 막지 않아 이벤트 id로 따로 본다 (design 2026-12-14 §E)
+    # 버전 행을 잠그고 본다 — 관리자 일괄 변경도 같은 행을 먼저 잠그므로, 그 커밋 전에 읽은 낡은 rev로 통과해
+    # 커밋 뒤 옛 값을 덮는 경합이 없다(Postgres READ COMMITTED. sqlite는 FOR UPDATE를 무시하지만 쓰기가 직렬이다)
+    if payload.base_standardized_rev is not None:
+        await session.execute(select(MapVersion.id).where(MapVersion.id == version_id).with_for_update())
     if payload.base_standardized_rev is not None and (
         await get_standardized_rev(session, version_id) > payload.base_standardized_rev
     ):
