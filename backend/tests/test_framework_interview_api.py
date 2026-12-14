@@ -572,7 +572,7 @@ def test_feedback_relations_rewrites_canvas_and_task_redraws_row(client: TestCli
     assert {n["id"]: (n["pos_x"], n["pos_y"]) for n in fb.json()["canvas"]["nodes"]} == base_pos
     assert fb.json()["feedback_log"][-1]["scope"] == "relations"
 
-    # 행에 AI 스키마 밖 키(Screen)가 있다 — 피드백 응답이 못 돌려줘도 직전 행에서 이어야 한다
+    # 행에 AI 스키마 밖 키(Screen)가 있다 — 옛 PwC 키라 피드백 응답에 잇지 않는다(2026-12-14)
     async def _add_screen() -> None:
         async with SessionLocal() as db:
             s = await db.get(FrameworkInterviewSession, sid)
@@ -589,7 +589,7 @@ def test_feedback_relations_rewrites_canvas_and_task_redraws_row(client: TestCli
     detail = client.get(f"/api/framework-interviews/{sid}/tasks/{t1['id']}", headers=HEADERS).json()
     assert detail["row"]["l6"] == "요청 접수(수정)" and detail["status"] == "drawn"
     assert detail["row"]["department"] == "품질팀"  # AI가 빈 부서를 줘도 카드 값이 남는다
-    assert detail["row"]["actions"][0]["screen"] == "접수 화면"
+    assert "screen" not in detail["row"]["actions"][0]
     assert len(fb2.json()["feedback_log"]) == 2
 
     bad = client.post(f"/api/framework-interviews/{sid}/feedback", json={"scope": "task", "message": "x"}, headers=HEADERS)

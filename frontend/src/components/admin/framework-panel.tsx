@@ -3,8 +3,6 @@
 // 설정 Framework 탭 — 컨설턴트 업무 체계 카테고리 관리 트리(CRUD). 홈의 lib/framework-tree-state.ts는
 // 맵 목록까지 함께 로드하는 브라우징 전용 캐시라 여기(뮤테이션 후 영향받는 노드를 전체 재조회)엔
 // 그대로 맞지 않는다 — brief가 admin 전용 확장을 금지해 이 파일 안에 별도의 단순 상태를 둔다.
-// 인터뷰 임포트 섹션(그리드 아래 전폭)은 클라이언트 JSON 파싱만 하고, 키/스키마 검증은 서버 어댑터
-// dry-run(POST /categories/import-interview apply=false)이 진실 — 실제 저장은 apply 확인 후에만.
 // 레이아웃(2026-09-22 설계): 좌 트리 : 우 선택 행 상세 패널(같은 340px). 행 액션 아이콘·인라인
 // 관리자 표시는 상세 패널로 옮겼고, 아코디언 섹션 3종(AdminSection)은 폐기했다.
 
@@ -17,18 +15,15 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  FileJson,
   FolderPlus,
   FolderTree,
   Headset,
-  Loader2,
   Move as MoveIcon,
   Pencil,
   Plus,
   Search,
   ShieldCheck,
   Trash2,
-  Upload,
   X,
 } from "lucide-react";
 
@@ -39,7 +34,6 @@ import {
   getApiErrorDetail,
   getCategoryChain,
   getDirectory,
-  importInterview,
   listAllCategories,
   listCategoryNodes,
   listAllCategoryPermissions,
@@ -55,19 +49,10 @@ import {
   type DirectoryUser,
   type FwInterviewSession,
   type Group,
-  type InterviewImportResult,
 } from "@/lib/api";
 import { canManageInScope } from "@/lib/framework-admin-scope";
 import { CANVAS_STATE_LABEL_EN, getCanvasState } from "@/lib/framework-drill";
-import { parseInterviewFile } from "@/lib/framework-import-parse";
 import { useI18n } from "@/lib/i18n";
-import type { InterviewPromptTarget } from "@/lib/interview-json-prompt";
-import {
-  buildImportReportView,
-  buildInterviewIndex,
-  governanceKey,
-  parseGovernanceKey,
-} from "@/lib/interview-report";
 import type { Department, User as MockUser, UserGroup } from "@/lib/mock/permissions-types";
 import { CountTag } from "@/components/maps/count-tag";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -75,9 +60,6 @@ import { CategoryDeptModal } from "@/components/admin/category-dept-modal";
 import { FrameworkOverview } from "@/components/admin/framework-overview";
 import { FwLevelActions } from "@/components/admin/fw-level-actions";
 import { findDuplicateSibling } from "@/lib/fw-level-actions";
-import { InterviewFlowGuide } from "@/components/admin/interview-flow-guide";
-import { InterviewJsonPromptButton } from "@/components/framework-interview/interview-json-prompt-button";
-import { InterviewImportReport, type InterviewPhase } from "@/components/admin/import-report/interview-import-report";
 import { ModalBackdrop } from "@/components/modal-backdrop";
 import { PrincipalIcon, PrincipalPicker, type PrincipalOption } from "@/components/permissions/principal-picker";
 import { deptLeaf } from "@/components/maps/dept-level-icon";
@@ -97,22 +79,8 @@ const DETAIL_ACTION_BTN =
   "inline-flex items-center gap-1 rounded-sm border border-hairline bg-surface px-2 py-1 " +
   "text-fine text-ink-secondary transition-colors duration-150 hover:border-border-strong hover:bg-surface-alt hover:text-ink disabled:opacity-40";
 
-const IMPORT_FILE_BTN =
-  "inline-flex items-center gap-1.5 truncate rounded-sm border border-hairline bg-surface px-2.5 py-1.5 " +
-  "text-caption text-ink-secondary hover:bg-surface-alt disabled:opacity-50";
-
-// 인터뷰 임포트 스트립 · AI L5 블록의 보조 버튼 — 테두리 없는 컴팩트 액션
-const STRIP_BTN =
-  "shrink-0 rounded-sm px-2 py-1 text-fine text-ink-tertiary hover:bg-surface-alt hover:text-accent disabled:opacity-40";
-
 // 상세 정보 줄의 최대 노출 관리자 수 — 초과분은 +n 배지 툴팁으로
 const DETAIL_ADMIN_MAX = 3;
-
-interface InterviewFileState {
-  name: string;
-  content: unknown; // 파싱 실패 시 null — error와 함께
-  error?: string;
-}
 
 interface FrameworkPanelProps {
   onToast: (message: string) => void;
@@ -157,7 +125,7 @@ type NamePrompt =
 export function FrameworkPanel({ onToast, scopeRootIds }: FrameworkPanelProps) {
   const { t, lang } = useI18n();
   const router = useRouter();
-  // Manage(트리+임포트) ↔ Status(배치 현황판) 세그먼트 — 홈 뷰 토글(home-view-toggle) 스타일 복제 (Track C Task 7)
+  // Manage(트리) ↔ Status(배치 현황판) 세그먼트 — 홈 뷰 토글(home-view-toggle) 스타일 복제 (Track C Task 7)
   const [panelView, setPanelView] = useState<"manage" | "status">("manage");
   const [childrenByParent, setChildrenByParent] = useState<Map<number | null, CategoryNode[]>>(
     new Map(),
@@ -179,21 +147,11 @@ export function FrameworkPanel({ onToast, scopeRootIds }: FrameworkPanelProps) {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
 
-  // 인터뷰 임포트 섹션 — 다중 파일, 파일별 키 검증 리포트는 서버 어댑터 dry-run이 진실 (design 2026-08-18 §6)
-  const interviewInputRef = useRef<HTMLInputElement>(null);
-  const [interviewFiles, setInterviewFiles] = useState<InterviewFileState[]>([]);
-  const [interviewResult, setInterviewResult] = useState<InterviewImportResult | null>(null);
-  // 진행 단계 — dryrun/apply 동안 버튼 비활성, 리포트 영역은 단계별 레이어(드라이런 중 링·적용 중 스피너)
-  const [interviewPhase, setInterviewPhase] = useState<InterviewPhase>(null);
-  const interviewBusy = interviewPhase !== null;
-  // 거버넌스 체크 키(`code:field`) — dry-run 결과마다 비우고, 파일 변경 시 리포트와 함께 무효화 (spec 2026-09-03 §6)
-  const [governanceChecked, setGovernanceChecked] = useState<Set<string>>(new Set());
-
   // 선택 행 — id만 상태로 두고 노드는 childrenByParent에서 찾는다(이름변경·이동 후 갱신 반영,
   // 삭제로 트리에서 사라지면 자동으로 선택 해제).
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
-  // AI 컨설턴트 L5 캠페인 진입 — sysadmin 전용(인터뷰 임포트와 같은 게이트). 대상은 트리에서 고른
+  // AI 컨설턴트 L5 캠페인 진입 — sysadmin 전용. 대상은 트리에서 고른
   // 행이다: L5면 그 L5를 채우고, L4면 이름 모달로 새 L5를 만든 뒤 시작한다(FwLevelActions 타일).
   const [consultBusy, setConsultBusy] = useState(false);
   // 이름 모달의 현재 입력 — 형제 이름 중복을 즉시 판정해 모달 안 error로 돌려준다
@@ -215,30 +173,6 @@ export function FrameworkPanel({ onToast, scopeRootIds }: FrameworkPanelProps) {
     }
     return null;
   }, [childrenByParent, selectedId]);
-  const consultL5Id = selectedNode?.level === 5 ? selectedNode.id : null;
-
-  // 외부 AI 프롬프트 버튼용 target — code(L5 상세)는 chain 조회가 필요해 선택 시점에만 지연 로드.
-  // fetch 결과를 id와 함께 캐시하고 렌더에서 매칭 — id가 null/변경된 프레임엔 effect가 setState하지
-  // 않도록(react-hooks/set-state-in-effect) 값을 파생으로 계산한다.
-  const [fetchedTarget, setFetchedTarget] = useState<{ id: number; target: InterviewPromptTarget } | null>(null);
-  useEffect(() => {
-    if (!consultL5Id) return undefined;
-    let active = true;
-    getCategoryChain(consultL5Id)
-      .then((chain) => {
-        if (!active || chain.length === 0) return;
-        const self = chain[chain.length - 1];
-        setFetchedTarget({
-          id: consultL5Id,
-          target: { code: self.code, name: self.name, ancestors: chain.slice(0, -1).map((c) => ({ code: c.code, name: c.name })) },
-        });
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [consultL5Id]);
-  const consultTarget = fetchedTarget?.id === consultL5Id ? fetchedTarget.target : undefined;
 
   // 캠페인 시작 — 선택한 L5로 세션을 연다. 새 L5 생성은 handleNameSubmit(add-l5)이 맡는다.
   async function handleStartConsult(l5Id: number) {
@@ -389,86 +323,6 @@ export function FrameworkPanel({ onToast, scopeRootIds }: FrameworkPanelProps) {
     next.set(null, rootNodes);
     openList.forEach((id, i) => next.set(id, childLists[i]));
     setChildrenByParent(next);
-  }
-
-  // 인터뷰 파일 선택 — 다중 append(재선택으로 누적), 파싱 실패 파일은 error 표시만 하고 payload에서 제외.
-  async function handleInterviewFiles(files: FileList | null) {
-    if (!files || files.length === 0) return;
-    const next: InterviewFileState[] = [];
-    for (const file of Array.from(files)) {
-      const text = await file.text();
-      next.push({ name: file.name, ...parseInterviewFile(text) });
-    }
-    setInterviewFiles((prev) => [...prev, ...next]);
-    setInterviewResult(null);
-    setGovernanceChecked(new Set());
-  }
-
-  function handleRemoveInterviewFile(index: number) {
-    setInterviewFiles((prev) => prev.filter((_, i) => i !== index));
-    setInterviewResult(null);
-    setGovernanceChecked(new Set());
-  }
-
-  function getInterviewPayloadFiles() {
-    return interviewFiles
-      .filter((file) => !file.error)
-      .map((file) => ({ name: file.name, content: file.content }));
-  }
-
-  async function handleInterviewDryRun() {
-    setInterviewPhase("dryrun");
-    try {
-      const result = await importInterview({ files: getInterviewPayloadFiles(), apply: false });
-      setInterviewResult(result);
-      // 기본 체크는 서버가 정한다 — 임포트 노트 교체는 사람이 고친 게 없으면 체크(현행), 거버넌스 3종은 해제
-      setGovernanceChecked(new Set(result.governance.filter((d) => d.default_checked).map(governanceKey)));
-    } catch (err) {
-      onToast(getApiErrorDetail(err));
-    } finally {
-      setInterviewPhase(null);
-    }
-  }
-
-  async function handleInterviewApply() {
-    if (!interviewResult) return;
-    setInterviewPhase("apply");
-    try {
-      const result = await importInterview({
-        files: getInterviewPayloadFiles(),
-        apply: true,
-        decisions: [...governanceChecked].map(parseGovernanceKey),
-      });
-      setInterviewResult(result);
-      setGovernanceChecked(new Set());
-      await refreshTree();
-      onToast(t("framework.importApplySuccess"));
-    } catch (err) {
-      onToast(getApiErrorDetail(err));
-    } finally {
-      setInterviewPhase(null);
-    }
-  }
-
-  function handleClearInterviewFiles() {
-    setInterviewFiles([]);
-    setInterviewResult(null);
-    setGovernanceChecked(new Set());
-  }
-
-  function toggleGovernance(key: string) {
-    setGovernanceChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  }
-
-  function toggleAllGovernance(next: boolean) {
-    setGovernanceChecked(
-      next && interviewResult ? new Set(interviewResult.governance.map(governanceKey)) : new Set(),
-    );
   }
 
   function handleToggle(id: number) {
@@ -667,19 +521,6 @@ export function FrameworkPanel({ onToast, scopeRootIds }: FrameworkPanelProps) {
   // 스코프 모드의 roots는 항상 seed 노드 자신 — 임명 버튼 게이팅 기준 최소 레벨 (Track C Task 6)
   const minSeedLevel = scopeRootIds ? Math.min(...roots.map((r) => r.level)) : undefined;
 
-  // 리포트 뷰모델 — 맵 이름·카테고리 경로는 업로드한 JSON에서만 나온다(서버 rows는 코드만 싣는다).
-  // 파일 목록이 바뀌면 결과를 지우므로(handleInterviewFiles/RemoveFile) 둘은 항상 같은 전달분이다.
-  const interviewPayloadFiles = useMemo(
-    () => interviewFiles.filter((f) => !f.error).map((f) => ({ name: f.name, content: f.content })),
-    [interviewFiles],
-  );
-  const interviewIndex = useMemo(() => buildInterviewIndex(interviewPayloadFiles), [interviewPayloadFiles]);
-  const interviewView = useMemo(
-    () =>
-      interviewResult ? buildImportReportView(interviewResult.rows, interviewIndex, interviewResult.files) : null,
-    [interviewResult, interviewIndex],
-  );
-
   // ── 상세 패널 재료 ──
   const detailAdmins = selectedNode ? (permNamesByCategory.get(selectedNode.id) ?? []) : [];
   const noSelectionReason = t("framework.adminDetailEmpty");
@@ -756,7 +597,7 @@ export function FrameworkPanel({ onToast, scopeRootIds }: FrameworkPanelProps) {
     <div className="flex flex-col gap-4" data-id="framework-panel">
       <SettingsTabHeader
         title={t("framework.adminTab")}
-        description={t("framework.adminReimportHint")}
+        description={t("framework.adminTabHint")}
         actions={
           // 루트 카테고리 생성은 sysadmin 전용 — 위임 스코프는 자기 서브트리 밖에 새 루트를 못 만든다
           !scopeRootIds && (
@@ -773,7 +614,7 @@ export function FrameworkPanel({ onToast, scopeRootIds }: FrameworkPanelProps) {
         }
       />
 
-      {/* 뷰 토글 — Manage(트리+임포트) ↔ Status(배치 현황판). 홈 home-view-toggle과 동일 스타일 */}
+      {/* 뷰 토글 — Manage(트리) ↔ Status(배치 현황판). 홈 home-view-toggle과 동일 스타일 */}
       <div
         data-id="framework-view-toggle"
         className="flex shrink-0 items-center gap-0.5 self-start rounded-sm border border-hairline bg-surface p-0.5"
@@ -960,7 +801,7 @@ export function FrameworkPanel({ onToast, scopeRootIds }: FrameworkPanelProps) {
           ))}
         </div>
 
-        {/* 대량 임포트·캠페인은 sysadmin 전용 — 위임 스코프는 자기 서브트리 밖의 카테고리를 만들 수 있어 배제 */}
+        {/* 캠페인은 sysadmin 전용 — 위임 스코프는 자기 서브트리 밖의 카테고리를 만들 수 있어 배제 */}
         {!scopeRootIds && (
           <div
             data-id="framework-admin-ai"
@@ -1006,166 +847,6 @@ export function FrameworkPanel({ onToast, scopeRootIds }: FrameworkPanelProps) {
 
       </div>
       </div>
-
-      {/* 인터뷰 JSON — 트리 아래 전폭 스트립: 좌 = 파일 선택·외부 AI 프롬프트 복사, 우 = 아이콘 4단계 안내(외부 AI 왕복을 한눈에, 사용자 요청 2026-09-28).
-          파일 선택은 바로 파일 탐색기를 열고(고른 파일은 바로 아래 필 스트립에), 프롬프트 복사는 액센트 틴트로 톤을 달리한다 */}
-      {!scopeRootIds && (
-        <div
-          data-id="interview-import-section"
-          className="flex flex-col gap-3 rounded-md border border-hairline bg-surface p-3 xl:flex-row xl:items-center xl:gap-6"
-        >
-          {/* 좌측 폭은 두 버튼(파일 선택·프롬프트 복사)이 한 줄에 들어가는 만큼(한/영 모두) — 2줄로 꺾이지 않게(사용자 요청 2026-09-28) */}
-          <div className="flex min-w-0 flex-col gap-2 xl:w-[31rem] xl:shrink-0">
-            <div className="flex items-center gap-1.5">
-              <FileJson size={14} strokeWidth={1.5} className="shrink-0 text-ink-tertiary" />
-              <span className="text-caption text-ink">{t("framework.interviewSectionTitle")}</span>
-            </div>
-            <span className="text-fine text-ink-tertiary">{t("fwConsult.copyPromptHint")}</span>
-            <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
-              <input
-                ref={interviewInputRef}
-                type="file"
-                multiple
-                accept=".json,application/json"
-                data-id="interview-import-files"
-                className="hidden"
-                disabled={interviewBusy}
-                onChange={(event) => {
-                  void handleInterviewFiles(event.target.files);
-                  event.target.value = ""; // 같은 파일 재선택 시에도 onChange가 다시 발화하도록
-                }}
-              />
-              <button
-                type="button"
-                data-id="interview-import-pick"
-                disabled={interviewBusy}
-                className={IMPORT_FILE_BTN}
-                onClick={() => interviewInputRef.current?.click()}
-              >
-                <Upload size={14} strokeWidth={1.5} className="shrink-0" />
-                <span className="truncate">{t("framework.interviewImportPick")}</span>
-                {interviewFiles.length > 0 && (
-                  <span
-                    data-id="interview-import-pick-count"
-                    className="shrink-0 rounded-full bg-accent-tint px-1.5 text-fine text-accent"
-                  >
-                    {interviewFiles.length}
-                  </span>
-                )}
-              </button>
-              <InterviewJsonPromptButton
-                target={consultTarget}
-                tone="tint"
-                onCopied={() => onToast(t("fwConsult.promptCopiedToast"))}
-              />
-            </div>
-          </div>
-          <div className="hidden min-w-0 flex-1 border-l border-hairline pl-6 xl:flex">
-            <InterviewFlowGuide />
-          </div>
-        </div>
-      )}
-
-      {/* 고른 파일은 그리드 아래 전폭 스트립에 필로 나열 — 개수·모두 지우기·드라이런이 같은 줄 끝에 (설계 2026-09-22 §1.4) */}
-      {!scopeRootIds && interviewFiles.length > 0 && (
-        <div
-          data-id="interview-import-strip"
-          className="flex flex-wrap items-center gap-2 rounded-md border border-hairline bg-surface p-2"
-        >
-          {interviewFiles.map((file, i) => (
-            <span
-              key={`${file.name}-${i}`}
-              data-id={`interview-import-file-${i}`}
-              className={`flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-fine ${
-                file.error ? "border-error text-error" : "border-hairline text-ink-secondary"
-              }`}
-            >
-              <FileJson size={14} strokeWidth={1.5} className="shrink-0" />
-              <span className="max-w-[240px] truncate" title={file.error ? `${file.name} - ${file.error}` : file.name}>
-                {file.name}
-              </span>
-              <button
-                type="button"
-                data-id={`interview-import-remove-${i}`}
-                aria-label={t("framework.interviewRemoveFile")}
-                title={t("framework.interviewRemoveFile")}
-                className="shrink-0 rounded-sm p-0.5 text-ink-muted hover:bg-surface-alt"
-                onClick={() => handleRemoveInterviewFile(i)}
-              >
-                <X size={12} strokeWidth={1.5} />
-              </button>
-            </span>
-          ))}
-          <span data-id="interview-import-file-count" className="ml-auto shrink-0 text-fine text-ink-tertiary">
-            {t("framework.interviewFileCount", { count: interviewFiles.length })}
-          </span>
-          {interviewFiles.some((f) => f.error) && (
-            <span className="shrink-0 text-fine text-error">· {interviewFiles.filter((f) => f.error).length} error</span>
-          )}
-          <button
-            type="button"
-            data-id="interview-import-clear"
-            disabled={interviewBusy}
-            className={STRIP_BTN}
-            onClick={handleClearInterviewFiles}
-          >
-            {t("framework.interviewClearFiles")}
-          </button>
-          <button
-            type="button"
-            data-id="interview-import-dryrun"
-            disabled={interviewBusy || interviewPayloadFiles.length === 0}
-            className="shrink-0 rounded-sm border border-hairline px-2.5 py-1 text-fine text-ink hover:bg-surface-alt disabled:opacity-40"
-            onClick={() => void handleInterviewDryRun()}
-          >
-            {t("framework.importDryRun")}
-          </button>
-        </div>
-      )}
-
-      {!scopeRootIds && (
-      <div className="flex flex-col gap-3" data-id="interview-import-host">
-        {/* 리포트 영역은 아코디언(0fr→1fr) — 드라이런을 누르면 먼저 열리며 링이 돌고, 결과가 오면 같은 자리에 리포트가 들어온다.
-            래퍼는 항상 두어야 첫 열림도 전환된다(file-card 미리보기와 같은 규칙). 닫힘(Cancel)은 내용을 바로 비우므로 즉시 접힌다. */}
-        <div
-          data-id="interview-import-report-wrap"
-          className={`grid transition-[grid-template-rows] duration-350 ease-smooth ${
-            interviewResult || interviewPhase === "dryrun" ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-          }`}
-        >
-          <div className="min-h-0 overflow-hidden">
-            {interviewResult && interviewView ? (
-              <InterviewImportReport
-                result={interviewResult}
-                view={interviewView}
-                index={interviewIndex}
-                files={interviewPayloadFiles}
-                governanceChecked={governanceChecked}
-                onToggleGovernance={toggleGovernance}
-                onToggleAllGovernance={toggleAllGovernance}
-                phase={interviewPhase}
-                onCancel={() => {
-                  setInterviewResult(null);
-                  setGovernanceChecked(new Set());
-                }}
-                onApply={() => void handleInterviewApply()}
-                onToast={onToast}
-              />
-            ) : interviewPhase === "dryrun" ? (
-              <div
-                data-id="interview-import-pending"
-                className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-md border border-hairline bg-surface-pearl"
-              >
-                <Loader2 size={20} strokeWidth={1.5} className="animate-spin text-accent" />
-                <span className="text-caption text-ink-secondary">
-                  {t("framework.importDryRunPending", { count: interviewPayloadFiles.length })}
-                </span>
-              </div>
-            ) : null}
-          </div>
-        </div>
-      </div>
-      )}
 
         </>
       )}

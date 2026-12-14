@@ -1,6 +1,7 @@
 # 인터뷰 결과 JSON `0.5-bpm-interface-draft` — 외부 L6 참조 계약
 
-컨설턴트 전달용. 0.4(흐름 그래프)와의 델타만 다룬다 — 나머지 키는 0.4와 동일하며 `docs/qa/interview-import-field-map.md`가 착지를 설명한다.
+AI L5 캠페인 조립 문서(`backend/app/framework_interview/assemble.py`)의 계약. 0.4(흐름 그래프)와의 델타만 다룬다. 나머지 키는 0.4와 동일하며 `docs/qa/interview-import-field-map.md`가 착지를 설명한다.
+파일 업로드·외부 AI 프롬프트 복사는 2026-12-14 PwC 임포트 다이어트로 없앴다. 입력은 캠페인 등록 단계가 보내는 조립 문서뿐이고, 조립기가 내지 않는 옛 PwC 전용 키(`tasks`·`summary`·`openItems`·`sideNotes`·행 `owner`·`approvers`·`unitId`·`tobe`·카테고리 `admins`·action `screen`·`dataForm`·`quote`·엣지/entry `quote`)는 모르는 키 warning으로 무시된다.
 설계: `2026-09-07-interview-external-refs-design.md`(폐기 — git history).
 `actions[].input`/`output`은 문자열 배열이 정본이다(한 항목 = 한 줄, 문자열 하나도 하위호환으로 받는다) — 앞 활동의 output 항목을 다음 활동 input에 같은 표기로 다시 쓰면 캔버스에서 IO가 자동으로 연결된다. 활동의 input은 그 활동이 받는 것, output은 그 활동이 만들어 내는 것이라 같은 활동의 양쪽에 같은 항목을 적지 않는다(어댑터가 warning으로 잡는다). L6 전체의 입력물·산출물은 `fields.input_data`/`output_data`에 두고, 활동에는 첫 활동 input·마지막 활동 output으로만 넣는다.
 
@@ -30,23 +31,6 @@
 | `l6` | — | 외부 L6 이름 힌트. `null` 허용(L5만 아는 경우) → BPM 제목 `"(L6 unspecified) {L5명}"` |
 | `note` | — | 참조에 대한 메모 → BPM 홈 L5 노트(kind `external`) |
 
-## 2-1. 카테고리 관리자 — `framework.categories[].admins` (선택)
-
-```jsonc
-"framework": { "categories": [
-  { "code": "21", "name": "Quality System", "level": 1, "parent": null, "admins": ["qs.head"] },
-  { "code": "21-03-02-01-01", "name": "공정 변경관리 실행", "level": 5, "parent": "21-03-02-01", "admins": ["jihoon.park"] }
-]}
-```
-
-| 규칙 | 내용 |
-|---|---|
-| 어디에 | **어느 레벨(L1~L5) 행에나** 넣을 수 있다. L5가 주 용도지만 상위 카테고리 관리자도 같은 자리에 적는다 |
-| 값 | 로그인 id 배열. 공백·중복은 정리된다 |
-| 적용 범위 | **홈 체인 행만**. 옆 L5의 계보(외부 행)에 적힌 admins는 경고 후 무시된다 — 남의 L5 권한은 그 L5 파일이 가져와야 한다 |
-| 정책 | **추가만, 제거 없음.** 파일의 로그인을 그 카테고리 관리자로 더하고, 이미 있는 관리자(사람·그룹)는 그대로 둔다. 빼는 건 설정 › Framework › 관리자 화면에서 |
-| 리포트 | `category admin 'login' added @ 코드` 행(추가된 것만) · 직원 목록에 없는 로그인은 `not found in employees` 경고(그래도 추가됨 — 나중에 직원 동기화되면 유효) |
-
 ## 2-2. 행 필드 — `rows[].fields`
 
 키는 15개다(AI 캠페인 조립기 `contracts.ROW_FIELD_KEYS`와 같은 목록). 값이 있는 것만 적는다.
@@ -59,7 +43,7 @@
 ## 2-3. 재전달·유지 행 (2026-10-19)
 
 - **활동 맞추기.** 재전달이 직전 게시본 값을 이을 때 활동은 `seq`가 아니라 **같은 `label`끼리** 먼저 맞추고, 이름만 바뀐 활동은 같은 자리(seq)끼리 맞춘다(유형이 같을 때만). 이름과 자리가 둘 다 바뀐 활동은 새 활동이라 오너 값을 잇지 않는다. 활동을 끼우거나 빼도 값이 한 칸씩 밀리지 않는다.
-- **`rows[].keep: true`** — AI 캠페인 조립기가 "유지" 카드에만 다는 내부 표시. 임포터는 그 맵의 그래프·지정값·거버넌스를 쓰지 않고 `unchanged (kept)`로 보고한다. 없는 맵에 달면 그 행은 error로 빠진다. 외부 AI 프롬프트에는 싣지 않는다.
+- **`rows[].keep: true`** — AI 캠페인 조립기가 "유지" 카드에만 다는 내부 표시. 임포터는 그 맵의 그래프·지정값·주관 부서를 쓰지 않고 `unchanged (kept)`로 보고한다. 없는 맵에 달면 그 행은 error로 빠진다.
 - **기존 체계 보호.** 파일이 이미 있는 분류를 다른 상위 아래로 옮기거나(`framework.categories[].parent` 불일치) 다른 L5 소속 맵의 taskId를 `rows`에 담으면 그 파일 전체가 error로 빠진다. 분류 이름만 다르면 warning과 함께 파일의 이름이 적용된다.
 
 ## 2-4. L5 판단·끝 노드 — `relations.nodes[]` (선택, 2026-11-12)
@@ -97,37 +81,6 @@
 
 `relations.entry.taskId`는 여전히 rows만 가리킨다. 이 키는 최상위 `relations` 전용이다(`rows[].relations`에 쓰면 모르는 키 warning).
 
-## 2-5. To-Be 작업본 — `rows[].tobe` (선택, **임포트 전용**, 2026-11-12)
-
-같은 L6 맵에서 As-Is는 게시본, To-Be는 그 위 진행 중 버전(Draft)이 된다. 비교 화면의 버전 선택으로 둘을 나란히 보고, 결재·게시하면 To-Be를 채택한 것이 된다. 외부 AI 프롬프트와 AI 캠페인은 이 키를 내보내지 않는다.
-
-```jsonc
-"rows": [{
-  "taskId": "...", "l6": "...", "actions": [ ... ],
-  "tobe": {
-    "label": "To-Be · A 보조",          // 버전 라벨, 100자 이하(넘으면 잘림 + warning)
-    "actions": [                          // rows[].actions와 같은 스키마 + actor
-      { "seq": 1, "label": "일정 모니터링 Agent", "name": "<상세>", "kind": "action", "actor": "ai" },
-      { "seq": 2, "label": "지연 여부 최종 판단", "name": "<원문>", "kind": "action", "actor": "human" }
-    ],
-    "relations": { "edges": [ ... ] }     // rows[].relations와 같은 스키마. 생략하면 seq 순 일렬 연결
-  }
-}]
-```
-
-| 규칙 | 내용 |
-|---|---|
-| `actions` | 필수(누락·배열 아님은 error). 빈 배열 `[]`은 시작 → 끝만 있는 그래프(업무 삭제 재설계) |
-| `actor` | `ai` 또는 `human`(생략 = human, 모르는 값은 warning 후 human). **tobe 안에서만 유효**하다. `ai`는 노드 역할 `AI Agent`(역할 목록에 있으면 정식 표기, 없으면 그대로 저장) + 보라(violet) 색, `human`은 역할·부서를 비운다 |
-| 그래프 | As-Is와 같은 규칙으로 만든다(택일 분기 승격·자동 분기 노드·출력 규칙·자동 배치) |
-| 착지 | 그 행의 As-Is 처리(게시 + 편집용 Draft)가 끝난 뒤, Draft가 **손대지 않은 상태**(점유자 없음 + 게시본과 전 필드 동일)일 때만 그래프와 라벨을 To-Be로 바꾼다. 리포트 `to-be draft written`. 진행 중 버전이 없으면 새로 만든다 |
-| 건너뜀 | 누가 쓰는 Draft·결재 중 버전이 있으면 건드리지 않고 warning `to-be skipped - draft in use`. 진행 중 버전을 하나 더 만들지 않는다 |
-| 재전달 | 같은 To-Be가 이미 깔려 있으면 조용히 넘어간다. **tobe만 바뀐 재전달은 기존 To-Be Draft를 덮지 않고** 같은 warning을 낸다(바꾸려면 Draft를 지우거나 화면에서 고친다). As-Is가 바뀌면 새 게시본이 되고 To-Be Draft는 그대로 남는다 |
-| 변경 감지 | tobe는 As-Is 변경 감지(`unchanged`/`updated`)에 들어가지 않는다 |
-| 제약 | To-Be가 있는 맵은 그동안 As-Is용 새 Draft를 열 수 없다(맵당 진행 중 버전 1개) |
-| 비교 짝짓기 | To-Be 활동은 게시본 활동과 재전달 규칙(같은 `label` 먼저, 다음 같은 자리·같은 유형)으로 짝을 지어 비교 화면에 변경·추가·삭제로 보인다 |
-| 그 밖 | `keep: true` 행의 tobe는 무시(warning). tobe 엣지의 `quote`는 노트로 싣지 않는다 |
-
 ## 3. 엣지 끝점 해석
 
 `relations.edges[].src|dst`는 **① `rows[].taskId` → ② `externalTasks[].refId` → ②′ `relations.nodes[].id` → ③ 어느 것도 아님** 순으로 해석한다. ①과 ②′는 이 L5 캔버스의 노드다.
@@ -158,7 +111,6 @@
 | `framework.categories[]` 외부 항목 | — | 부모가 파일에 없음(제외, 기존 체계로 해석) |
 | `relations.nodes` | 리스트가 아님 | — |
 | `relations.nodes[i]` | 객체 아님 · `id` 누락/중복/`taskId`·`refId` 충돌 · `kind`가 decision·end가 아님 | 미지 키 · 엣지에서 참조되지 않음(무시) · 판단 `label` 누락(자동 이름) · 200자 초과 절단 |
-| `rows[i].tobe` | 객체 아님 · `actions` 누락/배열 아님 · 활동 `seq` 중복 | 미지 키 · `label` 누락(`To-Be`)/100자 초과 절단 · 모르는 `actor` · keep 행 |
 
 ## 6. BPM 처리 요약
 
@@ -186,4 +138,4 @@
 
 모든 샘플은 L5당 L6 ≥4, 각 L6의 L7 흐름에 `decision`+`branch(exclusive)`·`loop`, 파일마다 `parallel` 게이트웨이(분기 노드 없이 병렬 출구로 착지)·`bypass`·`variant: exception`·`handoff`를 포함하고, `actions[].input`/`output`은 문자열 배열로 적는다(`backend/tests/test_samples_0_5.py`가 고정).
 
-**후차 해소 시연**: 설정 > Framework > Interview import에 `framework-linkage-dummy/` 중 `qa-deviation-oos-l5.json`을 **빼고** 4파일 apply → 각 캔버스에 OOS·일탈 종결 플레이스홀더(출처 배지) → `qa-deviation-oos-l5.json`만 apply → 리포트에 `resolved 4 external placeholder node(s)`, 캔버스의 플레이스홀더가 실 노드(외부 L6 색)로 바뀐다. `입고 검수`(출처 없음)와 `변경요청 접수`(근사 불일치)는 남아 Connect 배너로 잇는다.
+**후차 해소**: `framework-linkage-dummy/` 중 `qa-deviation-oos-l5.json`을 **빼고** 4파일을 apply하면 각 캔버스에 OOS·일탈 종결 플레이스홀더(출처 배지)가 놓이고, `qa-deviation-oos-l5.json`만 apply하면 리포트에 `resolved 4 external placeholder node(s)`, 캔버스의 플레이스홀더가 실 노드(외부 L6 색)로 바뀐다. `입고 검수`(출처 없음)와 `변경요청 접수`(근사 불일치)는 남아 Connect 배너로 잇는다. 화면 업로드가 없어졌으므로 샘플은 시험(`test_samples_0_5.py`)과 API 직접 호출(`POST /api/categories/import-interview`)로만 쓴다.

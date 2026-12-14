@@ -29,8 +29,8 @@ def _canonical_map(**over: object):
     from scripts.consultant_canonical import CanonicalMap
 
     base = {
-        "code": "L6-01", "name": "원자재 구매", "category": "A1", "owner": "cons.owner",
-        "approvers": ["cons.appr"], "department": "Consult Div/Consult Team",
+        "code": "L6-01", "name": "원자재 구매", "category": "A1",
+        "department": "Consult Div/Consult Team",
         "params": {"duration": "1.30", "annual_count": "12", "fte": "0.5", "input": "PR", "output": "PO"},
         "nodes": [
             {"code": "N1", "name": "요청", "type": "process", "seq": 1},
@@ -469,7 +469,7 @@ def test_import_stores_sp_department_as_leaf(client) -> None:
     _seed_import_employees()
     _seed_qc_tree()
     cmap = _canonical_map(
-        code="IV-SP1", name="시료 접수", owner=None, approvers=[],
+        code="IV-SP1", name="시료 접수", 
         department="Quality Center/QC Department/QC Support Team/QC Sample Management Group",
     )
     _run(_import_once(maps=[cmap]))
@@ -494,7 +494,7 @@ def test_import_keeps_unmatched_department_whole(client) -> None:
 
     _seed_import_employees()
     cmap = _canonical_map(
-        code="IV-SP2", name="미착지", owner=None, approvers=[],
+        code="IV-SP2", name="미착지", 
         department="Nowhere Div/Nowhere Team",
     )
     _run(_import_once(maps=[cmap]))
@@ -517,7 +517,7 @@ def test_import_sp_department_keeps_slashed_leaf_intact(client) -> None:
     _seed_import_employees()
     _seed_slashed_dept_tree()
     cmap = _canonical_map(
-        code="IV-SP3", name="ADC 과제", owner=None, approvers=[],
+        code="IV-SP3", name="ADC 과제", 
         department="Bio Corp/Research Center/ADC Division/ADC T/F",
     )
     _run(_import_once(maps=[cmap]))
@@ -532,56 +532,8 @@ def test_import_sp_department_keeps_slashed_leaf_intact(client) -> None:
     assert m.owning_department == "ADC Division/ADC T\uff0fF"
 
 
-def test_import_falls_back_to_owning_leaf_when_department_empty(client) -> None:
-    """전달 부서가 비면 소유 부서에서 리프를 뽑는다 — 경로 통째로 박지 않는다."""
-    from sqlalchemy import select
-
-    from app.db import SessionLocal
-    from app.models import ProcessMap
-
-    _seed_import_employees()
-    cmap = _canonical_map(code="IV-SP4", name="부서 없음", department="")
-    _run(_import_once(maps=[cmap]))
-
-    async def _load():
-        async with SessionLocal() as session:
-            return (await session.scalars(
-                select(ProcessMap).where(ProcessMap.consultant_code == "IV-SP4"))).one()
-
-    m = _run(_load())
-    assert m.owning_department == "Consult Div/Consult Team"  # 오너 org 폴백
-    assert m.sp_department == "Consult Team"
 
 
-def test_import_ghost_owner_full_chain_department_sets_owning(client) -> None:
-    """유령 오너(직원 미등재)라도 전달물 부서가 트리 정렬로 해석되면 owning에 등록된다.
-
-    종전엔 완전일치 실패 → 오너 org 폴백(유령이라 없음) → NULL로 증발했다 (2026-09-02).
-    """
-    from sqlalchemy import select
-
-    from app.db import SessionLocal
-    from app.models import ProcessMap
-
-    _seed_import_employees()
-    _seed_chain_org()
-    cmap = _canonical_map(
-        code="IV-P8", name="유령 오너 전체 체인", owner="ghost.person", approvers=[],
-        department="Consult Corp/Consult Biz/Consult Office/Consult Chain Team",
-    )
-    report = _run(_import_once(maps=[cmap]))
-    assert report.counts() == {"created": 1}
-    assert any(a == "warning" and "not found in employees" in d for _, a, d in report.rows)
-
-    async def _load():
-        async with SessionLocal() as session:
-            return (
-                await session.scalars(select(ProcessMap).where(ProcessMap.consultant_code == "IV-P8"))
-            ).one()
-
-    m = _run(_load())
-    assert m.owner_id == "ghost.person" and m.consultant_owner_pending is False
-    assert m.owning_department == "Consult Office/Consult Chain Team"
 
 
 def test_import_owner_pending_still_resolves_owning_from_department(client) -> None:
@@ -596,7 +548,7 @@ def test_import_owner_pending_still_resolves_owning_from_department(client) -> N
 
     _seed_import_employees()
     cmap = _canonical_map(
-        code="IV-P9", name="오너 미정 부서 확정", owner=None, approvers=[],
+        code="IV-P9", name="오너 미정 부서 확정", 
         department="Consult Div/Consult Team",
     )
     report = _run(_import_once(maps=[cmap]))
@@ -628,7 +580,7 @@ def test_import_pending_owner_dept_tree_full_scenario(client) -> None:
     _seed_import_employees()
     _seed_qc_tree()
     cmap = _canonical_map(
-        code="IV-P10", name="시료 접수 및 배부", owner=None, approvers=[],
+        code="IV-P10", name="시료 접수 및 배부", 
         department="Quality Center/QC Department/QC Support Team/QC Sample Management Group",
     )
     report = _run(_import_once(maps=[cmap]))
@@ -657,7 +609,7 @@ def test_redelivery_fills_missing_owning_for_pending_maps(client) -> None:
     from app.models import ProcessMap
 
     _seed_import_employees()
-    base = dict(code="IV-P12", name="owning 공백 복구", owner=None, approvers=[],
+    base = dict(code="IV-P12", name="owning 공백 복구", 
                 department="Consult Div/Consult Team")
     _run(_import_once(maps=[_canonical_map(**base)]))
 
@@ -703,7 +655,7 @@ def test_import_unknown_department_registers_as_delivered(client) -> None:
 
     _seed_import_employees()
     cmap = _canonical_map(
-        code="IV-P11", name="유령 부서 등록", owner=None, approvers=[],
+        code="IV-P11", name="유령 부서 등록", 
         department="Ghost Div/Ghost Team",
     )
     report = _run(_import_once(maps=[cmap]))
@@ -766,15 +718,17 @@ def test_initial_import_creates_published_map(client) -> None:
         return m, v, nodes, perms, apprs
 
     m, v, nodes, perms, apprs = _run(_load())
-    assert m.owner_id == "cons.owner" and m.owning_department == "Consult Div/Consult Team"
+    # 오너는 AI 캠페인 문서에 없다 — 실행자 폴백 + 대기, 부서는 전달값 정렬 매칭 (2026-12-14)
+    assert m.owner_id == "admin.sys" and m.consultant_owner_pending is True
+    assert m.owning_department == "Consult Div/Consult Team"
     assert m.category_id is not None and m.visibility == "public"
     assert m.sp_designated_at is not None and m.sp_input == "PR" and m.sp_output == "PO"
     assert m.sp_duration == "1.30"
     assert v.status == "published" and v.version_number == 1
     assert report.drafts == 1  # 게시본 위 편집용 draft
     assert {n.node_type for n in nodes} == {"start", "process", "end"}
-    assert [(p.principal_id, p.role) for p in perms] == [("cons.owner", "owner")]
-    assert [a.user_id for a in apprs] == ["cons.appr"]
+    assert [(p.principal_id, p.role) for p in perms] == [("admin.sys", "owner")]
+    assert apprs == []
 
 
 def test_reimport_unchanged_is_noop(client) -> None:
@@ -1082,7 +1036,7 @@ def test_owner_none_falls_back_to_actor_and_marks_pending(client) -> None:
 
     _seed_import_employees()
     cmap = _canonical_map(
-        code="IV-P1", name="교정 준비", owner=None, approvers=[], department="",
+        code="IV-P1", name="교정 준비", department="",
         description="[Interview]\nGMP: yes",
     )
     report = _run(_import_once(maps=[cmap]))
@@ -1102,8 +1056,8 @@ def test_owner_none_falls_back_to_actor_and_marks_pending(client) -> None:
     assert [(p.principal_id, p.role) for p in perms] == [("admin.sys", "owner")]
 
 
-def test_pending_map_governance_updated_on_redelivery_with_owner(client) -> None:
-    """대기 맵도 예외가 아니다 — 재전달 거버넌스는 체크한 (code, field)만 교체 (spec 2026-09-03 §4)."""
+def test_redelivery_department_is_a_governance_decision(client) -> None:
+    """대기 맵도 예외가 아니다 — 재전달 주관 부서는 체크한 것만 교체, 오너·승인자는 안 바뀐다 (spec 2026-09-03 §4)."""
     from sqlalchemy import select
 
     from app.db import SessionLocal
@@ -1111,17 +1065,12 @@ def test_pending_map_governance_updated_on_redelivery_with_owner(client) -> None
 
     _seed_import_employees()
     base = dict(code="IV-P2", name="교정 수행")
-    _run(_import_once(maps=[_canonical_map(**base, owner=None, approvers=[], department="")]))
-    redelivery = _canonical_map(
-        **base, owner="cons.owner", approvers=["cons.appr"], department="Consult Div/Consult Team",
-    )
+    _run(_import_once(maps=[_canonical_map(**base, department="")]))
+    redelivery = _canonical_map(**base, department="Consult Div/Consult Team")
     kept = _run(_import_once(maps=[redelivery]))
-    assert {g.field for g in kept.governance} == {"owner", "department", "approvers"}
+    assert {g.field for g in kept.governance} == {"department"}
     assert not any(a == "governance" for _, a, _ in kept.rows)  # 미체크 = 아무것도 안 바뀜
-    report = _run(_import_once(
-        maps=[redelivery],
-        governance_decisions={("IV-P2", "owner"), ("IV-P2", "department"), ("IV-P2", "approvers")},
-    ))
+    report = _run(_import_once(maps=[redelivery], governance_decisions={("IV-P2", "department")}))
     assert any(a == "governance" for _, a, _ in report.rows)
     assert all(g.applied for g in report.governance)
 
@@ -1133,10 +1082,10 @@ def test_pending_map_governance_updated_on_redelivery_with_owner(client) -> None
         return m, perms, apprs
 
     m, perms, apprs = _run(_load())
-    assert m.owner_id == "cons.owner" and m.consultant_owner_pending is False
+    assert m.owner_id == "admin.sys" and m.consultant_owner_pending is True
     assert m.owning_department == "Consult Div/Consult Team"
-    assert [(p.principal_id, p.role) for p in perms] == [("cons.owner", "owner")]
-    assert [a.user_id for a in apprs] == ["cons.appr"]
+    assert [(p.principal_id, p.role) for p in perms] == [("admin.sys", "owner")]
+    assert apprs == []
 
 
 def test_description_changes_detected_and_stable(client) -> None:
@@ -1206,13 +1155,11 @@ def test_build_graph_rows_carries_promoted_fields_and_signature_detects_them() -
     promoted = _canonical_map()
     promoted.nodes[0].input = "작업지시"
     promoted.nodes[0].output = "측정 범위"
-    promoted.nodes[0].output_forms = "structured"
     promoted.nodes[0].system_fallback = "EAM"
     nodes_a, edges_a, _ = build_graph_rows(plain, link_targets={})
     nodes_b, edges_b, _ = build_graph_rows(promoted, link_targets={})
     row = next(n for n in nodes_b if n.title == "요청")
-    assert (row.input, row.output, row.output_forms, row.system_fallback) == (
-        "작업지시", "측정 범위", "structured", "EAM")
+    assert (row.input, row.output, row.system_fallback) == ("작업지시", "측정 범위", "EAM")
     # 승격 필드도 콘텐츠 — 재전달에서 값이 바뀌면 새 버전으로 감지 (design 2026-08-19 §4.1)
     assert _graph_signature(nodes_a, edges_a) != _graph_signature(nodes_b, edges_b)
 

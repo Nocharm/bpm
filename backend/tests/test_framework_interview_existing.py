@@ -141,7 +141,9 @@ def test_map_to_row_pure_shape() -> None:
     # 순수 함수 검증(DB 없음): 게시본 선택은 load_existing_l6 몫이고 map_to_row는 노드/엣지만 본다
     nodes = [
         Node(id="s", version_id=1, title="Start", node_type="start", sort_order=0),
-        Node(id="a", version_id=1, title="A", node_type="process", sort_order=1, description="이름\n\nRule: r1\nKind: handoff"),
+        # Screen/Quote 줄은 옛 PwC 전달물이 남긴 설명 — 이름으로 새지 않고 행으로도 다시 보내지 않는다(2026-12-14)
+        Node(id="a", version_id=1, title="A", node_type="process", sort_order=1,
+             description="이름\n\nRule: r1\nScreen: 조회 화면\nQuote: 먼저 본다\nKind: handoff"),
         Node(id="b", version_id=1, title="B", node_type="decision", sort_order=2),
         Node(id="c", version_id=1, title="C", node_type="process", sort_order=3, color="#c2849a", assignee_role="검토자",
              system="Other", system_fallback="SAP"),
@@ -158,6 +160,7 @@ def test_map_to_row_pure_shape() -> None:
     assert row["department"] == "품질팀" and row["ownerRole"] == "검토자"
     assert [a["kind"] for a in row["actions"]] == ["handoff", "decision", "action"]
     assert row["actions"][0]["name"] == "이름" and row["actions"][0]["rule"] == "r1"
+    assert "screen" not in row["actions"][0] and "quote" not in row["actions"][0]
     assert row["actions"][2]["variant"] == "exception"
     # 카탈로그 미등록 시스템은 Other로 저장된다 — 원문 메모를 되살린다
     assert row["actions"][2]["system"] == "SAP"
@@ -339,8 +342,7 @@ def test_keep_row_carries_every_map_field(client: TestClient) -> None:
 REVISE_ROW = {
     **FULL_FIELDS_ROW,
     "actions": [
-        {"seq": 1, "label": "요청 확인", "kind": "action", "screen": "요청 조회 화면", "quote": "요청서부터 본다",
-         "output": ["확인 메모"], "dataForm": "전자 서식"},
+        {"seq": 1, "label": "요청 확인", "kind": "action", "output": ["확인 메모"]},
         {"seq": 2, "label": "점검 수행", "kind": "action", "input": ["확인 메모"]},
         {"seq": 3, "label": "기록 보관", "kind": "action", "input": ["확인 메모"]},
     ],
@@ -365,19 +367,15 @@ def _load_nodes(code: str) -> dict[str, Node]:
 def test_revise_echo_through_the_ai_gate_keeps_every_field(client: TestClient) -> None:
     """정정 왕복(map_to_row → AI 에코 → normalize_row → finalize)이 아무것도 잃지 않는다.
 
-    AI는 Screen/Quote·dataForm을 되돌려 주지 못하고 gateway를 빠뜨릴 수 있다 — 서버 승계로 메운다.
+    AI는 gateway를 빠뜨릴 수 있다 — 서버 승계로 메운다.
     *_min이 정규화에서 버려지면 sp_duration·sp_touch_time이 빈 값으로 덮인다(C03).
     """
-    # Arrange — 회당 시간·Screen/Quote·데이터 폼·병렬 출구가 있는 맵
+    # Arrange — 회당 시간·병렬 출구가 있는 맵
     l5_id = _make_l5(client, "exrevise")
     task_id = f"{_l5_code(client, l5_id)}-01"
     _import_row(client, l5_id, REVISE_ROW, task_id)
     existing = _load_existing(l5_id)[0]["row"]
-    assert existing["actions"][0]["screen"] == "요청 조회 화면"
     echo = copy.deepcopy(existing)
-    for action in echo["actions"]:
-        action.pop("screen", None)
-        action.pop("quote", None)
     for edge in echo["relations"]["edges"]:
         edge.pop("gateway", None)
 
@@ -392,9 +390,6 @@ def test_revise_echo_through_the_ai_gate_keeps_every_field(client: TestClient) -
     m = _load_map(task_id)
     assert (m.sp_duration, m.sp_touch_time) == ("1.30", "0.45")
     nodes = _load_nodes(task_id)
-    assert "Screen: 요청 조회 화면" in nodes["요청 확인"].description
-    assert "Quote: 요청서부터 본다" in nodes["요청 확인"].description
-    assert nodes["요청 확인"].output_forms == "전자 서식"
     assert nodes["요청 확인"].parallel_outputs == ["__primary__"]
 
 

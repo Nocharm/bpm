@@ -120,8 +120,7 @@
     "entry": {
       "taskId": "dmy-fp-task-0001",
       "triggerType": "manual",
-      "label": "배치 생산 완료 통보(MES) 수신",
-      "quote": null
+      "label": "배치 생산 완료 통보(MES) 수신"
     },
     "edges": [
       {
@@ -130,8 +129,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "오더 생성",
-        "label": "시험 착수",
-        "quote": null
+        "label": "시험 착수"
       },
       {
         "src": "dmy-fp-task-0001",
@@ -139,8 +137,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "안정성 등재 배치",
-        "label": "안정성 보관",
-        "quote": null
+        "label": "안정성 보관"
       },
       {
         "src": "dmy-fp-task-0002",
@@ -148,8 +145,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "전 항목 적합",
-        "label": "성적서 발행",
-        "quote": null
+        "label": "성적서 발행"
       },
       {
         "src": "dmy-fp-task-0002",
@@ -157,8 +153,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "OOS 발생",
-        "label": "OOS 보고",
-        "quote": "OOS 뜨면 QA 이벤트로 넘어가요."
+        "label": "OOS 보고"
       },
       {
         "src": "dmy-fp-task-0003",
@@ -166,8 +161,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "인출 시험 결과 취합",
-        "label": "안정성 결과 반영",
-        "quote": null
+        "label": "안정성 결과 반영"
       },
       {
         "src": "dmy-fp-task-0004",
@@ -175,8 +169,7 @@
         "kind": "loop",
         "gateway": null,
         "condition": "재시험 지시",
-        "label": "재시험",
-        "quote": null
+        "label": "재시험"
       },
       {
         "src": "dmy-fp-task-0004",
@@ -184,19 +177,15 @@
         "kind": "seq",
         "gateway": null,
         "condition": "COA 발행",
-        "label": "성적서 발행 후 BRR 편성으로",
-        "quote": null
+        "label": "성적서 발행 후 BRR 편성으로"
       }
     ]
   },
   "rows": [
     {
       "taskId": "dmy-fp-task-0001",
-      "unitId": "dmy-fp-unit-0001",
       "l6": "출하 시험 의뢰 접수 및 계획",
-      "owner": null,
       "ownerRole": "완제품 시험 코디네이터",
-      "approvers": [],
       "department": null,
       "fields": {
         "start_condition": "배치 생산 완료 통보(MES) 수신",
@@ -229,10 +218,7 @@
           "output": [
             "배치 확인 기록"
           ],
-          "system": "MES",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "MES"
         },
         {
           "seq": 2,
@@ -243,10 +229,7 @@
           "rule": "출하 일정표 기준 3일 이내면 긴급",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -261,10 +244,7 @@
           "output": [
             "시험 일정 계획"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 4,
@@ -279,10 +259,7 @@
           "output": [
             "긴급 일정 계획"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 5,
@@ -297,10 +274,7 @@
           "output": [
             "LIMS 배치 오더"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 6,
@@ -315,10 +289,7 @@
           "output": [
             "일정 공유 기록"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         }
       ],
       "relations": {
@@ -329,8 +300,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -338,8 +308,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "표준 일정",
-            "label": "표준 계획",
-            "quote": null
+            "label": "표준 계획"
           },
           {
             "src": 2,
@@ -347,8 +316,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "긴급 출하",
-            "label": "긴급 조정",
-            "quote": null
+            "label": "긴급 조정"
           },
           {
             "src": 3,
@@ -356,8 +324,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -365,8 +332,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -374,8 +340,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "일정 변경 요청",
-            "label": "재계획",
-            "quote": null
+            "label": "재계획"
           },
           {
             "src": 5,
@@ -383,19 +348,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "dmy-fp-task-0002",
-      "unitId": "dmy-fp-unit-0002",
       "l6": "완제품 품질 시험 수행",
-      "owner": null,
       "ownerRole": "완제품 시험 담당자",
-      "approvers": [],
       "department": null,
       "fields": {
         "start_condition": "배치 오더·검체 입고 완료",
@@ -428,10 +389,7 @@
           "output": [
             "시험 착수 기록"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 2,
@@ -446,10 +404,7 @@
           "output": [
             "역가 결과"
           ],
-          "system": "SoftMax",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "SoftMax"
         },
         {
           "seq": 3,
@@ -464,10 +419,7 @@
           "output": [
             "순도 결과"
           ],
-          "system": "Empower",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "Empower"
         },
         {
           "seq": 4,
@@ -478,10 +430,7 @@
           "rule": "규격 내면 입력, 이탈이면 OOS 보고",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 5,
@@ -496,10 +445,7 @@
           "output": [
             "완제품 시험 결과값"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 6,
@@ -514,10 +460,7 @@
           "output": [
             "OOS 보고서"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 7,
@@ -532,10 +475,7 @@
           "output": [
             "검토 의뢰"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "LIMS"
         }
       ],
       "relations": {
@@ -546,8 +486,7 @@
             "kind": "branch",
             "gateway": "parallel",
             "condition": "역가와 순도를 병행",
-            "label": "역가 라인",
-            "quote": "역가랑 순도는 다른 팀이 같이 돌려요."
+            "label": "역가 라인"
           },
           {
             "src": 1,
@@ -555,8 +494,7 @@
             "kind": "branch",
             "gateway": "parallel",
             "condition": "역가와 순도를 병행",
-            "label": "순도 라인",
-            "quote": null
+            "label": "순도 라인"
           },
           {
             "src": 4,
@@ -564,8 +502,7 @@
             "kind": "bypass",
             "gateway": null,
             "condition": "재시험 지시 배치(항목 일부만)",
-            "label": "해당 항목만 재시험",
-            "quote": null
+            "label": "해당 항목만 재시험"
           },
           {
             "src": 2,
@@ -573,8 +510,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 3,
@@ -582,8 +518,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -591,8 +526,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "규격 내",
-            "label": "결과 입력",
-            "quote": null
+            "label": "결과 입력"
           },
           {
             "src": 4,
@@ -600,8 +534,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "규격 이탈",
-            "label": "OOS 보고",
-            "quote": null
+            "label": "OOS 보고"
           },
           {
             "src": 6,
@@ -609,8 +542,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "OOS 조사 결과 재시험",
-            "label": "재시험",
-            "quote": null
+            "label": "재시험"
           },
           {
             "src": 5,
@@ -618,8 +550,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 6,
@@ -627,19 +558,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "dmy-fp-task-0003",
-      "unitId": "dmy-fp-unit-0003",
       "l6": "안정성 시험 검체 관리",
-      "owner": null,
       "ownerRole": "안정성 시험 담당자",
-      "approvers": [],
       "department": null,
       "fields": {
         "start_condition": "안정성 프로그램 등재 배치 확정",
@@ -672,10 +599,7 @@
           "output": [
             "등재 확인 기록"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 2,
@@ -686,10 +610,7 @@
           "rule": "온습도 규정 내면 보관, 이탈이면 예비 챔버",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -704,10 +625,7 @@
           "output": [
             "보관 개시 기록"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 4,
@@ -722,10 +640,7 @@
           "output": [
             "챔버 이탈 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 5,
@@ -740,10 +655,7 @@
           "output": [
             "인출 시험 오더"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 6,
@@ -758,10 +670,7 @@
           "output": [
             "시험 의뢰 기록"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "LIMS"
         }
       ],
       "relations": {
@@ -772,8 +681,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -781,8 +689,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "규정 내",
-            "label": "보관",
-            "quote": null
+            "label": "보관"
           },
           {
             "src": 2,
@@ -790,8 +697,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "온습도 이탈",
-            "label": "예비 챔버",
-            "quote": null
+            "label": "예비 챔버"
           },
           {
             "src": 3,
@@ -799,8 +705,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -808,8 +713,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -817,8 +721,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "다음 시점 도래",
-            "label": "다음 시점",
-            "quote": null
+            "label": "다음 시점"
           },
           {
             "src": 5,
@@ -826,19 +729,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "dmy-fp-task-0004",
-      "unitId": "dmy-fp-unit-0004",
       "l6": "시험 성적서 발행 및 출하 승인",
-      "owner": null,
       "ownerRole": "완제품 QC 파트 리더",
-      "approvers": [],
       "department": null,
       "fields": {
         "start_condition": "배치 전 항목 시험·검토 완료",
@@ -871,10 +770,7 @@
           "output": [
             "취합 결과"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 2,
@@ -885,10 +781,7 @@
           "rule": "전 항목 적합이면 발행, 보류 사유 있으면 보류",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -903,10 +796,7 @@
           "output": [
             "완제품 COA"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 4,
@@ -921,10 +811,7 @@
           "output": [
             "COA 초안"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 5,
@@ -939,10 +826,7 @@
           "output": [
             "출하 승인 기록"
           ],
-          "system": "SAP",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "SAP"
         },
         {
           "seq": 6,
@@ -957,10 +841,7 @@
           "output": [
             "물류 인계 기록"
           ],
-          "system": "SAP",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "SAP"
         }
       ],
       "relations": {
@@ -971,8 +852,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -980,8 +860,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "적합",
-            "label": "COA 발행",
-            "quote": null
+            "label": "COA 발행"
           },
           {
             "src": 2,
@@ -989,8 +868,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "사전 통보 계약 고객사",
-            "label": "초안 선송부",
-            "quote": null
+            "label": "초안 선송부"
           },
           {
             "src": 3,
@@ -998,8 +876,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -1007,8 +884,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -1016,8 +892,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "보류 사유 해소 대기",
-            "label": "재취합",
-            "quote": null
+            "label": "재취합"
           },
           {
             "src": 5,
@@ -1025,121 +900,10 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
-    }
-  ],
-  "tasks": [
-    {
-      "id": "dmy-fp-task-0001",
-      "doc": null,
-      "seq": 1,
-      "name": "출하 시험 의뢰 접수 및 계획",
-      "note": "긴급 출하 기준이 구두 관행 — 문서화 필요 의견",
-      "state": "confirmed",
-      "evidence": [
-        {
-          "id": "dmy-fp-ev-1",
-          "quote": "일정 잡는 게 반이에요.",
-          "sourceKind": "chat"
-        }
-      ],
-      "revision": 1,
-      "ownerRole": "완제품 시험 코디네이터",
-      "exceptions": [],
-      "endCondition": "배치별 시험 일정 확정 공유",
-      "startCondition": "배치 생산 완료 통보(MES) 수신"
-    },
-    {
-      "id": "dmy-fp-task-0002",
-      "doc": null,
-      "seq": 2,
-      "name": "완제품 품질 시험 수행",
-      "note": null,
-      "state": "confirmed",
-      "evidence": [],
-      "revision": 1,
-      "ownerRole": "완제품 시험 담당자",
-      "exceptions": [],
-      "endCondition": "전 항목 결과 입력·1차 검토 완료",
-      "startCondition": "배치 오더·검체 입고 완료"
-    },
-    {
-      "id": "dmy-fp-task-0003",
-      "doc": null,
-      "seq": 3,
-      "name": "안정성 시험 검체 관리",
-      "note": null,
-      "state": "confirmed",
-      "evidence": [],
-      "revision": 1,
-      "ownerRole": "안정성 시험 담당자",
-      "exceptions": [],
-      "endCondition": "시점별 인출·시험 의뢰 완료",
-      "startCondition": "안정성 프로그램 등재 배치 확정"
-    },
-    {
-      "id": "dmy-fp-task-0004",
-      "doc": null,
-      "seq": 4,
-      "name": "시험 성적서 발행 및 출하 승인",
-      "note": null,
-      "state": "confirmed",
-      "evidence": [],
-      "revision": 1,
-      "ownerRole": "완제품 QC 파트 리더",
-      "exceptions": [
-        {
-          "name": "고객사 사전 통보",
-          "rule": "사전 통보 계약 고객사만 > COA 초안 선송부",
-          "evidence": []
-        }
-      ],
-      "endCondition": "출하 승인 전자서명 완료",
-      "startCondition": "배치 전 항목 시험·검토 완료"
-    }
-  ],
-  "summary": {
-    "kept": {
-      "files": 0,
-      "messages": 92,
-      "free_texts": 0,
-      "evidence_total": 1
-    },
-    "l6_total": 4,
-    "l7_total": 25,
-    "l6_edge_total": 7,
-    "l7_edge_total": 31,
-    "external_task_total": 2,
-    "voc_total": 2,
-    "rows_total": 4,
-    "open_items_total": 1,
-    "side_notes_total": 3
-  },
-  "openItems": [
-    {
-      "text": "긴급 출하 판정 기준 문서화 — QA와 협의",
-      "unitId": "dmy-fp-unit-0001"
-    }
-  ],
-  "sideNotes": [
-    {
-      "kind": "voc",
-      "text": "역가 시험 리드타임이 배치 릴리즈의 최장 경로",
-      "unitId": "dmy-fp-unit-0002"
-    },
-    {
-      "kind": "voc",
-      "text": "챔버 알람이 야간에 몰려 다음날 일탈 판정 부담이 큼",
-      "unitId": "dmy-fp-unit-0003"
-    },
-    {
-      "kind": "rule_basis",
-      "text": "tacit: COA 보류 판정은 파트 리더 재량 관행",
-      "unitId": "dmy-fp-unit-0004"
     }
   ]
 }

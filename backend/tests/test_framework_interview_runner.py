@@ -352,8 +352,8 @@ def test_revise_task_feeds_existing_row_to_questionnaire(client: TestClient, mon
     assert seen["existing_row"] == existing_row
 
 
-def test_revise_draw_keeps_minutes_and_inherits_screen_quote(client: TestClient, monkeypatch) -> None:
-    """정정 드로잉은 *_min을 지키고(C03) AI가 못 돌려주는 Screen/Quote를 현재 행에서 잇는다(C20)."""
+def test_revise_draw_keeps_minutes_and_drops_screen_quote(client: TestClient, monkeypatch) -> None:
+    """정정 드로잉은 *_min을 지키고(C03), 옛 PwC 키 Screen/Quote는 현재 행에서 잇지 않는다(2026-12-14)."""
     # Arrange — 현재 등록된 행에 회당 시간·Screen/Quote가 있다
     _enable(monkeypatch)
     sid = _make_locked_session(client, ["A"])
@@ -391,7 +391,7 @@ def test_revise_draw_keeps_minutes_and_inherits_screen_quote(client: TestClient,
     # Assert
     row = client.get(f"/api/framework-interviews/{sid}/tasks/{first['id']}", headers=HEADERS).json()["row"]
     assert row["fields"]["total_time_min"] == 90 and row["fields"]["touch_time_min"] == 45
-    assert row["actions"][0]["screen"] == "조회 화면" and row["actions"][0]["quote"] == "먼저 본다"
+    assert "screen" not in row["actions"][0] and "quote" not in row["actions"][0]
 
 
 def test_new_task_gets_no_existing_row(client: TestClient, monkeypatch) -> None:

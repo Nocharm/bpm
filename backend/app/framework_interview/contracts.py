@@ -178,7 +178,7 @@ class CanvasOut(BaseModel):
 # ── 계약 문구 (관리자 오버라이드 가능) ──
 
 # rows[].fields 키 — 어댑터 _FIELD_KEYS와 같은 집합(별칭 done_criterial 제외). 드래프터·피드백 프롬프트,
-# normalize_row 통과 목록, FE 외부 프롬프트(interview-json-prompt.ts)가 이 한 벌을 쓴다
+# normalize_row 통과 목록이 이 한 벌을 쓴다
 ROW_FIELD_KEYS: tuple[str, ...] = (
     "start_condition", "input_data", "output_data", "done_criteria", "systems", "frequency",
     "total_time", "total_time_min", "touch_time", "touch_time_min",

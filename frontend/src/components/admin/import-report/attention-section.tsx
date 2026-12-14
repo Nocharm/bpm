@@ -1,7 +1,7 @@
 "use client";
 
 // 확인 필요 — 반복 경고를 종류별 한 줄로 접고, 펼치면 영향받은 맵 칩(클릭=그 맵 포커스). 행 호버=우측 해당 맵 강조,
-// 칩 호버=그 맵만 강조(행 강조 대체). 포커스와 관련된 행이 먼저 오도록 FLIP 재정렬. 로그인 가변부는 사용자 필.
+// 칩 호버=그 맵만 강조(행 강조 대체). 포커스와 관련된 행이 먼저 오도록 FLIP 재정렬.
 
 import { AlertTriangle, ChevronRight, XCircle } from "lucide-react";
 import { useRef } from "react";
@@ -16,12 +16,8 @@ import {
 } from "@/lib/interview-report-focus";
 import { useFlipOrder } from "@/lib/use-flip-order";
 
-import { PersonPill } from "./person-pill";
 import { PILL_BASE, ROW_STATE_CLASS, type Describe } from "./report-bits";
 import { ReportSection } from "./report-section";
-
-// 가변부가 로그인 id인 종류 — 문구 뒤에 사용자 필로 붙인다
-const PERSON_KINDS: ReadonlySet<DigestGroup["kind"]> = new Set(["owner-not-found", "approver-not-found"]);
 
 /** 다이제스트 행이 가리키는 맵(맵 코드)과 파일(캔버스 코드 → 파일) 태그. */
 export function tagsOfDigest(group: DigestGroup, relations: ReportRelations): RelatedTags {
@@ -97,16 +93,13 @@ export function AttentionSection({
           const state = relationClass(tags, focus, true);
           const open = expanded.has(group.key);
           const canvasOnly = tags.maps.length === 0 && tags.files.length > 0;
-          const usesPills = PERSON_KINDS.has(group.kind);
           const subjects = group.subjects;
-          // 가변부(승인자 id 등)는 3개까지만 — 나머지 수는 옆 배지가 전부 보여준다
-          const text = usesPills
-            ? describe(group.kind, "", group.raw).replace(/:\s*$/, "")
-            : describe(
-                group.kind,
-                subjects.slice(0, 3).join(", ") + (subjects.length > 3 ? ` +${subjects.length - 3}` : ""),
-                group.raw,
-              );
+          // 가변부는 3개까지만 — 나머지 수는 옆 배지가 전부 보여준다
+          const text = describe(
+            group.kind,
+            subjects.slice(0, 3).join(", ") + (subjects.length > 3 ? ` +${subjects.length - 3}` : ""),
+            group.raw,
+          );
           return (
             <li
               key={group.key}
@@ -147,7 +140,6 @@ export function AttentionSection({
                   <span className="line-clamp-2 break-words" title={group.kind.startsWith("file-") ? group.raw : text}>
                     {text}
                   </span>
-                  {usesPills && subjects.map((login) => <PersonPill key={login} login={login} />)}
                 </span>
                 <span className={`${PILL_BASE} border-hairline bg-surface-alt text-ink-secondary tabular-nums`}>
                   {canvasOnly

@@ -2,7 +2,8 @@
 
 // 거버넌스 확인 — dry-run governance[]를 맵별로 묶어 "현재 → 전달"을 보여주고, 행마다 유지/교체 드롭다운.
 // 굵은 값 = 적용 뒤 남는 값, 버려지는 값은 취소선. 체크한 (code, field)만 apply가 교체 (spec 2026-09-03 §6).
-// apply 결과 보기(applied=true)는 드롭다운 대신 적용/유지 배지. 오너·승인자는 사용자 필, 행 호버=우측 그 맵 강조.
+// apply 결과 보기(applied=true)는 드롭다운 대신 적용/유지 배지. 행 호버=우측 그 맵 강조.
+// 항목은 주관 부서·임포트 노트 — 오너·승인자는 AI 캠페인 문서에 없어 빠졌다(PwC 임포트 다이어트 2026-12-14).
 // notes 행은 내용이 다를 때만 서버가 내려보내고(같으면 행 없음), 행 호버 시 뜨는 "변경사항 자세히"로
 // git diff식 요약을 아코디언으로 편다 (사용자 결정 2026-09-09).
 
@@ -22,36 +23,21 @@ import {
 } from "@/lib/interview-report-focus";
 import { useFlipOrder } from "@/lib/use-flip-order";
 
-import { PersonPill } from "./person-pill";
 import { PILL_BASE, ROW_STATE_CLASS } from "./report-bits";
 import { ReportSection } from "./report-section";
 
 const FIELD_LABEL: Record<GovernanceField, MessageKey> = {
-  owner: "framework.governance.field.owner",
   department: "framework.governance.field.department",
-  approvers: "framework.governance.field.approvers",
   notes: "framework.governance.field.notes",
 };
 
-const LOGIN_RE = /^[\w.@-]+$/;
-
-// 값 한 쪽 — final(적용 뒤 남는 값)은 굵게, 아니면 취소선+흐림. 오너·승인자는 로그인 → 사용자 필
-function GovernanceValue({ text, field, final }: { text: string; field: GovernanceField; final: boolean }) {
+// 값 한 쪽 — final(적용 뒤 남는 값)은 굵게, 아니면 취소선+흐림
+function GovernanceValue({ text, final }: { text: string; final: boolean }) {
   const { t } = useI18n();
   if (!text) {
     return (
       <span className={final ? "font-semibold text-ink" : "text-ink-tertiary line-through"}>
         {t("framework.governance.empty")}
-      </span>
-    );
-  }
-  if (field === "owner" || field === "approvers") {
-    const logins = text.split(",").map((s) => s.trim()).filter(Boolean);
-    return (
-      <span className={`inline-flex min-w-0 flex-wrap items-center gap-1 ${final ? "" : "opacity-55 [&_span]:line-through"}`}>
-        {logins.map((login) =>
-          LOGIN_RE.test(login) ? <PersonPill key={login} login={login} /> : <span key={login}>{login}</span>,
-        )}
       </span>
     );
   }
@@ -335,9 +321,9 @@ export function GovernanceSection({
                       <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-2 py-0.5">
                         <span className="text-ink-secondary">{t(FIELD_LABEL[d.field])}</span>
                         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                          <GovernanceValue text={d.current} field={d.field} final={!replace} />
+                          <GovernanceValue text={d.current} final={!replace} />
                           <ArrowRight size={12} strokeWidth={1.5} className="shrink-0 text-ink-muted" />
-                          <GovernanceValue text={d.delivered} field={d.field} final={replace} />
+                          <GovernanceValue text={d.delivered} final={replace} />
                           {noteChanges.length > 0 && (
                             <button
                               type="button"

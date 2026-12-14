@@ -34,10 +34,7 @@
         "code": "21-03-02-01-01",
         "name": "공정 변경관리 실행",
         "level": 5,
-        "parent": "21-03-02-01",
-        "admins": [
-          "jihoon.park"
-        ]
+        "parent": "21-03-02-01"
       },
       {
         "code": "20",
@@ -123,8 +120,7 @@
     "entry": {
       "taskId": "cc-task-0001",
       "triggerType": "message",
-      "label": "현업이 QMS에 변경 요청서(CR)를 제출하면 시작",
-      "quote": "변경이 필요하면 현업에서 QMS에 CR을 올려요. 그게 시작점입니다."
+      "label": "현업이 QMS에 변경 요청서(CR)를 제출하면 시작"
     },
     "edges": [
       {
@@ -133,8 +129,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "중대 변경으로 분류된 건",
-        "label": "영향평가로",
-        "quote": "중대로 분류되면 무조건 영향평가를 탑니다."
+        "label": "영향평가로"
       },
       {
         "src": "cc-task-0001",
@@ -142,8 +137,7 @@
         "kind": "bypass",
         "gateway": null,
         "condition": "like-for-like 경미 변경",
-        "label": "평가 생략하고 완료로",
-        "quote": "부품 동등 교체 같은 건 평가 없이 바로 문서만 정리하고 닫아요."
+        "label": "평가 생략하고 완료로"
       },
       {
         "src": "cc-task-0002",
@@ -151,8 +145,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "변경계획이 승인된 경우",
-        "label": "승인 → 실행",
-        "quote": null
+        "label": "승인 → 실행"
       },
       {
         "src": "cc-task-0002",
@@ -160,8 +153,7 @@
         "kind": "loop",
         "gateway": null,
         "condition": "평가에 필요한 정보가 부족한 경우",
-        "label": "반려 → 재접수",
-        "quote": "자료가 부족하면 반려해서 다시 올리게 합니다."
+        "label": "반려 → 재접수"
       },
       {
         "src": "cc-task-0003",
@@ -169,8 +161,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "검증 완료 기록 산출 시",
-        "label": "검증 완료 → 종결",
-        "quote": null
+        "label": "검증 완료 → 종결"
       },
       {
         "src": "cc-task-0003",
@@ -178,8 +169,7 @@
         "kind": "loop",
         "gateway": null,
         "condition": "검증이 실패해 변경계획을 다시 세워야 하는 경우",
-        "label": "재평가",
-        "quote": "검증에서 깨지면 계획부터 다시 봐야죠."
+        "label": "재평가"
       },
       {
         "src": "cc-task-0003",
@@ -187,8 +177,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "실행 중 일탈 발생",
-        "label": "일탈 종결 대기",
-        "quote": "실행하다 일탈 나면 그거 닫히기 전엔 완료 못 해요."
+        "label": "일탈 종결 대기"
       },
       {
         "src": "ext-dev-closure",
@@ -196,8 +185,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "일탈 종결 승인",
-        "label": "일탈 종결 후 완료",
-        "quote": null
+        "label": "일탈 종결 후 완료"
       },
       {
         "src": "cc-task-0004",
@@ -205,21 +193,15 @@
         "kind": "seq",
         "gateway": null,
         "condition": "변경 후 첫 배치 판정",
-        "label": "변경 후 첫 배치 BRR 판정 확인",
-        "quote": null
+        "label": "변경 후 첫 배치 BRR 판정 확인"
       }
     ]
   },
   "rows": [
     {
       "taskId": "cc-task-0001",
-      "unitId": "cc-unit-0001",
       "l6": "변경 요청 접수 및 분류",
-      "owner": null,
       "ownerRole": "변경관리 담당자",
-      "approvers": [
-        "jihoon.park"
-      ],
       "department": "Quality Center/QA Department/Change Control Team",
       "fields": {
         "start_condition": "현업이 QMS에 변경 요청서(CR) 제출",
@@ -252,10 +234,7 @@
           "output": [
             "접수 대장 등재"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": "QMS에 뜨면 일단 접수 대장에 올립니다."
+          "system": "QMS"
         },
         {
           "seq": 2,
@@ -266,10 +245,7 @@
           "rule": "사유·범위·근거 자료가 모두 있으면 접수",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -284,10 +260,7 @@
           "output": [
             "분류 확정 CR"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 4,
@@ -302,10 +275,7 @@
           "output": [
             "보완 요청"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 5,
@@ -320,10 +290,7 @@
           "output": [
             "평가 담당 지정"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 6,
@@ -338,10 +305,7 @@
           "output": [
             "인계 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         }
       ],
       "relations": {
@@ -352,8 +316,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -361,8 +324,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "필수 항목 충족",
-            "label": "접수",
-            "quote": null
+            "label": "접수"
           },
           {
             "src": 2,
@@ -370,8 +332,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "필수 항목 누락",
-            "label": "보완 요청",
-            "quote": "근거 자료가 빠져 있는 경우가 제일 많아요."
+            "label": "보완 요청"
           },
           {
             "src": 3,
@@ -379,8 +340,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -388,8 +348,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -397,8 +356,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "보완 회신 접수",
-            "label": "재접수",
-            "quote": null
+            "label": "재접수"
           },
           {
             "src": 5,
@@ -406,22 +364,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "cc-task-0002",
-      "unitId": "cc-unit-0002",
       "l6": "영향평가 및 승인",
-      "owner": null,
       "ownerRole": "품질보증 심사자",
-      "approvers": [
-        "jihoon.park",
-        "sujin.han"
-      ],
       "department": "Quality Center/QA Department/Change Control Team",
       "fields": {
         "start_condition": "평가 담당 지정 접수",
@@ -454,10 +405,7 @@
           "output": [
             "평가 착수 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 2,
@@ -472,10 +420,7 @@
           "output": [
             "품질 영향 평가서"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 3,
@@ -490,10 +435,7 @@
           "output": [
             "규제 영향 평가서"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 4,
@@ -504,10 +446,7 @@
           "rule": "심의 통과면 승인, 자료 부족이면 반려",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 5,
@@ -522,10 +461,7 @@
           "output": [
             "승인된 변경계획"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 6,
@@ -540,10 +476,7 @@
           "output": [
             "반려 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 7,
@@ -558,10 +491,7 @@
           "output": [
             "실행 인계 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         }
       ],
       "relations": {
@@ -572,8 +502,7 @@
             "kind": "branch",
             "gateway": "parallel",
             "condition": "품질·규제 영향 평가를 병행",
-            "label": "품질 라인",
-            "quote": "품질 영향이랑 허가 영향은 담당이 달라서 같이 봐요."
+            "label": "품질 라인"
           },
           {
             "src": 1,
@@ -581,8 +510,7 @@
             "kind": "branch",
             "gateway": "parallel",
             "condition": "품질·규제 영향 평가를 병행",
-            "label": "규제 라인",
-            "quote": null
+            "label": "규제 라인"
           },
           {
             "src": 4,
@@ -590,8 +518,7 @@
             "kind": "bypass",
             "gateway": null,
             "condition": "동종 변경 기승인 건",
-            "label": "약식 승인",
-            "quote": null
+            "label": "약식 승인"
           },
           {
             "src": 2,
@@ -599,8 +526,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 3,
@@ -608,8 +534,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -617,8 +542,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "심의 통과",
-            "label": "승인",
-            "quote": null
+            "label": "승인"
           },
           {
             "src": 4,
@@ -626,8 +550,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "자료 부족",
-            "label": "반려",
-            "quote": null
+            "label": "반려"
           },
           {
             "src": 6,
@@ -635,8 +558,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "위원회 보류",
-            "label": "재평가",
-            "quote": null
+            "label": "재평가"
           },
           {
             "src": 5,
@@ -644,8 +566,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 6,
@@ -653,21 +574,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "cc-task-0003",
-      "unitId": "cc-unit-0003",
       "l6": "변경 실행 및 검증",
-      "owner": null,
       "ownerRole": "실행 담당자",
-      "approvers": [
-        "sujin.han"
-      ],
       "department": "Manufacturing Center/Production Department/Process Engineering Team",
       "fields": {
         "start_condition": "승인된 변경계획 접수",
@@ -700,10 +615,7 @@
           "output": [
             "실행 체크리스트"
           ],
-          "system": "MES",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "MES"
         },
         {
           "seq": 2,
@@ -714,10 +626,7 @@
           "rule": "체크리스트 2차 검토 통과 시 실행",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": "체크리스트는 두 번 봐요. 원복 비용이 커서요."
+          "system": null
         },
         {
           "seq": 3,
@@ -732,10 +641,7 @@
           "output": [
             "검증 데이터"
           ],
-          "system": "MES",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "MES"
         },
         {
           "seq": 4,
@@ -750,10 +656,7 @@
           "output": [
             "원복 기록"
           ],
-          "system": "MES",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "MES"
         },
         {
           "seq": 5,
@@ -768,10 +671,7 @@
           "output": [
             "검증 완료 기록"
           ],
-          "system": "MES",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "MES"
         },
         {
           "seq": 6,
@@ -786,10 +686,7 @@
           "output": [
             "완료 인계 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         }
       ],
       "relations": {
@@ -800,8 +697,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -809,8 +705,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "사전 점검 통과",
-            "label": "실행",
-            "quote": null
+            "label": "실행"
           },
           {
             "src": 2,
@@ -818,8 +713,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "검증 기준 미달",
-            "label": "원복",
-            "quote": null
+            "label": "원복"
           },
           {
             "src": 3,
@@ -827,8 +721,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -836,8 +729,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -845,8 +737,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "재실행 계획 승인",
-            "label": "재실행",
-            "quote": null
+            "label": "재실행"
           },
           {
             "src": 5,
@@ -854,21 +745,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "cc-task-0004",
-      "unitId": "cc-unit-0004",
       "l6": "변경 완료 및 문서화",
-      "owner": null,
       "ownerRole": "변경관리 담당자",
-      "approvers": [
-        "jihoon.park"
-      ],
       "department": "Quality Center/QA Department/Change Control Team",
       "fields": {
         "start_condition": "검증 완료 기록 인수(경미 변경은 분류 확정 후 바로)",
@@ -901,10 +786,7 @@
           "output": [
             "완료 인수 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 2,
@@ -915,10 +797,7 @@
           "rule": "SOP 문구 영향 있으면 개정",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -933,10 +812,7 @@
           "output": [
             "변경 완료 보고서"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 4,
@@ -951,10 +827,7 @@
           "output": [
             "SOP 개정본"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 5,
@@ -969,10 +842,7 @@
           "output": [
             "종결 CR"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 6,
@@ -987,10 +857,7 @@
           "output": [
             "교육 의뢰"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         }
       ],
       "relations": {
@@ -1001,8 +868,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -1010,8 +876,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "문서 영향 없음",
-            "label": "보고서만",
-            "quote": null
+            "label": "보고서만"
           },
           {
             "src": 2,
@@ -1019,8 +884,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "SOP 개정 필요",
-            "label": "SOP 개정",
-            "quote": null
+            "label": "SOP 개정"
           },
           {
             "src": 3,
@@ -1028,8 +892,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -1037,8 +900,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -1046,8 +908,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "보고서 반려",
-            "label": "재작성",
-            "quote": null
+            "label": "재작성"
           },
           {
             "src": 5,
@@ -1055,160 +916,10 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
-    }
-  ],
-  "tasks": [
-    {
-      "id": "cc-task-0001",
-      "doc": null,
-      "seq": 1,
-      "name": "변경 요청 접수 및 분류",
-      "note": "보완 요청으로 되돌아오는 비율이 높아 접수 단계에서 시간이 가장 많이 샌다",
-      "state": "confirmed",
-      "evidence": [
-        {
-          "id": "cc-ev-0001",
-          "quote": "QMS에 뜨면 일단 접수 대장에 올립니다.",
-          "sourceKind": "chat"
-        },
-        {
-          "id": "cc-ev-0002",
-          "quote": "근거 자료가 빠져 있는 경우가 제일 많아요.",
-          "sourceKind": "chat"
-        }
-      ],
-      "revision": 1,
-      "ownerRole": "변경관리 담당자",
-      "exceptions": [
-        {
-          "name": "필수 항목 누락으로 요청자에게 반송한다",
-          "rule": "변경 사유·범위·근거 자료 중 하나라도 비면 접수하지 않고 보완 요청으로 돌린다.",
-          "evidence": []
-        }
-      ],
-      "endCondition": "변경 등급이 확정되고 평가 담당이 지정되면 끝",
-      "startCondition": "현업이 QMS에 변경 요청서(CR) 제출"
-    },
-    {
-      "id": "cc-task-0002",
-      "doc": null,
-      "seq": 2,
-      "name": "영향평가 및 승인",
-      "note": null,
-      "state": "confirmed",
-      "evidence": [
-        {
-          "id": "cc-ev-0003",
-          "quote": "품질이랑 규제는 동시에 돌립니다.",
-          "sourceKind": "chat"
-        }
-      ],
-      "revision": 1,
-      "ownerRole": "품질보증 심사자",
-      "exceptions": [
-        {
-          "name": "자료 부족으로 접수 단계로 반려한다",
-          "rule": "평가에 필요한 근거가 부족하면 평가를 중단하고 접수로 되돌린다.",
-          "evidence": []
-        }
-      ],
-      "endCondition": "변경계획이 심의를 통과하면 끝",
-      "startCondition": "평가 담당 지정 접수"
-    },
-    {
-      "id": "cc-task-0003",
-      "doc": null,
-      "seq": 3,
-      "name": "변경 실행 및 검증",
-      "note": "검증 실패 시 원복 비용이 커서 실행 전 체크리스트 검토를 두 번 한다",
-      "state": "confirmed",
-      "evidence": [
-        {
-          "id": "cc-ev-0004",
-          "quote": "기준 미달이면 그냥 되돌립니다.",
-          "sourceKind": "chat"
-        }
-      ],
-      "revision": 1,
-      "ownerRole": "실행 담당자",
-      "exceptions": [
-        {
-          "name": "검증 실패 시 변경 전 상태로 원복한다",
-          "rule": "검증 데이터가 사전 정의 기준에 미달하면 즉시 원복하고 재실행 계획을 다시 받는다.",
-          "evidence": []
-        }
-      ],
-      "endCondition": "검증 기준을 충족한 기록이 확정되면 끝",
-      "startCondition": "승인된 변경계획 접수"
-    },
-    {
-      "id": "cc-task-0004",
-      "doc": null,
-      "seq": 4,
-      "name": "변경 완료 및 문서화",
-      "note": null,
-      "state": "confirmed",
-      "evidence": [
-        {
-          "id": "cc-ev-0005",
-          "quote": "SOP를 안 고치면 실제로 바뀐 게 아니죠.",
-          "sourceKind": "chat"
-        }
-      ],
-      "revision": 1,
-      "ownerRole": "변경관리 담당자",
-      "exceptions": [],
-      "endCondition": "CR이 QMS에서 종결되면 끝",
-      "startCondition": "검증 완료 기록 인수(경미 변경은 분류 확정 후 바로)"
-    }
-  ],
-  "summary": {
-    "kept": {
-      "files": 0,
-      "messages": 110,
-      "free_texts": 0,
-      "evidence_total": 5
-    },
-    "l6_total": 4,
-    "l7_total": 25,
-    "l6_edge_total": 9,
-    "l7_edge_total": 31,
-    "external_task_total": 2,
-    "voc_total": 2,
-    "rows_total": 4,
-    "open_items_total": 2,
-    "side_notes_total": 3
-  },
-  "openItems": [
-    {
-      "text": "경미 변경 bypass 기준을 SOP에 명문화 — QA와 협의 필요",
-      "unitId": null
-    },
-    {
-      "text": "영향평가 템플릿 전자화 범위 — IT 협의",
-      "unitId": "cc-unit-0002"
-    }
-  ],
-  "sideNotes": [
-    {
-      "kind": "voc",
-      "text": "위원회 일정이 격주라 승인 대기로만 평균 5일이 샌다",
-      "unitId": "cc-unit-0002"
-    },
-    {
-      "kind": "voc",
-      "text": "보완 요청은 QMS 알림만 가고 별도 연락이 없어 회신이 늦다",
-      "unitId": "cc-unit-0001"
-    },
-    {
-      "kind": "rule_basis",
-      "text": "변경 등급 기준은 변경관리 SOP(QA-CC-001) 부속서 2를 따른다",
-      "unitId": null
     }
   ]
 }

@@ -69,13 +69,13 @@ def test_sample_shape_meets_the_0_5_spec(path: Path) -> None:
 def test_calibration_keeps_smoke_anchors() -> None:
     doc = _load(SAMPLES / "consultant-interview-sample" / "calibration-l5.json")
     row = next(r for r in doc["rows"] if r["taskId"] == "smp-cal-task-0001")
-    assert row["l6"] == "교정 준비" and row["owner"] is None
+    assert row["l6"] == "교정 준비"
     assert row["actions"][0]["input"] == ["그 주 작업지시"]
     assert row["actions"][0]["output"] == ["대상 계측기와 측정 범위"]
     assert row["fields"]["annual_count"] == 52 and row["fields"]["artifact_role"] == "deliverable"
     assert row["fields"]["start_condition"].startswith("교정 주기 도래")
     util = _load(SAMPLES / "consultant-interview-sample" / "utility-l5.json")
-    assert util["rows"][0]["taskId"] == "smp-util-task-0001" and util["rows"][0]["owner"] is None
+    assert util["rows"][0]["taskId"] == "smp-util-task-0001"
 
 
 def _load_set(names: list[str]) -> list[dict]:

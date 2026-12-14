@@ -24,8 +24,9 @@ FROZEN_NODE_TYPE = "subprocess"
 # 어댑터 format_map_description이 설명에 남기는 기록성 키 — 전용 컬럼이 없어 여기서 되읽는다
 _ARTIFACT_ROLE_PREFIX = "Artifact role: "
 # 어댑터 format_node_description의 KV 접두 — 역변환 시 같은 표를 쓴다(consultant_interview._ACTION_FIELD_LABELS)
-_KV_KEYS = {"Rule": "rule", "Screen": "screen", "Quote": "quote"}
-_KV_LABELS = {*_KV_KEYS, "Variant", "Kind"}
+_KV_KEYS = {"Rule": "rule"}
+# Screen·Quote는 옛 PwC 전달물이 설명에 남긴 줄 — 이름으로 새지 않게 KV로 걸러내되 AI 정정 라운드로는 다시 보내지 않는다(2026-12-14)
+_KV_LABELS = {*_KV_KEYS, "Screen", "Quote", "Variant", "Kind"}
 
 
 def _split_description(text: str) -> tuple[str, dict[str, str]]:

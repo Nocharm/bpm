@@ -22,10 +22,7 @@
         "code": "19-01-06",
         "name": "계측 보전",
         "level": 3,
-        "parent": "19-01",
-        "admins": [
-          "younghee.lee"
-        ]
+        "parent": "19-01"
       },
       {
         "code": "19-01-06-01",
@@ -37,10 +34,7 @@
         "code": "19-01-06-01-02",
         "name": "Calibration 수행 및 결과 보고",
         "level": 5,
-        "parent": "19-01-06-01",
-        "admins": [
-          "cheolsu.kim"
-        ]
+        "parent": "19-01-06-01"
       },
       {
         "code": "19-01-02",
@@ -108,8 +102,7 @@
     "entry": {
       "taskId": "smp-cal-task-0001",
       "triggerType": "timer",
-      "label": "교정 주기 도래 시 EAM 작업지시 자동 발생",
-      "quote": "교정은 계측기마다 주기가 정해져 있어서 그 주기가 돌아오면 작업지시가 자동으로 떨어져요."
+      "label": "교정 주기 도래 시 EAM 작업지시 자동 발생"
     },
     "edges": [
       {
@@ -118,8 +111,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "현장 측정이 필요한 일반 교정 건",
-        "label": "준비 완료 후 현장 수행",
-        "quote": "준비 목록이 나오면 그걸 들고 현장에 나가요."
+        "label": "준비 완료 후 현장 수행"
       },
       {
         "src": "smp-cal-task-0001",
@@ -127,8 +119,7 @@
         "kind": "bypass",
         "gateway": null,
         "condition": "성적서 재발행 등 현장 수행이 불필요한 건",
-        "label": "현장 수행 건너뛰고 보고로",
-        "quote": "재발행만 하는 건은 현장 안 나가고 바로 성적서만 다시 냅니다."
+        "label": "현장 수행 건너뛰고 보고로"
       },
       {
         "src": "smp-cal-task-0002",
@@ -136,8 +127,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "현장 기록지 산출 시",
-        "label": "측정 기록 인수 후 보고",
-        "quote": null
+        "label": "측정 기록 인수 후 보고"
       },
       {
         "src": "smp-cal-task-0002",
@@ -145,8 +135,7 @@
         "kind": "loop",
         "gateway": null,
         "condition": "현장에서 표준기 유효기간 경과를 발견한 경우",
-        "label": "표준기 교체 후 처음부터 재수행",
-        "quote": "나가서 보니 표준기 유효기간이 지났으면 그건 다시 준비부터 해야죠."
+        "label": "표준기 교체 후 처음부터 재수행"
       },
       {
         "src": "smp-cal-task-0002",
@@ -154,8 +143,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "현장에서 표준기 이상 발견",
-        "label": "표준기 확인",
-        "quote": "현장에서 표준기가 이상하면 관리자한테 넘겨요."
+        "label": "표준기 확인"
       },
       {
         "src": "smp-cal-task-0004",
@@ -163,8 +151,7 @@
         "kind": "loop",
         "gateway": null,
         "condition": "표준기 교체 완료",
-        "label": "교체 후 재수행",
-        "quote": null
+        "label": "교체 후 재수행"
       },
       {
         "src": "smp-cal-task-0002",
@@ -172,8 +159,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "허용오차 초과",
-        "label": "부적합 처리",
-        "quote": null
+        "label": "부적합 처리"
       },
       {
         "src": "smp-cal-task-0005",
@@ -181,8 +167,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "처리 결과 확정",
-        "label": "부적합 처리 후 보고",
-        "quote": null
+        "label": "부적합 처리 후 보고"
       },
       {
         "src": "smp-cal-task-0003",
@@ -190,8 +175,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "교정 완료 계측기 복귀",
-        "label": "교정 완료 계측기 일상 점검 재개",
-        "quote": "교정 끝난 계기는 그날 라운드부터 다시 봐요."
+        "label": "교정 완료 계측기 일상 점검 재개"
       },
       {
         "src": "ext-eam-work-order",
@@ -199,22 +183,15 @@
         "kind": "seq",
         "gateway": null,
         "condition": "EAM 작업지시 발행",
-        "label": "작업지시 발행 후 준비 시작",
-        "quote": null
+        "label": "작업지시 발행 후 준비 시작"
       }
     ]
   },
   "rows": [
     {
       "taskId": "smp-cal-task-0001",
-      "unitId": "smp-cal-unit-0001",
       "l6": "교정 준비",
-      "owner": null,
       "ownerRole": "교정 담당자",
-      "approvers": [
-        "cheolsu.kim",
-        "younghee.lee"
-      ],
       "department": "Quality Center/QC Department/QC Support Team/QC Sample Management Group",
       "fields": {
         "start_condition": "교정 주기 도래 시 EAM에서 작업지시 자동 발생",
@@ -247,10 +224,7 @@
           "output": [
             "대상 계측기와 측정 범위"
           ],
-          "system": "EAM",
-          "screen": "작업지시 조회화면",
-          "dataForm": "structured",
-          "quote": "EAM에서 그 주 작업지시를 열어 대상 계측기랑 측정 범위를 확인해요."
+          "system": "EAM"
         },
         {
           "seq": 2,
@@ -265,10 +239,7 @@
           "output": [
             "표준기 후보"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "tacit",
-          "quote": "표준기 관리대장에서 그 범위를 커버하는 표준기를 골라 유효기간을 보고요."
+          "system": null
         },
         {
           "seq": 3,
@@ -281,10 +252,7 @@
           "output": [
             "양식 준비 방식"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "tacit",
-          "quote": "시간이 되면 미리 뽑고, 급하면 그냥 나가요."
+          "system": null
         },
         {
           "seq": 4,
@@ -299,10 +267,7 @@
           "output": [
             "성적서 양식"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "document",
-          "quote": "양식은 미리 뽑아서 가지고 나가요."
+          "system": null
         },
         {
           "seq": 5,
@@ -317,10 +282,7 @@
           "output": [
             "수기 기록지"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "document",
-          "quote": "급할 때는 양식을 미리 안 뽑고 현장에서 손으로 적어요."
+          "system": null
         },
         {
           "seq": 6,
@@ -336,10 +298,7 @@
           "output": [
             "지참 목록"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "document",
-          "quote": "가지고 나갈 걸 한 번에 모아서 정리해요."
+          "system": null
         },
         {
           "seq": 7,
@@ -355,10 +314,7 @@
           "output": [
             "확정 표준기"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "tacit",
-          "quote": "유효기간 지난 표준기면 그걸로는 못 나가죠."
+          "system": null
         },
         {
           "seq": 8,
@@ -373,10 +329,7 @@
           "output": [
             "준비 목록"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "document",
-          "quote": "준비 다 되면 현장 나가는 사람한테 넘겨요."
+          "system": null
         }
       ],
       "relations": {
@@ -387,8 +340,7 @@
             "kind": "branch",
             "gateway": "parallel",
             "condition": "작업지시 확인 후 표준기 선정과 양식 준비를 동시에 진행",
-            "label": "표준기 라인",
-            "quote": "표준기 고르는 거랑 양식 뽑는 건 따로 동시에 해요."
+            "label": "표준기 라인"
           },
           {
             "src": 1,
@@ -396,8 +348,7 @@
             "kind": "branch",
             "gateway": "parallel",
             "condition": "작업지시 확인 후 표준기 선정과 양식 준비를 동시에 진행",
-            "label": "양식 라인",
-            "quote": null
+            "label": "양식 라인"
           },
           {
             "src": 3,
@@ -405,8 +356,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "평상시, 양식을 미리 출력할 수 있는 경우",
-            "label": "양식 사전 출력",
-            "quote": null
+            "label": "양식 사전 출력"
           },
           {
             "src": 3,
@@ -414,8 +364,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "급해서 양식을 뽑지 못한 경우",
-            "label": "현장 수기 대체",
-            "quote": "급할 때는 양식을 미리 안 뽑고 현장에서 손으로 적어요."
+            "label": "현장 수기 대체"
           },
           {
             "src": 4,
@@ -423,8 +372,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -432,8 +380,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 6,
@@ -441,8 +388,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -450,8 +396,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": "표준기 후보 산출 시",
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 7,
@@ -459,8 +404,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "표준기 유효기간이 지난 경우",
-            "label": "표준기 재선정",
-            "quote": "지났으면 다른 표준기로 다시 골라야죠."
+            "label": "표준기 재선정"
           },
           {
             "src": 7,
@@ -468,21 +412,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": "확정 표준기 산출 시",
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "smp-cal-task-0002",
-      "unitId": "smp-cal-unit-0002",
       "l6": "현장 교정 수행",
-      "owner": null,
       "ownerRole": "교정 담당자",
-      "approvers": [
-        "cheolsu.kim"
-      ],
       "department": "Quality Center/QC Department/QC Support Team/QC Sample Management Group",
       "fields": {
         "start_condition": "준비 목록 확정 후 현장 출동",
@@ -515,10 +453,7 @@
           "output": [
             "작업 허가 확인"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "tacit",
-          "quote": "현장 가면 먼저 작업 허가랑 안전 조건부터 봅니다."
+          "system": null
         },
         {
           "seq": 2,
@@ -533,10 +468,7 @@
           "output": [
             "계측기 상태"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "tacit",
-          "quote": "계측기 상태부터 눈으로 확인하고 시작해요."
+          "system": null
         },
         {
           "seq": 3,
@@ -552,10 +484,7 @@
           "output": [
             "교정 측정값"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "document",
-          "quote": "포인트마다 표준기 값이랑 계측기 값을 같이 적어요."
+          "system": null
         },
         {
           "seq": 4,
@@ -570,10 +499,7 @@
           "output": [
             "판정 결과"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "tacit",
-          "quote": "값이 튀면 한 번 더 재보고요."
+          "system": null
         },
         {
           "seq": 5,
@@ -588,10 +514,7 @@
           "output": [
             "재측정값"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "document",
-          "quote": "튀는 포인트는 다시 측정해요."
+          "system": null
         },
         {
           "seq": 6,
@@ -606,10 +529,7 @@
           "output": [
             "현장 기록지"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "document",
-          "quote": "값이 확정되면 양식에 옮겨 적습니다."
+          "system": null
         },
         {
           "seq": 7,
@@ -624,10 +544,7 @@
           "output": [
             "현장 기록지"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "document",
-          "quote": "기록지는 사무실 들어와서 보고 담당한테 넘겨요."
+          "system": null
         }
       ],
       "relations": {
@@ -638,8 +555,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -647,8 +563,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 3,
@@ -656,8 +571,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": "교정 측정값 산출 시",
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -665,8 +579,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "허용오차를 벗어난 포인트가 있는 경우",
-            "label": "재측정",
-            "quote": "값이 튀면 한 번 더 재보고요."
+            "label": "재측정"
           },
           {
             "src": 5,
@@ -674,8 +587,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "재측정 후 같은 절차로 다시 측정",
-            "label": "포인트 측정으로 복귀",
-            "quote": null
+            "label": "포인트 측정으로 복귀"
           },
           {
             "src": 4,
@@ -683,8 +595,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "모든 포인트가 허용오차 이내인 경우",
-            "label": "기록 확정",
-            "quote": null
+            "label": "기록 확정"
           },
           {
             "src": 6,
@@ -692,22 +603,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "smp-cal-task-0003",
-      "unitId": "smp-cal-unit-0003",
       "l6": "교정 결과 보고 및 이력 등록",
-      "owner": null,
       "ownerRole": "교정 담당자",
-      "approvers": [
-        "cheolsu.kim",
-        "younghee.lee"
-      ],
       "department": "Quality Center/QC Department/QC Support Team/QC Sample Management Group",
       "fields": {
         "start_condition": "현장 기록지 인수",
@@ -740,10 +644,7 @@
           "output": [
             "교정 성적서(초안)"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "document",
-          "quote": "기록지 보고 성적서를 정서해서 만듭니다."
+          "system": null
         },
         {
           "seq": 2,
@@ -758,10 +659,7 @@
           "output": [
             "검토 결과"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "tacit",
-          "quote": "숫자가 안 맞으면 다시 고쳐 옵니다."
+          "system": null
         },
         {
           "seq": 3,
@@ -776,10 +674,7 @@
           "output": [
             "교정 성적서(수정)"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "document",
-          "quote": "지적 나오면 그 부분만 고쳐서 다시 올려요."
+          "system": null
         },
         {
           "seq": 4,
@@ -794,10 +689,7 @@
           "output": [
             "교정 성적서"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": "document",
-          "quote": "이상 없으면 승인 올립니다."
+          "system": null
         },
         {
           "seq": 5,
@@ -812,10 +704,7 @@
           "output": [
             "EAM 교정 이력"
           ],
-          "system": "EAM",
-          "screen": "교정 이력 등록화면",
-          "dataForm": "structured",
-          "quote": "승인 끝나면 EAM에 이력 걸고 작업지시를 닫아요."
+          "system": "EAM"
         },
         {
           "seq": 6,
@@ -830,10 +719,7 @@
           "output": [
             "통보 기록"
           ],
-          "system": "EAM",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "EAM"
         }
       ],
       "relations": {
@@ -844,8 +730,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": "교정 성적서(초안) 산출 시",
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -853,8 +738,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "검토에서 불일치·누락이 나온 경우",
-            "label": "보완 요청",
-            "quote": null
+            "label": "보완 요청"
           },
           {
             "src": 3,
@@ -862,8 +746,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "보완 후 성적서를 다시 작성",
-            "label": "성적서 재작성",
-            "quote": null
+            "label": "성적서 재작성"
           },
           {
             "src": 2,
@@ -871,8 +754,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "검토 결과 이상이 없는 경우",
-            "label": "승인 상신",
-            "quote": null
+            "label": "승인 상신"
           },
           {
             "src": 4,
@@ -880,8 +762,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": "교정 성적서 승인 시",
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -889,21 +770,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "smp-cal-task-0004",
-      "unitId": "smp-cal-unit-0004",
       "l6": "표준기 유효성 확인 및 교체",
-      "owner": null,
       "ownerRole": "표준기 관리자",
-      "approvers": [
-        "cheolsu.kim"
-      ],
       "department": "Quality Center/QC Department/QC Support Team/QC Sample Management Group",
       "fields": {
         "start_condition": "현장에서 표준기 유효기간 경과 의심",
@@ -936,10 +811,7 @@
           "output": [
             "유효기간 확인 결과"
           ],
-          "system": "EAM",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "EAM"
         },
         {
           "seq": 2,
@@ -950,10 +822,7 @@
           "rule": "유효기간 내면 계속 사용, 경과면 교체",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -968,10 +837,7 @@
           "output": [
             "대체 표준기"
           ],
-          "system": "EAM",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "EAM"
         },
         {
           "seq": 4,
@@ -986,10 +852,7 @@
           "output": [
             "임시 사용 승인서"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": "대체가 없으면 QA 승인 받고 그냥 써요."
+          "system": "QMS"
         },
         {
           "seq": 5,
@@ -1004,10 +867,7 @@
           "output": [
             "갱신된 관리대장"
           ],
-          "system": "EAM",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "EAM"
         },
         {
           "seq": 6,
@@ -1022,10 +882,7 @@
           "output": [
             "유효 표준기 확정 목록"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         }
       ],
       "relations": {
@@ -1036,8 +893,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -1045,8 +901,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "유효기간 내",
-            "label": "계속 사용",
-            "quote": null
+            "label": "계속 사용"
           },
           {
             "src": 2,
@@ -1054,8 +909,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "유효기간 경과",
-            "label": "교체",
-            "quote": "기간 지났으면 바꿔야죠."
+            "label": "교체"
           },
           {
             "src": 3,
@@ -1063,8 +917,7 @@
             "kind": "bypass",
             "gateway": null,
             "condition": "대체 표준기 없음",
-            "label": "임시 사용",
-            "quote": null
+            "label": "임시 사용"
           },
           {
             "src": 3,
@@ -1072,8 +925,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -1081,8 +933,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -1090,8 +941,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "갱신 후 재확인",
-            "label": "재확인",
-            "quote": null
+            "label": "재확인"
           },
           {
             "src": 5,
@@ -1099,22 +949,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "smp-cal-task-0005",
-      "unitId": "smp-cal-unit-0005",
       "l6": "교정 부적합 처리",
-      "owner": null,
       "ownerRole": "교정 담당자",
-      "approvers": [
-        "cheolsu.kim",
-        "younghee.lee"
-      ],
       "department": "Quality Center/QC Department/QC Support Team/QC Sample Management Group",
       "fields": {
         "start_condition": "현장 교정 결과 허용오차 초과",
@@ -1147,10 +990,7 @@
           "output": [
             "부적합 접수 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 2,
@@ -1165,10 +1005,7 @@
           "output": [
             "통보 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 3,
@@ -1183,10 +1020,7 @@
           "output": [
             "격리 태그 사진"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 4,
@@ -1197,10 +1031,7 @@
           "rule": "조정 가능하면 재교정, 불가면 폐기",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 5,
@@ -1215,10 +1046,7 @@
           "output": [
             "재교정 결과"
           ],
-          "system": "EAM",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "EAM"
         },
         {
           "seq": 6,
@@ -1233,10 +1061,7 @@
           "output": [
             "폐기 승인서"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 7,
@@ -1251,10 +1076,7 @@
           "output": [
             "부적합 처리 결과서"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         }
       ],
       "relations": {
@@ -1265,8 +1087,7 @@
             "kind": "branch",
             "gateway": "parallel",
             "condition": "접수 즉시 통보와 격리를 동시에",
-            "label": "통보 라인",
-            "quote": "통보하고 태그 붙이는 건 같이 해요."
+            "label": "통보 라인"
           },
           {
             "src": 1,
@@ -1274,8 +1095,7 @@
             "kind": "branch",
             "gateway": "parallel",
             "condition": "접수 즉시 통보와 격리를 동시에",
-            "label": "격리 라인",
-            "quote": null
+            "label": "격리 라인"
           },
           {
             "src": 4,
@@ -1283,8 +1103,7 @@
             "kind": "bypass",
             "gateway": null,
             "condition": "이미 폐기 예정 계측기",
-            "label": "바로 QA 인계",
-            "quote": null
+            "label": "바로 QA 인계"
           },
           {
             "src": 2,
@@ -1292,8 +1111,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 3,
@@ -1301,8 +1119,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -1310,8 +1127,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "조정 가능",
-            "label": "재교정",
-            "quote": null
+            "label": "재교정"
           },
           {
             "src": 4,
@@ -1319,8 +1135,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "수리 불가",
-            "label": "폐기",
-            "quote": "못 고치면 버리는 거죠."
+            "label": "폐기"
           },
           {
             "src": 6,
@@ -1328,8 +1143,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "재교정 후 재판정",
-            "label": "재판정",
-            "quote": null
+            "label": "재판정"
           },
           {
             "src": 5,
@@ -1337,8 +1151,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 6,
@@ -1346,180 +1159,10 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
-    }
-  ],
-  "tasks": [
-    {
-      "id": "smp-cal-task-0001",
-      "doc": null,
-      "seq": 1,
-      "name": "교정 준비",
-      "note": "준비 단계에서 표준기 유효기간을 놓치면 현장에서 되돌아온다 — 재수행 유발 지점",
-      "state": "confirmed",
-      "evidence": [
-        {
-          "id": "smp-cal-ev-0001",
-          "quote": "EAM에서 그 주 작업지시를 열어 대상 계측기랑 측정 범위를 확인해요.",
-          "sourceKind": "chat"
-        },
-        {
-          "id": "smp-cal-ev-0002",
-          "quote": "급할 때는 양식을 미리 안 뽑고 현장에서 손으로 적어요.",
-          "sourceKind": "chat"
-        }
-      ],
-      "revision": 1,
-      "ownerRole": "교정 담당자",
-      "exceptions": [
-        {
-          "name": "현장에서 성적서 양식에 손으로 적어 온다",
-          "rule": "급할 때 > 양식을 미리 안 뽑고 현장에서 손으로 적어온다.",
-          "evidence": []
-        }
-      ],
-      "endCondition": "준비 목록이 나오면 끝",
-      "startCondition": "교정 주기 도래 시 EAM에서 작업지시 자동 발생"
-    },
-    {
-      "id": "smp-cal-task-0002",
-      "doc": null,
-      "seq": 2,
-      "name": "현장 교정 수행",
-      "note": null,
-      "state": "confirmed",
-      "evidence": [
-        {
-          "id": "smp-cal-ev-0003",
-          "quote": "포인트마다 표준기 값이랑 계측기 값을 같이 적어요.",
-          "sourceKind": "chat"
-        }
-      ],
-      "revision": 1,
-      "ownerRole": "교정 담당자",
-      "exceptions": [
-        {
-          "name": "현장에서 표준기 유효기간 경과를 발견한다",
-          "rule": "표준기 유효기간이 지난 걸 현장에서 발견하면 교체 후 준비 단계부터 다시 한다.",
-          "evidence": []
-        }
-      ],
-      "endCondition": "전 포인트 측정 완료",
-      "startCondition": "준비 목록 확정 후 현장 출동"
-    },
-    {
-      "id": "smp-cal-task-0003",
-      "doc": null,
-      "seq": 3,
-      "name": "교정 결과 보고 및 이력 등록",
-      "note": null,
-      "state": "confirmed",
-      "evidence": [
-        {
-          "id": "smp-cal-ev-0004",
-          "quote": "승인 끝나면 EAM에 이력 걸고 작업지시를 닫아요.",
-          "sourceKind": "chat"
-        }
-      ],
-      "revision": 1,
-      "ownerRole": "교정 담당자",
-      "exceptions": [],
-      "endCondition": "EAM 이력 등록 완료",
-      "startCondition": "현장 기록지 인수"
-    },
-    {
-      "id": "smp-cal-task-0004",
-      "doc": null,
-      "seq": null,
-      "name": "표준기 유효성 확인 및 교체",
-      "note": "표준기 교체 지연이 현장 재수행의 주원인",
-      "state": "confirmed",
-      "evidence": [],
-      "revision": 1,
-      "ownerRole": "표준기 관리자",
-      "exceptions": [
-        {
-          "name": "대체 표준기가 없으면 QA 임시 사용 승인을 받는다",
-          "rule": "대체 표준기 없음 > QA 임시 사용 승인 후 사용",
-          "evidence": []
-        }
-      ],
-      "endCondition": "유효 표준기가 확정되고 대장이 갱신되면 끝",
-      "startCondition": "현장에서 표준기 유효기간 경과 의심"
-    },
-    {
-      "id": "smp-cal-task-0005",
-      "doc": null,
-      "seq": null,
-      "name": "교정 부적합 처리",
-      "note": "폐기 판정은 자산 담당과 협의 — 리드타임 변수",
-      "state": "confirmed",
-      "evidence": [],
-      "revision": 1,
-      "ownerRole": "교정 담당자",
-      "exceptions": [
-        {
-          "name": "수리 불가 계측기는 폐기 절차를 밟는다",
-          "rule": "수리 불가 > 폐기 승인 후 자산 제거",
-          "evidence": []
-        }
-      ],
-      "endCondition": "처리 결과서가 QA에 인계되면 끝",
-      "startCondition": "현장 교정 결과 허용오차 초과"
-    }
-  ],
-  "summary": {
-    "kept": {
-      "files": 0,
-      "messages": 96,
-      "free_texts": 0,
-      "evidence_total": 4
-    },
-    "l6_total": 5,
-    "l7_total": 34,
-    "l6_edge_total": 10,
-    "l7_edge_total": 41,
-    "external_task_total": 2,
-    "voc_total": 4,
-    "rows_total": 5,
-    "open_items_total": 1,
-    "side_notes_total": 5
-  },
-  "openItems": [
-    {
-      "text": "교정 성적서 전자화 범위 — IT와 협의 필요",
-      "unitId": null
-    }
-  ],
-  "sideNotes": [
-    {
-      "kind": "voc",
-      "text": "급한 건은 시스템 상신 외에 팀 메신저로 한번 더 알려야 함 — 이중 소통 채널",
-      "unitId": null
-    },
-    {
-      "kind": "voc",
-      "text": "표준기 유효기간을 준비 단계에서 자동 경고해주면 현장 재수행이 줄어든다",
-      "unitId": "smp-cal-unit-0001"
-    },
-    {
-      "kind": "rule_basis",
-      "text": "허용오차 기준은 교정관리 SOP(EM-CAL-001) 부속서를 따른다",
-      "unitId": "smp-cal-unit-0002"
-    },
-    {
-      "kind": "voc",
-      "text": "표준기 교체 승인이 메일로만 오가서 이력 추적이 어렵다",
-      "unitId": "smp-cal-unit-0004"
-    },
-    {
-      "kind": "voc",
-      "text": "표준기 관리대장은 아직 엑셀 — EAM 연동 요청",
-      "unitId": "smp-cal-unit-0001"
     }
   ]
 }

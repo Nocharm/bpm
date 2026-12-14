@@ -136,7 +136,6 @@ export function ImportMapRow({
           <KeyIcon
             entries={[
               [t("framework.importIdTask"), entry.code],
-              [t("framework.importIdUnit"), entry.unitId],
               [t("framework.importIdDept"), entry.department],
               [t("framework.importIdRole"), entry.ownerRole],
             ]}

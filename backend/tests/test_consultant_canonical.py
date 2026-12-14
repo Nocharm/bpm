@@ -35,8 +35,8 @@ def test_parse_categories_rejects_bad_tree() -> None:
 
 def make_map(**over: object) -> dict:
     base = {
-        "code": "L6-01", "name": "원자재 구매", "category": "A1", "owner": "hong.gd",
-        "approvers": ["kim.cs"], "department": "Div/Team", "visibility": "public",
+        "code": "L6-01", "name": "원자재 구매", "category": "A1",
+        "department": "Div/Team", "visibility": "public",
         "params": {"duration": "1.30", "input": "PR", "output": "PO"},
         "nodes": [
             {"code": "N1", "name": "요청", "type": "process", "seq": 1},
@@ -83,7 +83,7 @@ def test_long_input_output_accepted() -> None:
 
 
 def test_overlong_column_fields_rejected() -> None:
-    # Node.department와 MapApprover.user_id는 String(100) — sqlite는 폭을 안 걸지만
+    # Node.department는 String(100) — sqlite는 폭을 안 걸지만
     # postgres(서버)는 apply 중 크래시한다(finding I-5). 모델 max_length가 사전에 막고,
     # 인터뷰 어댑터는 이 ValidationError를 행 단위 error issue로 수집한다.
     bad_department = make_map(code="L6-04", nodes=[
@@ -91,5 +91,3 @@ def test_overlong_column_fields_rejected() -> None:
     ])
     with pytest.raises(ValidationError):
         CanonicalMap.model_validate(bad_department)
-    with pytest.raises(ValidationError):
-        CanonicalMap.model_validate(make_map(code="L6-05", approvers=["y" * 101]))

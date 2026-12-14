@@ -4,7 +4,7 @@
 
 > 생성 파일 — 손으로 고치지 말고 `node scripts/build-component-catalog.mjs`(frontend/)로 재생성한다. 컴포넌트를 추가·이동·삭제하거나 사용처가 바뀌면 같은 커밋에서 재생성. `--check`는 최신 여부만 검사. 역할 열이 비어 있으면 그 파일에 머리 주석(한 줄 역할 설명)이 없다는 뜻 — 주석을 채운다.
 
-총 337개 · 2026-11-11 기준
+총 333개 · 2026-12-14 기준
 
 ## components/
 
@@ -146,7 +146,7 @@
 | `section-overlay.tsx` | `SectionOverlay` | 섹션 덮개 | `app/maps/[mapId]/page.tsx`, `components/admin/import-report/interview-import-report.tsx`, `components/nav-pending-scope.tsx` |
 | `self-publish-popover.tsx` | `SelfPublishPopover` | 셀프 게시 확인 팝오버 | `app/maps/[mapId]/page.tsx`, `components/permissions/versions-publish-panel.tsx` |
 | `shimmer-presence.tsx` | `ShimmerPresence` | 등장·퇴장 쉬머 래퍼 | `components/a4-guide-control.tsx`, `components/compare-png-export-modal.tsx`, `components/csv-export-modal.tsx`, `components/excel-export-modal.tsx`, `components/png-export-modal.tsx` |
-| `skeleton.tsx` | `SkeletonBlock`, `SkeletonLine`, `SkeletonPill`, `SkeletonCard` | 스켈레톤 플레이스홀더 | `app/notices/page.tsx`, `components/admin/import-report/person-pill.tsx`, `components/map-ownership-section.tsx`, `components/maps/approvals-card.tsx`, `components/maps/dashboard-activity-tiles.tsx`, `components/maps/dashboard-inbox-panel.tsx`, `components/maps/dashboard-profile.tsx`, `components/maps/framework-card.tsx`, `components/maps/home-skeleton.tsx`, `components/maps/recent-events-card.tsx`, `components/user-pill.tsx` |
+| `skeleton.tsx` | `SkeletonBlock`, `SkeletonLine`, `SkeletonPill`, `SkeletonCard` | 스켈레톤 플레이스홀더 | `app/notices/page.tsx`, `components/map-ownership-section.tsx`, `components/maps/approvals-card.tsx`, `components/maps/dashboard-activity-tiles.tsx`, `components/maps/dashboard-inbox-panel.tsx`, `components/maps/dashboard-profile.tsx`, `components/maps/framework-card.tsx`, `components/maps/home-skeleton.tsx`, `components/maps/recent-events-card.tsx`, `components/user-pill.tsx` |
 | `status-badge.tsx` | `StatusBadge` | 버전 라이프사이클 상태 pill | `app/maps/[mapId]/page.tsx`, `components/approval-panel.tsx` |
 | `subprocess-inspector-card.tsx` | `SubprocessInspectorCard` | 인스펙터 서브프로세스 카드 | `app/maps/[mapId]/page.tsx` |
 | `subprocess-node-banner.tsx` | `SubprocessNodeBanner` | 인스펙터 속성 탭 SP 노드 머리 배너 | `app/maps/[mapId]/page.tsx` |
@@ -163,7 +163,7 @@
 | `tooltip.tsx` | `Tooltip` | 호버 툴팁 | `app/manual/page.tsx`, `app/maps/[mapId]/page.tsx`, `components/admin/framework-panel.tsx`, `components/admin/import-report/file-card.tsx`, `components/admin/import-report/report-bits.tsx`, `components/csv-import-tab.tsx`, `components/editor-toolbar.tsx`, `components/info-tip.tsx`, `components/inspector-panel.tsx`, `components/maps/dashboard-map-row.tsx`, `components/maps/dashboard-profile.tsx`, `components/maps/map-detail-card.tsx`, `components/maps/recent-events-card.tsx`, `components/node-metrics-card.tsx`, `components/notices/notices-manage-panel.tsx`, `components/permissions/pending-approvals-panel.tsx`, `components/ref-audit/ref-detail-dialog.tsx`, `components/ref-audit/ref-detail-lines.tsx`, `components/run/run-bar.tsx`, `components/run/run-list-modal.tsx`, `components/run/run-menu.tsx`, `components/run/run-scope-tabs.tsx`, `components/subprocess-inspector-card.tsx`, `components/subprocess-node-banner.tsx`, `components/subprocess-usage-tab.tsx`, `components/top-nav.tsx` |
 | `top-nav.tsx` | `TopNav` | 전역 네비게이션 바 | `app/layout.tsx` |
 | `url-label-field.tsx` | `UrlLabelField` | URL+라벨 공용 편집 필드 | `app/maps/[mapId]/page.tsx` |
-| `user-hover-card.tsx` | `UserHoverCard` | 유저 호버 카드 | `components/admin/import-report/person-pill.tsx`, `components/map-ownership-section.tsx`, `components/user-pill.tsx` |
+| `user-hover-card.tsx` | `UserHoverCard` | 유저 호버 카드 | `components/map-ownership-section.tsx`, `components/user-pill.tsx` |
 | `user-pill.tsx` | `UserPill` | 사용자 필 | `app/feedback/page.tsx`, `app/inbox/page.tsx`, `app/notices/page.tsx`, `components/feedback-detail-modal.tsx`, `components/feedback-notes-flyout.tsx`, `components/maps/framework-assign-modal.tsx`, `components/maps/slot-change-dialog.tsx`, `components/permissions/pending-approvals-panel.tsx`, `components/run/run-bar.tsx`, `components/run/run-history-panel.tsx`, `components/run/run-list-modal.tsx`, `components/run/run-start-dialog.tsx`, `components/subprocess-usage-tab.tsx` |
 | `version-pill.tsx` | `VersionPill` | 상단바 버전 pill | `app/maps/[mapId]/page.tsx` |
 | `visibility-bundle-picker.tsx` | `VisibilityBundlePicker` | 승인요청/셀프게시에 동봉할 가시성 변경 선택 | `app/maps/[mapId]/page.tsx`, `components/permissions/versions-publish-panel.tsx` |
@@ -189,7 +189,6 @@
 | `framework-panel.tsx` | `FrameworkPanel` | 설정 Framework 탭 | `app/settings/page.tsx` |
 | `fw-level-actions.tsx` | `FwLevelActions` | 관리 패널 레벨별 타일 액션 | `components/admin/framework-panel.tsx` |
 | `hr-sync-history.tsx` | `HrSyncHistory` | HR 전체 동기화 회차 이력 | `components/admin/batch-runs-panel.tsx` |
-| `interview-flow-guide.tsx` | `InterviewFlowGuide` | 인터뷰 JSON 왕복 안내 그림 | `components/admin/framework-panel.tsx` |
 | `local-account-table.tsx` | `LocalAccountTable` | 로컬 계정(외부 컨설턴트) 관리 | `app/settings/page.tsx` |
 | `notification-purge-modal.tsx` | `NotificationPurgeModal` | 알림 기간 퍼지 모달 | `components/admin/table-viewer.tsx` |
 | `table-viewer.tsx` | `TableViewer` | DB 테이블 뷰어 | `app/settings/page.tsx` |
@@ -198,16 +197,14 @@
 
 | 파일 | 컴포넌트 | 역할 | 사용처 |
 |------|----------|------|--------|
-| `admins-section.tsx` | `AdminsSection` | 카테고리 관리자(파일 admins, 인터뷰 0.5) | `components/admin/import-report/interview-import-report.tsx` |
 | `attention-section.tsx` | `AttentionSection` | 확인 필요 | `components/admin/import-report/interview-import-report.tsx` |
 | `external-section.tsx` | `ExternalSection` | 외부 L6 참조(인터뷰 0.5) | `components/admin/import-report/interview-import-report.tsx` |
 | `file-card.tsx` | `ImportMapRow`, `ImportFileCard` | 우측 L5 파일 카드 | `components/admin/import-report/interview-import-report.tsx` |
 | `governance-section.tsx` | `GovernanceSection` | 거버넌스 확인 | `components/admin/import-report/interview-import-report.tsx` |
-| `interview-import-report.tsx` | `InterviewImportReport` | 인터뷰 임포트 dry-run 리포트(2열, A안) | `components/admin/framework-panel.tsx`, `components/framework-interview/register-step.tsx` |
+| `interview-import-report.tsx` | `InterviewImportReport` | 인터뷰 임포트 dry-run 리포트(2열, A안) | `components/framework-interview/register-step.tsx` |
 | `map-preview.tsx` | `ImportMapPreview` | 임포트 리포트 미리보기 | `components/admin/import-report/file-card.tsx`, `components/framework-interview/task-panel.tsx` |
-| `person-pill.tsx` | `PersonPill` | 임포트 리포트의 사용자 필 | `components/admin/import-report/admins-section.tsx`, `components/admin/import-report/attention-section.tsx`, `components/admin/import-report/governance-section.tsx` |
-| `report-bits.tsx` | `ExternalStatePill`, `KeyCard`, `KeyIcon` | 임포트 리포트 공용 조각 | `components/admin/import-report/admins-section.tsx`, `components/admin/import-report/attention-section.tsx`, `components/admin/import-report/external-section.tsx`, `components/admin/import-report/file-card.tsx`, `components/admin/import-report/governance-section.tsx`, `components/admin/import-report/interview-import-report.tsx` |
-| `report-section.tsx` | `ReportSection` | 2열 임포트 리포트의 섹션 셸 | `components/admin/import-report/admins-section.tsx`, `components/admin/import-report/attention-section.tsx`, `components/admin/import-report/external-section.tsx`, `components/admin/import-report/governance-section.tsx`, `components/admin/import-report/interview-import-report.tsx` |
+| `report-bits.tsx` | `ExternalStatePill`, `KeyCard`, `KeyIcon` | 임포트 리포트 공용 조각 | `components/admin/import-report/attention-section.tsx`, `components/admin/import-report/external-section.tsx`, `components/admin/import-report/file-card.tsx`, `components/admin/import-report/governance-section.tsx`, `components/admin/import-report/interview-import-report.tsx` |
+| `report-section.tsx` | `ReportSection` | 2열 임포트 리포트의 섹션 셸 | `components/admin/import-report/attention-section.tsx`, `components/admin/import-report/external-section.tsx`, `components/admin/import-report/governance-section.tsx`, `components/admin/import-report/interview-import-report.tsx` |
 | `summary-card.tsx` | `ImportSummaryCard` | 요약 카드 | `components/admin/import-report/interview-import-report.tsx` |
 
 ## components/dashboard/
@@ -228,7 +225,6 @@
 | `card-mode-chip.tsx` | `CardModeChip` | 캠페인 카드 상태 칩 | `components/framework-interview/plan-editor.tsx`, `components/framework-interview/task-board.tsx` |
 | `external-l6-modal.tsx` | `ExternalL6Modal` | 계획 타일 → 외부 L6 전환 모달 | `components/framework-interview/plan-editor.tsx` |
 | `feedback-chat.tsx` | `FeedbackChat` | 피드백 채팅 | `components/framework-interview/relations-step.tsx`, `components/framework-interview/task-panel.tsx` |
-| `interview-json-prompt-button.tsx` | `InterviewJsonPromptButton` | 외부 AI 프롬프트 복사 버튼 | `app/framework/consult/[sessionId]/page.tsx`, `components/admin/framework-panel.tsx` |
 | `plan-brief-panel.tsx` | `PlanBriefPanel` | 캠페인 ① 좌측 brief+첨부 패널 | `app/framework/consult/[sessionId]/page.tsx` |
 | `plan-editor.tsx` | `PlanEditor` | 캠페인 ① L6 카드 계획 | `app/framework/consult/[sessionId]/page.tsx` |
 | `questionnaire-form.tsx` | `QuestionnaireForm` | 캠페인 ② L6 설문 폼 | `components/framework-interview/task-panel.tsx` |

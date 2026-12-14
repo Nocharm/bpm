@@ -20,7 +20,6 @@ export interface IndexedMap {
   order: number;
   department: string;
   ownerRole: string;
-  unitId: string;
   steps: Map<number, string>; // actions[].seq → label — 파일 이슈 문구의 a0N/seq N을 사람이 아는 단계 이름으로
 }
 
@@ -29,7 +28,7 @@ export interface IndexedFile {
   l5Code: string;
   l5Name: string;
   categoryPath: string;
-  chain: { code: string; name: string }[]; // 루트→L5 계보(코드+이름) — 헤더 브레드크럼·관리자 행 매칭용
+  chain: { code: string; name: string }[]; // 루트→L5 계보(코드+이름) — 헤더 브레드크럼용
 }
 
 export interface InterviewIndex {
@@ -40,8 +39,6 @@ export interface InterviewIndex {
 /** 상세 문구 분류 — 반복 경고를 묶는 그룹 키이자 사람이 읽는 문구(i18n)의 선택자. */
 export type DetailKind =
   | "owner-fallback"
-  | "owner-not-found"
-  | "approver-not-found"
   | "sp-department-empty"
   | "duplicate-name"
   | "duplicate-code"
@@ -55,8 +52,6 @@ export type DetailKind =
   | "external-ambiguous"
   | "external-l5-unknown"
   | "external-resolved"
-  | "category-admin"
-  | "category-admin-unknown"
   | "published"
   // 시스템 카탈로그 정규화(2026-09-12) — import_consultant._report_system_change 문구와 계약
   | "system-normalized"
@@ -105,7 +100,6 @@ export interface ExternalRefSummary {
 export interface ReportMapEntry {
   code: string;
   name: string;
-  unitId: string;
   department: string;
   ownerRole: string;
   outcome: "created" | "updated" | "unchanged" | "error" | null;
@@ -142,7 +136,6 @@ export interface ImportReportView {
   digest: DigestGroup[];
   externalRefs: ExternalRefEntry[]; // 조치 필요(출처 없음·모호·자리표) 먼저, 연결됨 뒤
   externalSummary: ExternalRefSummary;
-  adminChanges: AdminChangeEntry[]; // 파일 admins로 추가된 카테고리 관리자(+미등재 경고)
   fileIssueCounts: { warnings: number; errors: number }; // files[].issues 합 — 요약 셀이 리포트 행 경고에 더한다
 }
 
@@ -156,12 +149,6 @@ export interface FileIssueIn {
 export interface ReportFileIn {
   name: string;
   issues: FileIssueIn[];
-}
-
-export interface AdminChangeEntry {
-  code: string; // 카테고리 코드(L1~L5 어느 레벨이든)
-  login: string;
-  state: "added" | "unknown";
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -229,7 +216,6 @@ export function buildInterviewIndex(files: { name: string; content: unknown }[])
         order,
         department: asText(row?.department),
         ownerRole: asText(row?.ownerRole),
-        unitId: asText(row?.unitId),
         steps,
       });
     });
@@ -239,8 +225,6 @@ export function buildInterviewIndex(files: { name: string; content: unknown }[])
 
 const PATTERNS: { kind: DetailKind; re: RegExp }[] = [
   { kind: "owner-fallback", re: /^owner missing/ },
-  { kind: "owner-not-found", re: /^owner '(.*)' not found/ },
-  { kind: "approver-not-found", re: /^approver '(.*)' not found/ },
   { kind: "sp-department-empty", re: /^sp_department empty$/ },
   { kind: "duplicate-name", re: /^duplicate map name '(.*)'/ },
   { kind: "duplicate-code", re: /^duplicate map code/ },
@@ -249,9 +233,6 @@ const PATTERNS: { kind: DetailKind; re: RegExp }[] = [
   { kind: "no-landing", re: /^annual_count\/fte have no landing site/ },
   { kind: "linkage-skipped", re: /^linkage skipped - (.*)$/ },
   // 외부 L6 참조(인터뷰 0.5) — 문구는 import_consultant.apply_interview_linkage/resolve_external_placeholders와 계약
-  // 카테고리 관리자(0.5 admins) — import_consultant.upsert_categories 문구와 계약
-  { kind: "category-admin", re: /^category admin '(.*)' added @ (\S+)$/ },
-  { kind: "category-admin-unknown", re: /^category admin '(.*)' not found in employees @ (\S+)$/ },
   { kind: "external-linked", re: /^linked external task '(.*)' @ (\S+) -> map (\d+)$/ },
   { kind: "external-placeholder", re: /^placeholder for external task '(.*)' @ (\S+) \(map not delivered yet\)$/ },
   { kind: "external-ambiguous", re: /^external task '(.*)' @ (\S+): (\d+) maps share the name - left as placeholder$/ },
@@ -377,7 +358,6 @@ export function buildImportReportView(
   const externalByKey = new Map<string, ExternalRefEntry>();
   const unknownOrigins = new Set<string>();
   let resolvedCount = 0;
-  const adminChanges: AdminChangeEntry[] = [];
 
   const takeMapEntry = (code: string): ReportMapEntry => {
     const known = entryByCode.get(code);
@@ -386,7 +366,6 @@ export function buildImportReportView(
     const entry: ReportMapEntry = {
       code,
       name: info?.name ?? code,
-      unitId: info?.unitId ?? "",
       department: info?.department ?? "",
       ownerRole: info?.ownerRole ?? "",
       outcome: null,
@@ -404,15 +383,6 @@ export function buildImportReportView(
     if (msg.kind === "external-resolved") {
       // 코드가 "linkage" 고정인 전 캔버스 일괄 행 — 어느 맵/캔버스에도 속하지 않는다
       resolvedCount += msg.numbers[0] ?? 0;
-      continue;
-    }
-    if (msg.kind === "category-admin" || msg.kind === "category-admin-unknown") {
-      // 카테고리 코드(L1~L5)로 오는 관리자 행 — 캔버스 문구·맵 항목이 아니라 별도 목록으로(L5 코드 매칭 전에 가로챈다)
-      adminChanges.push({
-        code: msg.captures[1] ?? row.code,
-        login: msg.captures[0] ?? "",
-        state: msg.kind === "category-admin" ? "added" : "unknown",
-      });
       continue;
     }
     const canvasFile = index.maps.has(row.code) ? undefined : canvasFileByCode.get(row.code);
@@ -527,7 +497,7 @@ export function buildImportReportView(
     resolved: resolvedCount,
   };
 
-  return { groups, digest, externalRefs, externalSummary, adminChanges, fileIssueCounts };
+  return { groups, digest, externalRefs, externalSummary, fileIssueCounts };
 }
 
 // ── 2열 리포트(A안) 보조 — 파일 헤더 카운트·요약 셀·좌측 항목↔우측 파일 관계 (사용자 승인 목업 2026-09-08)
@@ -567,24 +537,17 @@ export function sumCanvasAdditions(view: ImportReportView): number {
 export interface ReportRelations {
   fileOfMap: Map<string, number>; // 맵 코드 → 파일 index
   fileOfCanvas: Map<string, number>; // 홈 L5 코드 → 파일 index
-  filesOfCategory: Map<string, number[]>; // 계보 코드(L1~L5) → 그 코드를 계보에 가진 파일 index들
 }
 
-/** 좌측 항목(경고·외부 참조·관리자·거버넌스)이 가리키는 코드를 우측 파일로 잇는 색인. */
+/** 좌측 항목(경고·외부 참조·거버넌스)이 가리키는 코드를 우측 파일로 잇는 색인. */
 export function buildReportRelations(index: InterviewIndex): ReportRelations {
   const fileOfMap = new Map<string, number>();
   for (const map of index.maps.values()) fileOfMap.set(map.code, map.fileIndex);
   const fileOfCanvas = new Map<string, number>();
-  const filesOfCategory = new Map<string, number[]>();
   index.files.forEach((file, i) => {
     if (file.l5Code) fileOfCanvas.set(file.l5Code, i);
-    for (const step of file.chain) {
-      const list = filesOfCategory.get(step.code) ?? [];
-      list.push(i);
-      filesOfCategory.set(step.code, list);
-    }
   });
-  return { fileOfMap, fileOfCanvas, filesOfCategory };
+  return { fileOfMap, fileOfCanvas };
 }
 
 /** 코드(맵 또는 홈 L5) → 파일 index. 어디에도 없으면 null(파일과 매칭되지 않은 코드 묶음). */
@@ -600,7 +563,7 @@ export interface GovernanceMapGroup {
   diffs: GovernanceDiff[];
 }
 
-const GOVERNANCE_FIELD_ORDER: GovernanceField[] = ["owner", "department", "approvers", "notes"];
+const GOVERNANCE_FIELD_ORDER: GovernanceField[] = ["department", "notes"];
 
 // 체크 상태 키 — 코드에 ':'가 있어도 필드는 콜론이 없으니 마지막 ':'에서 자르면 복원된다
 export function governanceKey(d: GovernanceDecision): string {

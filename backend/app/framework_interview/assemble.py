@@ -1,6 +1,6 @@
 """캠페인 → 인터뷰 JSON 0.5 조립 — 어댑터(scripts/consultant_interview.py)가 계약의 단일 진실 (spec §7).
 
-어댑터 키 집합이 바뀌면 여기와 프롬프트(contracts.py)·FE 외부 프롬프트(interview-json-prompt.ts)를 같이 옮긴다.
+어댑터 키 집합이 바뀌면 여기와 프롬프트(contracts.py)를 같이 옮긴다.
 """
 
 import re
@@ -95,17 +95,12 @@ def external_tasks_of(plan: list[dict] | None) -> list[dict]:
     return out
 
 
-# AI 스키마(RowAction)에 없는 기록성 키 — 노드 설명 KV 줄(Screen:/Quote:)로만 착지한다.
-# AI에게 되돌려 받지 않고 이전 행에서 서버가 잇는다(창작 여지를 열지 않는다)
-_INHERITED_ACTION_KEYS = ("screen", "quote")
-
-
 def _labels_by_seq(actions: list[dict]) -> dict[object, str]:
     return {a.get("seq"): str(a.get("label") or "").strip() for a in actions}
 
 
 def _inherit_from_previous(row: dict, previous: dict) -> None:
-    """정정·피드백 응답에 이전 행의 screen/quote와 병행 갈래 표시를 잇는다 (label 일치 기준).
+    """정정·피드백 응답에 이전 행의 병행 갈래 표시를 잇는다 (활동 label 일치 기준).
 
     seq는 활동이 끼어들면 밀리므로 쓰지 않는다. gateway는 같은 두 활동 사이의 branch 엣지가
     모델 응답에서 표시만 빠졌을 때만 잇는다 — 빠지면 어댑터가 병렬 출구를 택일 분기(◇)로 바꾼다.
@@ -114,17 +109,6 @@ def _inherit_from_previous(row: dict, previous: dict) -> None:
     섞인 행이 저장되면 render_existing_row가 모순된 줄을 다음 라운드 모델에 되먹인다.
     """
     prev_actions = [a for a in previous.get("actions") or [] if isinstance(a, dict)]
-    prev_by_label: dict[str, dict] = {}
-    for action in prev_actions:
-        prev_by_label.setdefault(str(action.get("label") or "").strip(), action)
-    for action in row.get("actions") or []:
-        origin = prev_by_label.get(str(action.get("label") or "").strip())
-        if origin is None:
-            continue
-        for key in _INHERITED_ACTION_KEYS:
-            if not action.get(key) and origin.get(key):
-                action[key] = origin[key]
-
     prev_labels = _labels_by_seq(prev_actions)
     prev_gateway: dict[tuple[str, str], str] = {}
     for edge in (previous.get("relations") or {}).get("edges") or []:

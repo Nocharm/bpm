@@ -2,7 +2,8 @@
 
 설계: 2026-09-01-interview-import-v04-design.md(0.4 흐름 그래프) +
 2026-08-18-interview-import-design.md §2·§3. 픽스처는 손타이핑 스키마
-(0.4-bpm-interface-draft) 기반 합성 데이터 — 실전달물 키 차이는 dry-run 리포트로 흡수한다.
+(0.4-bpm-interface-draft) 기반 합성 데이터. 키는 AI 캠페인 조립기가 내는 것만 쓴다 — PwC 전달물 전용 키는
+2026-12-14 다이어트로 미지 키가 됐다.
 """
 
 from scripts.consultant_interview import EXCEPTION_VARIANT_COLOR, convert_interview
@@ -12,7 +13,7 @@ def _action(seq: int, label: str, **over: object) -> dict:
     base: dict = {
         "seq": seq, "label": label, "name": f"{label} 상세", "kind": "action",
         "variant": "normal", "rule": None, "input": None, "output": None,
-        "system": None, "screen": None, "dataForm": None, "quote": None,
+        "system": None,
     }
     base.update(over)
     return base
@@ -21,7 +22,7 @@ def _action(seq: int, label: str, **over: object) -> dict:
 def _edge(src: object, dst: object, **over: object) -> dict:
     base: dict = {
         "src": src, "dst": dst, "kind": "seq",
-        "gateway": None, "condition": None, "label": None, "quote": None,
+        "gateway": None, "condition": None, "label": None,
     }
     base.update(over)
     return base
@@ -44,11 +45,8 @@ def _interview() -> dict:
         "rows": [
             {
                 "taskId": "task-prep-0001",
-                "unitId": "unit-prep-0001",
                 "l6": "교정 준비",
-                "owner": None,
                 "ownerRole": "교정 담당자",
-                "approvers": [],
                 "department": None,
                 "fields": {
                     "start_condition": "교정 주기 도래 시 EAM에서 작업지시 자동 발생",
@@ -71,8 +69,7 @@ def _interview() -> dict:
                     _action(1, "작업지시 확인",
                             name="EAM에서 작업지시를 열어 대상 계측기와 측정 범위를 확인한다",
                             input="그 주 작업지시", output="대상 계측기와 측정 범위",
-                            system="EAM", dataForm="structured",
-                            quote="EAM에서 그 주 작업지시를 열어 확인해요."),
+                            system="EAM"),
                     _action(2, "표준기 선정"),
                     _action(3, "양식 준비"),
                     _action(4, "표준기 유효성 판정", kind="decision", rule="유효기간 내면 진행"),
@@ -87,26 +84,9 @@ def _interview() -> dict:
                 "taskId": "task-prep-0001",
                 "triggerType": "timer",
                 "label": "교정 주기 도래 시 EAM 작업지시 자동 발생",
-                "quote": "주기가 돌아오면 작업지시가 자동으로 떨어져요.",
             },
             "edges": [],
         },
-        "tasks": [
-            {"id": "task-prep-0001", "doc": None, "seq": 1, "name": "교정 준비", "note": None,
-             "state": "confirmed",
-             "evidence": [{"id": "ev1", "quote": "준비하고,", "sourceKind": "chat"}],
-             "revision": 1, "ownerRole": "교정 담당자",
-             "exceptions": [{"name": "현장 수기 기록",
-                             "rule": "급할 때 양식 없이 현장에서 손으로 적어 온다", "evidence": []}],
-             "endCondition": "준비 목록이 나오면 끝",
-             "startCondition": "교정 주기 도래 시 EAM에서 작업지시 자동 발생"},
-        ],
-        "summary": {"l6_total": 1, "l7_total": 4, "voc_total": 1, "rows_total": 1},
-        "openItems": [],
-        "sideNotes": [
-            {"kind": "voc", "text": "급한 건은 팀 메신저로 한번 더 알려야 함", "unitId": None},
-            {"kind": "rule_basis", "text": "tacit: 준비목록이 나오면 끝", "unitId": "unit-prep-0001"},
-        ],
     }
 
 
@@ -118,15 +98,12 @@ def test_convert_basic_map_and_nodes() -> None:
     m = res.maps[0]
     assert m.code == "task-prep-0001" and m.name == "교정 준비"
     assert m.category == "19-01-06-01-02"
-    assert m.owner is None and m.approvers == [] and m.department == ""
+    assert m.department == ""
     assert m.params.input == "교정 작업지시(EAM)" and m.params.output == "준비 목록"
     n1 = next(n for n in m.nodes if n.name == "작업지시 확인")
     assert n1.description.startswith("EAM에서 작업지시를 열어")
-    assert "Quote: EAM에서 그 주 작업지시를 열어 확인해요." in n1.description
     # 승격 필드 — 설명 KV에서 빠지고 고유 필드로 (design 2026-08-19 §4.1)
     assert n1.input == "그 주 작업지시" and n1.output == "대상 계측기와 측정 범위"
-    # dataForm은 유일한 산출물의 자료 형식으로 착지(노드 레벨 data_form 폐기, 2026-09-03)
-    assert n1.output_forms == "structured"
     assert n1.system == "EAM" and n1.system_fallback == "EAM"
     for gone in ("Input:", "Output:", "System:", "Data form:"):
         assert gone not in n1.description
@@ -234,16 +211,6 @@ def test_missing_relations_falls_back_to_seq_chain() -> None:
     assert any("seq chain fallback" in i.message for i in res.issues)
 
 
-def test_flow_quote_becomes_map_note() -> None:
-    data = _interview()
-    data["rows"][0]["relations"]["edges"][0] = _edge(
-        1, 2, kind="branch", gateway="exclusive", condition="급할 때", quote="급하면 손으로 적어요.")
-    res = convert_interview(data)
-    note = next(n for n in res.notes if n.kind == "flow" and n.map_code == "task-prep-0001")
-    assert note.title == "작업지시 확인 → 표준기 선정"
-    assert "급하면 손으로 적어요." in note.text
-    assert "(branch/exclusive · 급할 때)" in note.text
-
 
 def test_schema_version_03_is_rejected() -> None:
     """0.3은 흐름 그래프가 없어 조용히 일직선 맵이 된다 — 명시 거부 (design 2026-09-01 §1)."""
@@ -273,8 +240,8 @@ def test_department_path_whitespace_normalized() -> None:
 def test_top_level_relations_become_linkage() -> None:
     data = _interview()
     data["rows"].append({
-        "taskId": "task-run-0002", "unitId": "unit-run-0002", "l6": "현장 교정 수행",
-        "owner": None, "ownerRole": "교정 담당자", "approvers": [], "department": None,
+        "taskId": "task-run-0002", "l6": "현장 교정 수행",
+        "ownerRole": "교정 담당자", "department": None,
         "fields": {"annual_count": 286, "fte": 0.31},
         "actions": [_action(1, "현장 측정")],
         "relations": {"edges": []},
@@ -282,7 +249,7 @@ def test_top_level_relations_become_linkage() -> None:
     data["relations"]["entry"]["taskId"] = "task-run-0002"  # 진입 L6가 배치 첫 자리
     data["relations"]["edges"] = [
         _edge("task-run-0002", "task-prep-0001", kind="loop",
-              condition="표준기 유효기간 경과", label="처음부터 재수행", quote="다시 준비부터 해야죠."),
+              condition="표준기 유효기간 경과", label="처음부터 재수행"),
     ]
     res = convert_interview(data)
     assert not res.has_error()
@@ -295,9 +262,7 @@ def test_top_level_relations_become_linkage() -> None:
     assert lk.params["task-run-0002"] == ("286", "0.31")
     entry = next(n for n in res.notes if n.kind == "entry")
     assert entry.title == "Entry (timer)" and entry.category_code == "19-01-06-01-02"
-    l6_quote = next(
-        n for n in res.notes if n.kind == "flow" and n.title == "현장 교정 수행 → 교정 준비")
-    assert "다시 준비부터 해야죠." in l6_quote.text
+    assert entry.text == "교정 주기 도래 시 EAM 작업지시 자동 발생"
 
 
 def test_edge_with_missing_endpoint_is_dropped_not_treated_as_external() -> None:
@@ -379,15 +344,6 @@ def test_missing_l5_node_code_is_file_error() -> None:
     assert res.has_error() and res.maps == []
 
 
-def test_notes_extraction() -> None:
-    res = convert_interview(_interview())
-    triples = {(n.kind, n.map_code, n.category_code) for n in res.notes}
-    assert ("exception", "task-prep-0001", None) in triples
-    assert ("rule_basis", "task-prep-0001", None) in triples  # unitId 매칭 → 맵 스코프
-    assert ("voc", None, "19-01-06-01-02") in triples  # unitId null → L5 스코프
-    exc = next(n for n in res.notes if n.kind == "exception")
-    assert exc.title == "현장 수기 기록" and "손으로" in exc.text
-
 
 def test_map_fields_promoted_and_description_shrunk() -> None:
     m = convert_interview(_interview()).maps[0]
@@ -418,18 +374,33 @@ def test_artifact_role_preserved_without_owner_role() -> None:
     assert convert_interview(data).maps[0].description == "[Interview]\nArtifact role: deliverable"
 
 
-def test_unknown_keys_in_l5_tasks_and_exceptions_warn() -> None:
-    """l5·tasks·exceptions도 dry-run이 미지 키를 표면화해야 실파일 대조가 완전하다 (2026-08-24)."""
+def test_pwc_only_keys_are_unknown_now() -> None:
+    """PwC 전달물 전용 키는 AI 캠페인 문서에 없다 — 미지 키 경고로 걸러지고 착지하지 않는다 (2026-12-14)."""
     data = _interview()
     data["l5"]["extra"] = "x"
-    data["tasks"][0]["surprise"] = "x"
-    data["tasks"][0]["exceptions"][0]["severity"] = "high"
+    data.update({"tasks": [], "summary": {}, "openItems": ["x"], "sideNotes": [{"text": "x"}]})
+    row = data["rows"][0]
+    row.update({"owner": "kim", "approvers": ["lee"], "unitId": "u1", "tobe": {"actions": []}})
+    row["actions"][0].update({"screen": "EAM 화면", "dataForm": "structured", "quote": "확인해요."})
+    row["relations"]["edges"][0]["quote"] = "그다음에요."
+    data["relations"]["entry"]["quote"] = "자동으로 떨어져요."
+    data["framework"]["categories"][0]["admins"] = ["kim"]
     res = convert_interview(data)
     assert not res.has_error()
     warns = [(i.path, i.message) for i in res.issues if i.severity == "warning"]
     assert any(p == "l5" and "'extra'" in m for p, m in warns)
-    assert any(p == "tasks[0]" and "'surprise'" in m for p, m in warns)
-    assert any("exceptions[0]" in p and "'severity'" in m for p, m in warns)
+    for key in ("tasks", "summary", "openItems", "sideNotes"):
+        assert ("$", f"unknown key {key!r} (모르는 항목 - 무시됨)") in warns
+    for key in ("owner", "approvers", "unitId", "tobe"):
+        assert any(p == "rows[0]" and f"{key!r}" in m for p, m in warns)
+    for key in ("screen", "dataForm", "quote"):
+        assert any(p == "rows[0].actions[0]" and f"{key!r}" in m for p, m in warns)
+    assert any(p == "rows[0].relations.edges[0]" and "'quote'" in m for p, m in warns)
+    assert any(p == "relations.entry" and "'quote'" in m for p, m in warns)
+    n1 = res.maps[0].nodes[0]
+    assert "Screen:" not in n1.description and "Quote:" not in n1.description
+    assert [n.kind for n in res.notes] == ["entry"]
+    assert res.notes[0].text == "교정 주기 도래 시 EAM 작업지시 자동 발생"
 
 
 def test_touch_time_min_to_param() -> None:
@@ -446,16 +417,6 @@ def test_multi_value_io_joined_with_newline() -> None:
     n1 = next(n for n in convert_interview(data).maps[0].nodes if n.name == "작업지시 확인")
     assert n1.input == "작업지시\n표준기 목록"
 
-
-def test_open_items_and_task_note_preserved() -> None:
-    data = _interview()
-    data["openItems"] = [{"text": "성적서 전자화 범위 - IT 협의", "unitId": None}, "문자열 항목"]
-    data["tasks"][0]["note"] = "표준기 관리대장은 아직 엑셀"
-    res = convert_interview(data)
-    triples = {(n.kind, n.text, n.map_code, n.category_code) for n in res.notes}
-    assert ("open_item", "성적서 전자화 범위 - IT 협의", None, "19-01-06-01-02") in triples
-    assert ("open_item", "문자열 항목", None, "19-01-06-01-02") in triples
-    assert ("task_note", "표준기 관리대장은 아직 엑셀", "task-prep-0001", None) in triples
 
 
 def test_variant_preserved_and_exception_colored() -> None:
@@ -477,7 +438,7 @@ def test_l5_self_edge_kept_as_loop_branch() -> None:
     data = _interview()
     data["relations"]["edges"] = [
         _edge("task-prep-0001", "task-prep-0001",
-              condition="재교정 필요 시", label="반복", quote="미흡하면 다시 돌려요."),
+              condition="재교정 필요 시", label="반복"),
     ]
     res = convert_interview(data)
     assert not res.has_error()
@@ -491,8 +452,6 @@ def test_l5_self_edge_kept_as_loop_branch() -> None:
         and "반복 여부(자동 생성됨)" in i.message
         for i in res.issues
     )
-    # 드랍 시절엔 quote 노트도 함께 증발했다 — 유지 경로에선 flow 노트로 살아남아야 한다
-    assert any(n.kind == "flow" and "미흡하면 다시 돌려요." in n.text for n in res.notes)
 
 
 def test_self_edge_clears_parallel_mark_moved_to_the_loop_branch() -> None:
@@ -581,7 +540,7 @@ def test_l6_self_edge_becomes_loop_branch() -> None:
     data = _interview()
     data["rows"][0]["relations"]["edges"] = [
         _edge(1, 2),
-        _edge(2, 2, condition="측정 불가 시", label="재선정", quote="안 맞으면 다시 골라요."),
+        _edge(2, 2, condition="측정 불가 시", label="재선정"),
         _edge(2, 4, label="진행"),
     ]
     res = convert_interview(data)
@@ -604,7 +563,6 @@ def test_l6_self_edge_becomes_loop_branch() -> None:
     assert ("a02r", "a04", "seq") in pairs  # 기존 진출은 ◇로 이설 — 택일은 분기에서 갈라진다
     assert ("a02", "a04", "seq") not in pairs
     assert any("kept as loop" in i.message for i in res.issues)
-    assert any(n.kind == "flow" and "안 맞으면 다시 골라요." in n.text for n in res.notes)
 
 
 def test_l6_self_branch_edge_promotes_branch_node_not_source() -> None:
@@ -624,8 +582,8 @@ def test_adapter_keeps_edge_to_external_task_as_placeholder_source() -> None:
     data = _interview()
     # task-prep-0001은 기본에 있고, task-run-0002를 추가
     data["rows"].append({
-        "taskId": "task-run-0002", "unitId": "unit-run-0002", "l6": "현장 교정 수행",
-        "owner": None, "ownerRole": "교정 담당자", "approvers": [], "department": None,
+        "taskId": "task-run-0002", "l6": "현장 교정 수행",
+        "ownerRole": "교정 담당자", "department": None,
         "fields": {"annual_count": 100, "fte": 0.5},
         "actions": [_action(1, "현장 측정")],
         "relations": {"edges": []},
@@ -703,14 +661,6 @@ def test_undeclared_endpoint_keeps_legacy_taskid_placeholder_with_warning() -> N
     assert any("kept as placeholder" in i.message and "not declared in externalTasks" in i.message
                for i in res.issues)
 
-
-def test_external_edge_quote_no_longer_crashes_and_becomes_flow_note() -> None:
-    data = _with_external(_interview())
-    data["relations"]["edges"][0]["quote"] = "라운드 끝나면 그때 준비 들어가요."
-    res = convert_interview(data)  # 이전엔 row_names[src] KeyError
-    assert not res.has_error()
-    flow = next(n for n in res.notes if n.kind == "flow")
-    assert flow.title == "정제수 일상 점검 수행 → 교정 준비"
 
 
 def test_external_task_l6_null_keeps_empty_name() -> None:
@@ -795,29 +745,14 @@ def test_broken_home_chain_is_still_file_error() -> None:
     assert res.has_error()
 
 
-def test_category_admins_are_normalized_and_ignored_on_external_lineage() -> None:
-    """framework.categories[].admins(0.5) — 어느 레벨에나, 공백·중복 정리. 외부 계보 행의 admins는 경고 후 비운다."""
-    data = _with_external(_interview())
-    cats = {c["code"]: c for c in data["framework"]["categories"]}
-    cats["19-01-06-01-02"]["admins"] = [" cheolsu.kim ", "cheolsu.kim", "", "younghee.lee"]
-    cats["19-01"]["admins"] = ["facility.lead"]  # 상위(L2) 카테고리도 파라미터 허용
-    cats["19-01-02-01-01"]["admins"] = ["someone.else"]  # 외부 계보 → 무시
-    res = convert_interview(data)
-    assert not res.has_error()
-    by_code = {c.code: c for c in res.categories}
-    assert by_code["19-01-06-01-02"].admins == ["cheolsu.kim", "younghee.lee"]
-    assert by_code["19-01"].admins == ["facility.lead"]
-    assert by_code["19-01-02-01-01"].admins == []
-    assert any("admins ignored - external lineage" in i.message for i in res.issues)
 
-
-# ── relations.nodes(L5 판단·끝 선언) · rows[].tobe(To-Be 작업본) — 0.5 선택 키 ──
+# ── relations.nodes(L5 판단·끝 선언) — 0.5 선택 키 ──
 
 def _two_row_doc() -> dict:
     data = _interview()
     data["rows"].append({
-        "taskId": "task-second-0002", "unitId": "unit-second-0002", "l6": "교정 수행",
-        "owner": None, "ownerRole": None, "approvers": [], "department": None,
+        "taskId": "task-second-0002", "l6": "교정 수행",
+        "ownerRole": None, "department": None,
         "fields": {}, "actions": [_action(1, "수행")], "relations": {"edges": []},
     })
     data["relations"] = {"edges": []}
@@ -905,69 +840,4 @@ def test_declared_decision_without_label_falls_back_to_auto_name() -> None:
 def test_files_without_new_keys_convert_the_same() -> None:
     res = convert_interview(_interview())
     assert res.linkage.nodes == {}
-    assert all(m.tobe is None for m in res.maps)
-    assert all(n.assignee_role == "" for m in res.maps for n in m.nodes)
 
-
-def test_tobe_actions_carry_actor_and_default_to_a_seq_chain() -> None:
-    from scripts.consultant_interview import TOBE_AI_COLOR, TOBE_AI_ROLE
-
-    data = _interview()
-    data["rows"][0]["tobe"] = {
-        "label": "To-Be · A 보조",
-        "actions": [
-            _action(2, "지연 여부 최종 판단", actor="human"),
-            _action(1, "일정 모니터링 Agent", actor="ai"),
-            _action(3, "결과 통보", actor="robot"),
-        ],
-    }
-    res = convert_interview(data)
-    assert not res.has_error(), _messages(res, "error")
-    tobe = res.maps[0].tobe
-    assert tobe.label == "To-Be · A 보조"
-    assert [(n.name, n.assignee_role, n.color) for n in tobe.nodes] == [
-        ("일정 모니터링 Agent", TOBE_AI_ROLE, TOBE_AI_COLOR),
-        ("지연 여부 최종 판단", "", ""),
-        ("결과 통보", "", ""),
-    ]
-    assert [(e.source, e.target) for e in tobe.edges] == [("a01", "a02"), ("a02", "a03")]
-    warnings = [(i.path, i.message) for i in res.issues if i.severity == "warning" and ".tobe" in i.path]
-    # relations 생략은 정상(경고 없음) — 모르는 actor만 알린다
-    assert len(warnings) == 1 and "unknown actor 'robot'" in warnings[0][1]
-
-
-def test_tobe_relations_use_the_same_flow_rules_as_as_is() -> None:
-    data = _interview()
-    data["rows"][0]["tobe"] = {
-        "label": "To-Be",
-        "actions": [_action(1, "접수"), _action(2, "검토"), _action(3, "보완")],
-        "relations": {"edges": [
-            _edge(1, 2), _edge(2, 3, kind="branch", gateway="exclusive", label="보완 필요"),
-            _edge(3, 2, kind="loop"),
-        ]},
-    }
-    tobe = convert_interview(data).maps[0].tobe
-    assert next(n for n in tobe.nodes if n.code == "a02").type == "decision"  # 택일 분기 승격
-    assert ("a03", "a02", "loop") in [(e.source, e.target, e.kind) for e in tobe.edges]
-
-
-def test_tobe_validation() -> None:
-    data = _interview()
-    data["rows"][0]["tobe"] = {"label": "x" * 120, "actions": []}
-    res = convert_interview(data)
-    assert not res.has_error()
-    assert len(res.maps[0].tobe.label) == 100 and res.maps[0].tobe.nodes == []
-    assert any("label truncated to 100" in m for m in _messages(res, "warning"))
-
-    data["rows"][0]["tobe"] = {"label": "To-Be"}  # actions 누락 — 빈 To-Be(삭제)와 구분해 error
-    assert any("tobe.actions missing" in m for m in _messages(convert_interview(data), "error"))
-    data["rows"][0]["tobe"] = "nope"
-    assert any("tobe is not an object" in m for m in _messages(convert_interview(data), "error"))
-
-
-def test_actor_is_only_valid_inside_tobe() -> None:
-    data = _interview()
-    data["rows"][0]["actions"][0]["actor"] = "ai"
-    res = convert_interview(data)
-    assert any("unknown key 'actor'" in m for m in _messages(res, "warning"))
-    assert res.maps[0].nodes[0].assignee_role == "" and res.maps[0].nodes[0].color == ""

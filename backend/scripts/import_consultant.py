@@ -27,16 +27,14 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.app_settings import OTHER_SYSTEM, commit_role, commit_system, get_assignee_roles, get_systems
+from app.app_settings import OTHER_SYSTEM, commit_system, get_systems
 from app.clock import now as now_kst
 from app.duration import normalize_duration
 from app.lineage import external_lineage_key, external_ref_lineage_key, make_node_id, normalize_task_name
 from app.models import (
-    CategoryPermission,
     Edge,
     Employee,
     Group,
-    MapApprover,
     MapNote,
     MapPermission,
     MapVersion,
@@ -197,7 +195,8 @@ def link_matching_io(nodes: list[Node], edges: list[Edge], map_code: str) -> int
 # 제목으로 만든다(단순 "End"는 정보가 없어 오너가 바로 라벨을 쓰게, 사용자 결정 2026-10-02). 오너가 붙인 제목과
 # 이 변경 전에 만든 맵의 "End"를 그대로 두어야 재전달이 라벨을 지우거나 제목 차이만으로 새 버전을 찍지 않는다
 # (승계가 서명 전에 돌아 `_graph_signature`의 title이 직전 값과 같아진다). 폼 두 필드는 줄 정렬 승계만 공유하고 성격이 다르다 —
-# input_forms는 검토 입력값이라 `_graph_signature` 밖, output_forms는 전달 필드(dataForm)라 서명 안이다(C40).
+# input_forms는 검토 입력값이라 `_graph_signature` 밖, output_forms는 서명 안이다(C40, 옛 dataForm 전달 필드 — 2026-12-14부터
+# 전달되지 않아 승계값이 서명에 실린다).
 # 아웃풋 텍스트가 그대로면 검토 입력값이 전달분을 이기는 기존 계약(2026-08-20)을 유지한다. group_ids는 그룹 행 복제·리맵이 필요해 `_inherit_prior_fields`가 따로 다룬다.
 # department·assignee는 0.5 활동에 칸이 없어 승계한다(재전달마다 지워지던 경로, 시스템 리뷰 G-3). "blank"=전달분이 비었을 때만 —
 # color는 예외 variant일 때만 전달되므로 빈 전달은 "주장 없음"이고 오너 색을 잇는다(예외 색 자체는 전달물이 주인이라 잇지 않는다).
@@ -370,13 +369,10 @@ def _match_prior_lineage(nodes: list[Node], prior_nodes: list[Node], map_code: s
 def build_graph_rows(
     cmap: CanonicalMap,
     link_targets: dict[str, tuple[int, CanonicalParams]],
-    *,
-    connect_empty: bool = False,
 ) -> tuple[list[Node], list[Edge], list[str]]:
     """canonical 맵 1건 → Node/Edge ORM 행(version_id는 호출자가 채움) + 경고.
 
     IO 자동 연결은 하지 않는다 — 호출자가 직전 게시본 승계(`_inherit_prior_fields`) 뒤에 `link_matching_io`를 돈다.
-    connect_empty=True(To-Be 작업본)면 활동이 없을 때 시작→끝을 잇는다 — As-Is 빈 행은 종전대로 잇지 않는다.
     """
     warnings: list[str] = []
     ordered = sorted(cmap.nodes, key=lambda n: (n.seq, n.code))
@@ -402,8 +398,6 @@ def build_graph_rows(
         flow.append((start, code, "", "seq"))
     for code in tails:
         flow.append((code, end, "", "seq"))
-    if connect_empty and not l7_codes:
-        flow.append((start, end, "", "seq"))
 
     # 연계 노드 — after_node 뒤(생략 시 최대 seq 노드 뒤) 병렬 분기, End 배선 불변 (design §4)
     link_rows: list[tuple[str, str, int, CanonicalParams]] = []  # (가상코드, 부착원점, map_id, params)
@@ -467,10 +461,8 @@ def build_graph_rows(
             id=code_to_id[cn.code], source_node_id=make_node_id(cmap.code, cn.code),
             title=cn.name, node_type=cn.type, description=cn.description, color=cn.color,
             department=cn.department, assignee=cn.assignee, system=cn.system,
-            input=cn.input, output=cn.output, output_forms=cn.output_forms,
+            input=cn.input, output=cn.output,
             system_fallback=cn.system_fallback,
-            # To-Be의 actor=ai만 값이 온다 — As-Is는 종전처럼 미설정(None)으로 두고 승계가 채운다
-            assignee_role=cn.assignee_role or None,
             pos_x=x, pos_y=y, sort_order=i,
             parallel_outputs=_parallel_outputs(cn.code),
         ))
@@ -563,15 +555,8 @@ async def find_delivery_conflicts(
 async def upsert_categories(
     session: AsyncSession,
     cats: list[CanonicalCategory],
-    *,
-    actor: str | None = None,
-    report: "ImportReport | None" = None,  # 아래에서 정의되는 dataclass — 문자열 어노테이션
-    known_logins: set[str] | None = None,
 ) -> dict[str, int]:
-    """code 기준 멱등 업서트 — 개명 안전. 반환: code→id (parent 해석용).
-
-    cats[].admins(0.5)는 홈 체인 행에만 카테고리 관리자로 **추가**한다 — 기존 user/group 권한자는
-    건드리지 않는다(제거는 설정 화면 PUT만, 사용자 결정 2026-09-08). actor가 granted_by."""
+    """code 기준 멱등 업서트 — 개명 안전. 반환: code→id (parent 해석용)."""
     existing = {
         c.code: c for c in (await session.scalars(select(ProcessCategory))).all()
     }
@@ -612,29 +597,6 @@ async def upsert_categories(
                 row.level = level
             next_frontier.extend((cid, level + 1) for cid in children_by_parent.get(rid, []))
         frontier = next_frontier
-
-    # 관리자 추가(0.5 admins) — 홈 체인 행만, user 권한자 add-only. 어댑터가 외부 행의 admins는 이미 비웠다.
-    wanted = [(cat, login) for cat in cats if not cat.external for login in cat.admins]
-    if wanted:
-        cat_ids = sorted({ids[cat.code] for cat, _ in wanted})
-        existing_admins = {
-            (cid, pid) for cid, pid in (await session.execute(
-                select(CategoryPermission.category_id, CategoryPermission.principal_id).where(
-                    CategoryPermission.category_id.in_(cat_ids), CategoryPermission.principal_type == "user")
-            )).all()
-        }
-        for cat, login in wanted:
-            cid = ids[cat.code]
-            if known_logins is not None and login not in known_logins and report is not None:
-                report.add(cat.code, "warning", f"category admin '{login}' not found in employees @ {cat.code}")
-            if (cid, login) in existing_admins:
-                continue
-            session.add(CategoryPermission(
-                category_id=cid, principal_type="user", principal_id=login, granted_by=actor or "import",
-            ))
-            existing_admins.add((cid, login))
-            if report is not None:
-                report.add(cat.code, "category", f"category admin '{login}' added @ {cat.code}")
     return ids
 
 
@@ -818,7 +780,7 @@ class NoteChange:
 
 @dataclass
 class GovernanceDiff:
-    """기존 맵 거버넌스 3필드(owner/department/approvers) 차이 1건 — 응답 GovernanceDiffOut과 동형."""
+    """기존 맵 거버넌스 차이 1건(주관 부서·임포트 노트) — 응답 GovernanceDiffOut과 동형."""
 
     code: str
     name: str
@@ -879,10 +841,6 @@ def _normalize_systems(
         cmap.system, cmap.system_fallback = commit_system(raw, systems, cmap.system_fallback)
         _report_system_change(report, cmap.code, raw, cmap.system, seen)
         for node in cmap.nodes:
-            raw = node.system
-            node.system, node.system_fallback = commit_system(raw, systems, node.system_fallback)
-            _report_system_change(report, cmap.code, raw, node.system, seen)
-        for node in (cmap.tobe.nodes if cmap.tobe is not None else []):
             raw = node.system
             node.system, node.system_fallback = commit_system(raw, systems, node.system_fallback)
             _report_system_change(report, cmap.code, raw, node.system, seen)
@@ -1091,89 +1049,6 @@ async def _ensure_trailing_draft(
     return True
 
 
-def _tobe_signature(nodes: list[Node], edges: list[Edge]) -> tuple:
-    """To-Be 전달 필드 서명 — `_graph_signature` + 노드 역할(actor=ai 착지). 이미 깔린 To-Be와 같은지 볼 때만 쓴다."""
-    return (
-        _graph_signature(nodes, edges),
-        sorted((n.source_node_id or n.id, n.assignee_role or "") for n in nodes),
-    )
-
-
-async def _land_tobe(
-    session: AsyncSession,
-    found_map: ProcessMap,
-    cmap: CanonicalMap,
-    *,
-    roles: list[dict[str, object]],
-    actor: str,
-    report: ImportReport,
-) -> None:
-    """To-Be 작업본을 게시본 위 진행 중 버전에 싣는다 — As-Is 처리(게시 + trailing draft)가 끝난 뒤 호출.
-
-    맵당 진행 중 버전은 1개다. 손대지 않은 draft(점유자 없음 + 게시본과 전 필드 동일)만 To-Be로 바꾸고,
-    그 밖(사람이 쓰는 draft·결재 중·이미 다른 To-Be)은 건드리지 않고 경고한다. 진행 중 버전이 없으면 새로 깐다.
-    To-Be가 깔린 draft는 게시본과 달라 다음 재전달의 `_take_reusable_draft`가 재사용하지 않는다(As-Is가 바뀌어도 남는다).
-    계보는 As-Is 재전달과 같은 규칙(`_match_prior_lineage`: 같은 제목 → 같은 자리)으로 게시본에 맞춰 비교 화면이 짝을 짓는다.
-    """
-    tobe = cmap.tobe
-    published = await _latest_published(session, found_map.id)
-    if tobe is None or published is None:
-        return
-    pub_nodes = list((await session.scalars(select(Node).where(Node.version_id == published.id))).all())
-    pub_edges = list((await session.scalars(select(Edge).where(Edge.version_id == published.id))).all())
-    pub_groups = list((await session.scalars(select(Group).where(Group.version_id == published.id))).all())
-
-    for node in tobe.nodes:
-        node.assignee_role = commit_role(node.assignee_role, roles) if node.assignee_role else ""
-    nodes, edges, warnings = build_graph_rows(
-        cmap.model_copy(update={"nodes": tobe.nodes, "edges": tobe.edges, "links": []}), {}, connect_empty=True)
-    for w in warnings:
-        report.add(cmap.code, "warning", w)
-    _match_prior_lineage(nodes, pub_nodes, cmap.code)
-    link_matching_io(nodes, edges, cmap.code)
-
-    in_progress = list((await session.scalars(
-        select(MapVersion)
-        .where(MapVersion.map_id == found_map.id, MapVersion.status.in_(workflow.IN_PROGRESS_STATUSES))
-        .options(
-            selectinload(MapVersion.nodes),
-            selectinload(MapVersion.edges),
-            selectinload(MapVersion.groups),
-        )
-        .order_by(MapVersion.id.desc())
-        .execution_options(populate_existing=True)
-    )).all())
-    if not in_progress:
-        draft = MapVersion(map_id=found_map.id, label=tobe.label, status="draft")
-        session.add(draft)
-        await session.flush()
-        record_version_event(session, draft.id, "created", actor)
-    else:
-        draft = in_progress[0]
-        current_nodes, current_edges = list(draft.nodes), list(draft.edges)
-        untouched = (
-            len(in_progress) == 1
-            and draft.status == workflow.DRAFT
-            and draft.checked_out_by is None
-            and _draft_untouched_signature(current_nodes, current_edges, list(draft.groups))
-            == _draft_untouched_signature(pub_nodes, pub_edges, pub_groups)
-        )
-        if not untouched:
-            # 이미 같은 To-Be가 깔려 있으면 조용히 넘어간다 — 무변경 재전달마다 경고가 쌓이지 않게
-            if draft.label != tobe.label or _tobe_signature(current_nodes, current_edges) != _tobe_signature(nodes, edges):
-                report.add(cmap.code, "warning", "to-be skipped - draft in use")
-            return
-        await session.execute(delete(Edge).where(Edge.version_id == draft.id))
-        await session.execute(delete(Node).where(Node.version_id == draft.id))
-        await session.execute(delete(Group).where(Group.version_id == draft.id))
-        session.expire(draft, ["nodes", "edges", "groups"])
-        draft.label = tobe.label
-    for row in (*nodes, *edges):
-        row.version_id = draft.id
-        session.add(row)
-    report.add(cmap.code, "tobe", "to-be draft written")
-
-
 async def _review_governance(
     session: AsyncSession,
     found: ProcessMap,
@@ -1184,47 +1059,17 @@ async def _review_governance(
     dept_index: DeptIndex,
     dept_chains: list[list[str]],
     slashed_names: dict[str, str],
-    known_logins: set[str],
     actor: str,
     decisions: set[tuple[str, str]],
 ) -> None:
-    """기존 맵 거버넌스 3필드 차이 산출 — 체크된 (code, field)만 교체한다 (spec 2026-09-03 §4).
+    """기존 맵 주관 부서 차이 산출 — 체크된 (code, "department")만 교체한다 (spec 2026-09-03 §4).
 
     dry-run과 apply가 같은 차이를 내야 화면 체크박스가 서버 결정과 1:1이다. 전달값이 비어 있으면
-    (owner None·department ""·approvers []) 차이가 아니다 — 임포트로 "지우기"는 없다.
-    종전의 "오너 대기 맵은 무조건 교체" 예외는 이 규칙으로 대체됐다(대기 맵도 체크 필요).
+    차이가 아니다 — 임포트로 "지우기"는 없다. 오너·승인자는 AI 캠페인 문서에 없어 임포트가 바꾸지 않는다
+    (PwC 임포트 다이어트 2026-12-14).
     """
-    delivered_owner = cmap.owner
-    if delivered_owner is not None and delivered_owner != found.owner_id:
-        checked = (cmap.code, "owner") in decisions
-        report.governance.append(GovernanceDiff(
-            cmap.code, found.name, "owner", found.owner_id or "", delivered_owner, checked))
-        if delivered_owner not in known_logins:
-            report.add(cmap.code, "warning", f"owner {delivered_owner!r} not found in employees")
-        if checked:
-            found.owner_id = delivered_owner
-            found.consultant_owner_pending = False
-            # 오너 행 하나를 새 오너로 옮긴다. 새 오너가 이미 협업자면 그 행을 지운다 — 남기면 같은 사람 권한 행이
-            # 둘이 됐다(리뷰 2026-10-19 확인 필요 항목). 여분 오너 행(비정상)도 함께 정리해 오너 행은 정확히 하나.
-            owner_rows = list(await session.scalars(select(MapPermission).where(
-                MapPermission.map_id == found.id, MapPermission.role == "owner").order_by(MapPermission.id)))
-            for perm in await session.scalars(select(MapPermission).where(
-                    MapPermission.map_id == found.id, MapPermission.principal_type == "user",
-                    MapPermission.principal_id == delivered_owner, MapPermission.role != "owner")):
-                await session.delete(perm)
-            for extra in owner_rows[1:]:
-                await session.delete(extra)
-            if owner_rows:
-                owner_rows[0].principal_type = "user"
-                owner_rows[0].principal_id = delivered_owner
-                owner_rows[0].granted_by = actor
-            else:
-                session.add(MapPermission(map_id=found.id, principal_type="user",
-                                          principal_id=delivered_owner, role="owner", granted_by=actor))
-            report.add(cmap.code, "governance", f"owner {delivered_owner} assigned")
-
     if cmap.department.strip():
-        owner_for_dept = delivered_owner or found.owner_id or actor
+        owner_for_dept = found.owner_id or actor
         delivered_dept, note = await resolve_owning_department(
             session, known, dept_index, cmap.department, owner_for_dept, dept_chains, slashed_names)
         if delivered_dept is not None and delivered_dept != (found.owning_department or None):
@@ -1237,24 +1082,6 @@ async def _review_governance(
             if checked:
                 found.owning_department = delivered_dept
                 report.add(cmap.code, "governance", f"owning department {delivered_dept} assigned")
-
-    delivered_approvers = list(dict.fromkeys(cmap.approvers))
-    if delivered_approvers:
-        current = sorted((await session.scalars(
-            select(MapApprover.user_id).where(MapApprover.map_id == found.id))).all())
-        if sorted(delivered_approvers) != current:
-            checked = (cmap.code, "approvers") in decisions
-            report.governance.append(GovernanceDiff(
-                cmap.code, found.name, "approvers", ", ".join(current),
-                ", ".join(delivered_approvers), checked))
-            for approver in delivered_approvers:
-                if approver not in known_logins:
-                    report.add(cmap.code, "warning", f"approver {approver!r} not found in employees")
-            if checked:
-                await session.execute(delete(MapApprover).where(MapApprover.map_id == found.id))
-                for approver in delivered_approvers:
-                    session.add(MapApprover(map_id=found.id, user_id=approver, assigned_by=actor))
-                report.add(cmap.code, "governance", "approvers replaced")
 
 
 async def _notify_external_linked(
@@ -1459,15 +1286,7 @@ async def import_delivery(
     delivery_codes = {m.code for m in maps}
     # 시스템 카탈로그 정규화 — 에디터 commitSystem과 같은 규칙을 전달분에 적용(dry-run·apply 공통)
     _normalize_systems(maps, await get_systems(session), report)
-    # To-Be actor=ai 역할("AI Agent") 커밋용 — To-Be가 하나도 없으면 읽지 않는다
-    roles = await get_assignee_roles(session) if any(m.tobe is not None for m in maps) else []
-
-    # owner/approver/admin 유령(직원 미등재) 감지용 — 조회는 한 번만. 승인 정족수는 안 막힌다(load_active_approvers가
-    # 미등재를 이미 걸러냄) — 관측용 경고.
-    known_logins: set[str] = set((await session.scalars(select(Employee.login_id))).all())
-    category_ids = await upsert_categories(
-        session, categories, actor=actor, report=report, known_logins=known_logins,
-    )
+    category_ids = await upsert_categories(session, categories)
     known = await load_valid_org_prefixes(session)  # 피커·오우닝 검증과 동일 소스
     dept_index = await load_dept_index(session)
     dept_chains = build_dept_chains(dept_index)  # 직원 없는 부서 정렬용 — 전달분당 1회
@@ -1547,41 +1366,24 @@ async def import_delivery(
                 category_errored.add(cmap.code)
             continue
         if cmap.code in existing:
-            # 거버넌스 3필드는 체크한 것만 교체 — 오너 대기 예외 분기는 폐지 (spec 2026-09-03 §4)
+            # 주관 부서는 체크한 것만 교체 (spec 2026-09-03 §4)
             await _review_governance(
                 session, existing[cmap.code], cmap, report,
                 known=known, dept_index=dept_index, dept_chains=dept_chains,
-                slashed_names=slashed_names,
-                known_logins=known_logins, actor=actor, decisions=decisions,
+                slashed_names=slashed_names, actor=actor, decisions=decisions,
             )
             continue
-        owner_login = cmap.owner
-        pending = owner_login is None
-        owning: str | None
-        note: str | None
-        if owner_login is None:
-            # 오너 미확정 — actor(실행 sysadmin) 폴백. actor 조직 폴백은 금지(홈 부서 뷰 오염 방지)
-            # 하되, 전달물 부서는 임포터와 무관하므로 부서 정렬 매칭만으로 owning을 등록한다
-            # (2026-09-02) — 실오너 배정 시 위 예외 분기가 재해석한다.
-            owner_login = actor
-            owning, note = match_delivered_department(
-                known, cmap.department, dept_chains, slashed_names)
-            report.add(cmap.code, "warning", "owner missing - fallback to importer (pending)")
-        else:
-            owning, note = await resolve_owning_department(
-                session, known, dept_index, cmap.department, owner_login, dept_chains, slashed_names
-            )
+        # 오너는 AI 캠페인 문서에 없다 — actor(실행 sysadmin) 폴백 + 대기 표시. actor 조직 폴백은 금지(홈 부서 뷰
+        # 오염 방지)하되, 전달 부서는 임포터와 무관하므로 부서 정렬 매칭만으로 owning을 등록한다(2026-09-02).
+        owner_login = actor
+        owning, note = match_delivered_department(known, cmap.department, dept_chains, slashed_names)
+        report.add(cmap.code, "warning", "owner missing - fallback to importer (pending)")
         if note:
             report.add(cmap.code, "warning", note)
-        if not pending and owner_login not in known_logins:
-            report.add(cmap.code, "warning", f"owner {owner_login!r} not found in employees")
-        for approver in dict.fromkeys(cmap.approvers):
-            if approver not in known_logins:
-                report.add(cmap.code, "warning", f"approver {approver!r} not found in employees")
         new_map = ProcessMap(
             name=cmap.name, created_by=actor, owner_id=owner_login,
             visibility=cmap.visibility, owning_department=owning,
-            description=cmap.description, consultant_owner_pending=pending,
+            description=cmap.description, consultant_owner_pending=True,
             category_id=category_ids[cmap.category], consultant_code=cmap.code,
         )
         session.add(new_map)
@@ -1590,8 +1392,6 @@ async def import_delivery(
             map_id=new_map.id, principal_type="user",
             principal_id=owner_login, role="owner", granted_by=actor,
         ))
-        for approver in dict.fromkeys(cmap.approvers):
-            session.add(MapApprover(map_id=new_map.id, user_id=approver, assigned_by=actor))
         existing[cmap.code] = new_map
         created.add(cmap.code)
         created_count += 1
@@ -1774,10 +1574,6 @@ async def import_delivery(
             # 게시본 위 편집용 draft 자동 생성 — 오너가 바로 작업을 시작할 수 있게
             if await _ensure_trailing_draft(session, found_map.id, version, actor, label):
                 report.drafts += 1
-
-        # To-Be 작업본 — As-Is 변경 감지 밖이라 As-Is가 그대로여도 착지를 본다
-        if cmap.tobe is not None:
-            await _land_tobe(session, found_map, cmap, roles=roles, actor=actor, report=report)
 
         if is_new:
             report.add(

@@ -120,8 +120,7 @@
     "entry": {
       "taskId": "brr-task-0001",
       "triggerType": "message",
-      "label": "출하 요청서가 접수되면 시작",
-      "quote": "출하 요청이 뜨면 그 배치 기록부터 모읍니다."
+      "label": "출하 요청서가 접수되면 시작"
     },
     "edges": [
       {
@@ -130,8 +129,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "편성 확정 배치 목록 인계",
-        "label": "편성 확정 → 전수 검토",
-        "quote": null
+        "label": "편성 확정 → 전수 검토"
       },
       {
         "src": "brr-task-0002",
@@ -139,8 +137,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "제조기록 검토 완료 목록 인계",
-        "label": "제조기록 완료 → 시험 대조",
-        "quote": null
+        "label": "제조기록 완료 → 시험 대조"
       },
       {
         "src": "brr-task-0003",
@@ -148,8 +145,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "일탈·OOS 연계가 표기된 배치",
-        "label": "연계 확인 경유",
-        "quote": "일탈이 걸려 있으면 그것부터 닫아야죠."
+        "label": "연계 확인 경유"
       },
       {
         "src": "brr-task-0003",
@@ -157,8 +153,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "특이사항 없는 배치",
-        "label": "바로 종결 판정",
-        "quote": null
+        "label": "바로 종결 판정"
       },
       {
         "src": "brr-task-0004",
@@ -166,8 +161,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "일탈 연계 확인서 등록",
-        "label": "연계 확인 → 종결 판정",
-        "quote": null
+        "label": "연계 확인 → 종결 판정"
       },
       {
         "src": "brr-task-0005",
@@ -175,8 +169,7 @@
         "kind": "loop",
         "gateway": null,
         "condition": "보완 재검토가 지시된 경우",
-        "label": "보완 재검토",
-        "quote": "판정에서 걸리면 해당 구획은 처음부터 다시 봅니다."
+        "label": "보완 재검토"
       },
       {
         "src": "brr-task-0005",
@@ -184,8 +177,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "종결 판정 확정",
-        "label": "판정 확정 → 발행",
-        "quote": null
+        "label": "판정 확정 → 발행"
       },
       {
         "src": "ext-fp-cert",
@@ -193,8 +185,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "COA 발행",
-        "label": "성적서 수령 후 대조",
-        "quote": null
+        "label": "성적서 수령 후 대조"
       },
       {
         "src": "brr-task-0004",
@@ -202,8 +193,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "미종결 일탈 있음",
-        "label": "일탈 종결 대기",
-        "quote": "일탈이 안 닫혀 있으면 배치가 보류로 빠져요."
+        "label": "일탈 종결 대기"
       },
       {
         "src": "ext-dev-closure",
@@ -211,21 +201,15 @@
         "kind": "seq",
         "gateway": null,
         "condition": "일탈 종결 승인",
-        "label": "종결 확인 후 판정",
-        "quote": null
+        "label": "종결 확인 후 판정"
       }
     ]
   },
   "rows": [
     {
       "taskId": "brr-task-0001",
-      "unitId": "brr-unit-0001",
       "l6": "검토 접수 및 배치 편성",
-      "owner": null,
       "ownerRole": "BRR 편성 담당자",
-      "approvers": [
-        "jihoon.park"
-      ],
       "department": "Quality Center/QA Department/Change Control Team",
       "fields": {
         "start_condition": "출하 요청서 접수",
@@ -258,10 +242,7 @@
           "output": [
             "대상 배치 목록"
           ],
-          "system": "EBR",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": "출하 요청이 뜨면 그 배치 기록부터 모읍니다."
+          "system": "EBR"
         },
         {
           "seq": 2,
@@ -272,10 +253,7 @@
           "rule": "EBR 완결이면 편성, 미완결이면 반송",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -290,10 +268,7 @@
           "output": [
             "편성표"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 4,
@@ -308,10 +283,7 @@
           "output": [
             "완결 요청"
           ],
-          "system": "EBR",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "EBR"
         },
         {
           "seq": 5,
@@ -326,10 +298,7 @@
           "output": [
             "편성 확정 배치 목록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 6,
@@ -344,10 +313,7 @@
           "output": [
             "인계 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         }
       ],
       "relations": {
@@ -358,8 +324,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -367,8 +332,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "기록 완결",
-            "label": "편성",
-            "quote": null
+            "label": "편성"
           },
           {
             "src": 2,
@@ -376,8 +340,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "기록 미완결",
-            "label": "완결 요청",
-            "quote": null
+            "label": "완결 요청"
           },
           {
             "src": 3,
@@ -385,8 +348,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -394,8 +356,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -403,8 +364,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "편성 변경 요청",
-            "label": "재편성",
-            "quote": null
+            "label": "재편성"
           },
           {
             "src": 5,
@@ -412,22 +372,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "brr-task-0002",
-      "unitId": "brr-unit-0002",
       "l6": "제조기록 전수 검토",
-      "owner": null,
       "ownerRole": "제조기록 검토자",
-      "approvers": [
-        "jihoon.park",
-        "sujin.han"
-      ],
       "department": "Quality Center/QA Department/Change Control Team",
       "fields": {
         "start_condition": "편성 확정 배치 목록 접수",
@@ -460,10 +413,7 @@
           "output": [
             "검토 착수 기록"
           ],
-          "system": "EBR",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "EBR"
         },
         {
           "seq": 2,
@@ -478,10 +428,7 @@
           "output": [
             "공정 구획 점검 결과"
           ],
-          "system": "EBR",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "EBR"
         },
         {
           "seq": 3,
@@ -496,10 +443,7 @@
           "output": [
             "포장 구획 점검 결과"
           ],
-          "system": "MES",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "MES"
         },
         {
           "seq": 4,
@@ -510,10 +454,7 @@
           "rule": "이상 없으면 취합, 있으면 소명 요청",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 5,
@@ -528,10 +469,7 @@
           "output": [
             "제조기록 검토 완료 목록"
           ],
-          "system": "EBR",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "EBR"
         },
         {
           "seq": 6,
@@ -546,10 +484,7 @@
           "output": [
             "소명 요청"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 7,
@@ -564,10 +499,7 @@
           "output": [
             "인계 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         }
       ],
       "relations": {
@@ -578,8 +510,7 @@
             "kind": "branch",
             "gateway": "parallel",
             "condition": "공정·포장 구획을 병행 검토",
-            "label": "공정 라인",
-            "quote": "공정이랑 포장은 검토자가 달라서 동시에 봐요."
+            "label": "공정 라인"
           },
           {
             "src": 1,
@@ -587,8 +518,7 @@
             "kind": "branch",
             "gateway": "parallel",
             "condition": "공정·포장 구획을 병행 검토",
-            "label": "포장 라인",
-            "quote": null
+            "label": "포장 라인"
           },
           {
             "src": 4,
@@ -596,8 +526,7 @@
             "kind": "bypass",
             "gateway": null,
             "condition": "포장 미실시 배치(벌크)",
-            "label": "공정만 검토",
-            "quote": null
+            "label": "공정만 검토"
           },
           {
             "src": 2,
@@ -605,8 +534,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 3,
@@ -614,8 +542,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -623,8 +550,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "이상 없음",
-            "label": "취합",
-            "quote": null
+            "label": "취합"
           },
           {
             "src": 4,
@@ -632,8 +558,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "기록 이상",
-            "label": "소명 요청",
-            "quote": null
+            "label": "소명 요청"
           },
           {
             "src": 6,
@@ -641,8 +566,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "소명 접수",
-            "label": "재검토",
-            "quote": null
+            "label": "재검토"
           },
           {
             "src": 5,
@@ -650,8 +574,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 6,
@@ -659,21 +582,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "brr-task-0003",
-      "unitId": "brr-unit-0003",
       "l6": "시험기록 대조 확인",
-      "owner": null,
       "ownerRole": "시험기록 대조자",
-      "approvers": [
-        "sujin.han"
-      ],
       "department": "Quality Center/QA Department/Change Control Team",
       "fields": {
         "start_condition": "제조기록 검토 완료 목록 접수",
@@ -706,10 +623,7 @@
           "output": [
             "수령 기록"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 2,
@@ -720,10 +634,7 @@
           "rule": "결과 일치면 대조 확인, 불일치면 QC 확인 요청",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -738,10 +649,7 @@
           "output": [
             "시험기록 대조 완료 목록"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 4,
@@ -756,10 +664,7 @@
           "output": [
             "확인 요청"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 5,
@@ -774,10 +679,7 @@
           "output": [
             "교차 서명 기록"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 6,
@@ -792,10 +694,7 @@
           "output": [
             "인계 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         }
       ],
       "relations": {
@@ -806,8 +705,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -815,8 +713,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "결과 일치",
-            "label": "대조 확인",
-            "quote": null
+            "label": "대조 확인"
           },
           {
             "src": 2,
@@ -824,8 +721,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "결과 불일치",
-            "label": "QC 확인 요청",
-            "quote": null
+            "label": "QC 확인 요청"
           },
           {
             "src": 3,
@@ -833,8 +729,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -842,8 +737,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -851,8 +745,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "QC 회신 접수",
-            "label": "재대조",
-            "quote": null
+            "label": "재대조"
           },
           {
             "src": 5,
@@ -860,21 +753,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "brr-task-0004",
-      "unitId": "brr-unit-0004",
       "l6": "일탈·OOS 연계 확인",
-      "owner": null,
       "ownerRole": "일탈 연계 확인자",
-      "approvers": [
-        "jihoon.park"
-      ],
       "department": "Quality Center/QA Department/Change Control Team",
       "fields": {
         "start_condition": "대조 결과에 일탈·OOS 연계가 표기된 경우",
@@ -907,10 +794,7 @@
           "output": [
             "연계 목록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 2,
@@ -921,10 +805,7 @@
           "rule": "연계 일탈 전부 종결이면 확인서, 아니면 보류",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -939,10 +820,7 @@
           "output": [
             "일탈 연계 확인서"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 4,
@@ -957,10 +835,7 @@
           "output": [
             "보류 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 5,
@@ -975,10 +850,7 @@
           "output": [
             "등록 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 6,
@@ -993,10 +865,7 @@
           "output": [
             "인계 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         }
       ],
       "relations": {
@@ -1007,8 +876,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -1016,8 +884,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "전부 종결",
-            "label": "확인서",
-            "quote": null
+            "label": "확인서"
           },
           {
             "src": 2,
@@ -1025,8 +892,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "미종결 일탈",
-            "label": "보류",
-            "quote": null
+            "label": "보류"
           },
           {
             "src": 3,
@@ -1034,8 +900,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -1043,8 +908,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -1052,8 +916,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "일탈 종결 통보",
-            "label": "재확인",
-            "quote": null
+            "label": "재확인"
           },
           {
             "src": 5,
@@ -1061,22 +924,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "brr-task-0005",
-      "unitId": "brr-unit-0005",
       "l6": "검토 종결 판정",
-      "owner": null,
       "ownerRole": "BRR 판정 책임자",
-      "approvers": [
-        "jihoon.park",
-        "sujin.han"
-      ],
       "department": "Quality Center/QA Department/Change Control Team",
       "fields": {
         "start_condition": "검토·대조·연계 확인 결과 취합",
@@ -1109,10 +965,7 @@
           "output": [
             "판정 자료"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 2,
@@ -1123,10 +976,7 @@
           "rule": "보완 사항 없으면 종결",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -1141,10 +991,7 @@
           "output": [
             "종결 판정 결과"
           ],
-          "system": "EBR",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "EBR"
         },
         {
           "seq": 4,
@@ -1159,10 +1006,7 @@
           "output": [
             "재검토 지시"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 5,
@@ -1177,10 +1021,7 @@
           "output": [
             "판정 기록"
           ],
-          "system": "EBR",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "EBR"
         },
         {
           "seq": 6,
@@ -1195,10 +1036,7 @@
           "output": [
             "인계 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         }
       ],
       "relations": {
@@ -1209,8 +1047,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -1218,8 +1055,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "보완 없음",
-            "label": "종결",
-            "quote": null
+            "label": "종결"
           },
           {
             "src": 2,
@@ -1227,8 +1063,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "보완 필요",
-            "label": "재검토 지시",
-            "quote": null
+            "label": "재검토 지시"
           },
           {
             "src": 3,
@@ -1236,8 +1071,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -1245,8 +1079,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -1254,8 +1087,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "재검토 결과 접수",
-            "label": "재판정",
-            "quote": null
+            "label": "재판정"
           },
           {
             "src": 5,
@@ -1263,21 +1095,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "brr-task-0006",
-      "unitId": "brr-unit-0006",
       "l6": "적합 판정서 발행 및 통보",
-      "owner": null,
       "ownerRole": "판정서 발행 담당자",
-      "approvers": [
-        "sujin.han"
-      ],
       "department": "Quality Center/QA Department/Change Control Team",
       "fields": {
         "start_condition": "종결 판정 결과 접수",
@@ -1310,10 +1136,7 @@
           "output": [
             "접수 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 2,
@@ -1324,10 +1147,7 @@
           "rule": "필수 기재 충족 시 발행",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -1342,10 +1162,7 @@
           "output": [
             "적합 판정서"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 4,
@@ -1360,10 +1177,7 @@
           "output": [
             "보정 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 5,
@@ -1378,10 +1192,7 @@
           "output": [
             "상태 변경 기록"
           ],
-          "system": "ERP",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "ERP"
         },
         {
           "seq": 6,
@@ -1396,10 +1207,7 @@
           "output": [
             "통보 기록"
           ],
-          "system": "ERP",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "ERP"
         }
       ],
       "relations": {
@@ -1410,8 +1218,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -1419,8 +1226,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "기재 충족",
-            "label": "발행",
-            "quote": null
+            "label": "발행"
           },
           {
             "src": 2,
@@ -1428,8 +1234,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "기재 누락",
-            "label": "보정",
-            "quote": null
+            "label": "보정"
           },
           {
             "src": 3,
@@ -1437,8 +1242,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -1446,8 +1250,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -1455,8 +1258,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "상태 코드 변경 실패",
-            "label": "재시도",
-            "quote": null
+            "label": "재시도"
           },
           {
             "src": 5,
@@ -1464,173 +1266,10 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
-    }
-  ],
-  "tasks": [
-    {
-      "id": "brr-task-0001",
-      "doc": null,
-      "seq": 1,
-      "name": "검토 접수 및 배치 편성",
-      "note": "편성 단계 지연이 전체 리드타임의 30%를 차지한다",
-      "state": "confirmed",
-      "evidence": [
-        {
-          "id": "brr-ev-0001",
-          "quote": "검토 접수 및 배치 편성 단계는 편성 단계 지연이 전체 리드타임의 30%를 차지한다",
-          "sourceKind": "chat"
-        }
-      ],
-      "revision": 1,
-      "ownerRole": "BRR 편성 담당자",
-      "exceptions": [],
-      "endCondition": "검토 편성이 승인되고 배치 목록이 확정되면 끝",
-      "startCondition": "출하 요청서 접수"
-    },
-    {
-      "id": "brr-task-0002",
-      "doc": null,
-      "seq": 2,
-      "name": "제조기록 전수 검토",
-      "note": "구획 수·항목 수가 많아 검토 부하가 가장 크다",
-      "state": "confirmed",
-      "evidence": [
-        {
-          "id": "brr-ev-0002",
-          "quote": "제조기록 전수 검토 단계는 구획 수·항목 수가 많아 검토 부하가 가장 크다 — 대형맵 스트레스 대상",
-          "sourceKind": "chat"
-        }
-      ],
-      "revision": 1,
-      "ownerRole": "제조기록 검토자",
-      "exceptions": [],
-      "endCondition": "전 구획 취합본이 종합되면 끝",
-      "startCondition": "편성 확정 배치 목록 접수"
-    },
-    {
-      "id": "brr-task-0003",
-      "doc": null,
-      "seq": 3,
-      "name": "시험기록 대조 확인",
-      "note": "LIMS 결과 지연 시 대조가 밀린다",
-      "state": "confirmed",
-      "evidence": [
-        {
-          "id": "brr-ev-0003",
-          "quote": "시험기록 대조 확인 단계는 LIMS 결과 지연 시 대조가 밀린다",
-          "sourceKind": "chat"
-        }
-      ],
-      "revision": 1,
-      "ownerRole": "시험기록 대조자",
-      "exceptions": [],
-      "endCondition": "시험 항목 대조가 전부 취합되면 끝",
-      "startCondition": "제조기록 검토 완료 목록 접수"
-    },
-    {
-      "id": "brr-task-0004",
-      "doc": null,
-      "seq": 4,
-      "name": "일탈·OOS 연계 확인",
-      "note": "미종결 일탈이 걸리면 배치가 보류로 빠진다",
-      "state": "confirmed",
-      "evidence": [
-        {
-          "id": "brr-ev-0004",
-          "quote": "일탈·OOS 연계 확인 단계는 미종결 일탈이 걸리면 배치가 보류로 빠진다",
-          "sourceKind": "chat"
-        }
-      ],
-      "revision": 1,
-      "ownerRole": "일탈 연계 확인자",
-      "exceptions": [],
-      "endCondition": "연계 확인서가 등록되면 끝",
-      "startCondition": "대조 결과에 일탈·OOS 연계가 표기된 경우"
-    },
-    {
-      "id": "brr-task-0005",
-      "doc": null,
-      "seq": 5,
-      "name": "검토 종결 판정",
-      "note": "보완 재검토 루프가 잦아 리드타임 편차가 크다",
-      "state": "confirmed",
-      "evidence": [
-        {
-          "id": "brr-ev-0005",
-          "quote": "검토 종결 판정 단계는 보완 재검토 루프가 잦아 리드타임 편차가 크다",
-          "sourceKind": "chat"
-        }
-      ],
-      "revision": 1,
-      "ownerRole": "BRR 판정 책임자",
-      "exceptions": [],
-      "endCondition": "종결 판정이 확정되면 끝",
-      "startCondition": "검토·대조·연계 확인 결과 취합"
-    },
-    {
-      "id": "brr-task-0006",
-      "doc": null,
-      "seq": 6,
-      "name": "적합 판정서 발행 및 통보",
-      "note": "상태 코드 변경 확인이 수작업이라 지연이 생긴다",
-      "state": "confirmed",
-      "evidence": [
-        {
-          "id": "brr-ev-0006",
-          "quote": "적합 판정서 발행 및 통보 단계는 상태 코드 변경 확인이 수작업이라 지연이 생긴다",
-          "sourceKind": "chat"
-        }
-      ],
-      "revision": 1,
-      "ownerRole": "판정서 발행 담당자",
-      "exceptions": [],
-      "endCondition": "판정서가 발행·통보되면 끝",
-      "startCondition": "종결 판정 결과 접수"
-    }
-  ],
-  "summary": {
-    "kept": {
-      "files": 0,
-      "messages": 150,
-      "free_texts": 0,
-      "evidence_total": 6
-    },
-    "l6_total": 6,
-    "l7_total": 37,
-    "l6_edge_total": 10,
-    "l7_edge_total": 45,
-    "external_task_total": 2,
-    "voc_total": 2,
-    "rows_total": 6,
-    "open_items_total": 1,
-    "side_notes_total": 3
-  },
-  "openItems": [
-    {
-      "text": "구획 점검 항목의 전자검증 자동화 범위 확대 — EBR 협의 필요",
-      "unitId": "brr-unit-0002"
-    }
-  ],
-  "sideNotes": [
-    {
-      "kind": "voc",
-      "text": "구획 점검 항목이 많아 검토자 피로도가 높다 — 항목 통합 검토 요청",
-      "unitId": "brr-unit-0002"
-    },
-    {
-      "kind": "voc",
-      "text": "보완 재검토가 걸리면 전 구획을 다시 여는 구조라 리드타임이 두 배가 된다",
-      "unitId": "brr-unit-0005"
-    },
-    {
-      "kind": "rule_basis",
-      "text": "점검 항목 목록은 BRR SOP(QA-BR-001) 부속서 1을 따른다",
-      "unitId": null
     }
   ]
 }

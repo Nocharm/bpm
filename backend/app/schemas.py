@@ -1094,7 +1094,8 @@ class FrameworkImportRow(BaseModel):
     detail: str = ""
 
 
-GovernanceField = Literal["owner", "department", "approvers", "notes"]
+# 오너·승인자는 2026-12-14 PwC 임포트 다이어트로 빠졌다 — AI 캠페인 문서에 없어 임포트가 바꾸지 않는다
+GovernanceField = Literal["department", "notes"]
 
 
 class GovernanceDecisionIn(BaseModel):

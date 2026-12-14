@@ -3653,7 +3653,8 @@ export interface InterviewFileReport {
   issues: InterviewIssue[];
 }
 
-export type GovernanceField = "owner" | "department" | "approvers" | "notes";
+// 오너·승인자는 2026-12-14 PwC 임포트 다이어트로 빠졌다 — 서버 schemas.GovernanceField와 같은 집합
+export type GovernanceField = "department" | "notes";
 
 // dry-run 응답의 기존 맵 거버넌스 차이 — 체크한 (code, field)만 apply가 교체 (spec 2026-09-03 §3)
 // 임포트 노트 1건의 내용 차이 — field="notes" 행이 git diff식 요약으로 펼쳐 보여준다
@@ -3692,8 +3693,8 @@ export interface InterviewImportResult {
   governance: GovernanceDiff[];
 }
 
-// 인터뷰 결과 JSON 다중 파일 임포트(sysadmin) — apply=false는 dry-run, 파일별 키 검증 리포트 포함
-// (design 2026-08-18). 키/구조 검증은 서버 어댑터가 진실 — content는 파싱된 원문 그대로 보낸다.
+// 인터뷰 JSON 0.5 임포트(sysadmin) — AI L5 캠페인 등록 단계가 조립 문서를 보낸다(파일 업로드는 2026-12-14 폐지).
+// apply=false는 dry-run, 파일별 키 검증 리포트 포함. 키/구조 검증은 서버 어댑터가 진실.
 // decisions는 apply 때 체크한 거버넌스 항목 — 전달분 차이에 없으면 서버가 422 (spec 2026-09-03 §3).
 export function importInterview(body: {
   files: { name: string; content: unknown }[];

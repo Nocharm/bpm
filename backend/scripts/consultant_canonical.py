@@ -7,7 +7,7 @@ import_delivery가 소비한다. 구조 위반은 명확한 에러로, 값 수�
 엔진에서 경고로 다룬다.
 """
 
-from typing import Annotated, Literal
+from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
@@ -23,8 +23,6 @@ class CanonicalCategory(BaseModel):
     parent: str | None = None
     # 홈 L5 조상 체인 밖 계보(타 L5 참조용 동봉) — 엔진은 없을 때만 생성, 있으면 불변 (spec 2026-09-07 §4.3)
     external: bool = False
-    # 카테고리 관리자 로그인(0.5, 어느 레벨에나) — 홈 체인에만 적용, 추가만·제거 없음 (사용자 결정 2026-09-08)
-    admins: list[str] = Field(default_factory=list)
 
 
 class CanonicalParams(BaseModel):
@@ -56,9 +54,6 @@ class CanonicalNode(BaseModel):
     # 인터뷰 승격 필드 — IO는 개행 구분 복수, 폭 상한은 Node 컬럼과 동기 (design 2026-08-19 §1.1)
     input: str = ""
     output: str = ""
-    # 산출물 항목별 자료 형식(output 줄과 1:1, 개행 join) — 전달물 dataForm은 유일한 산출물의 폼으로 착지
-    # (노드 레벨 data_form 폐기, 사용자 결정 2026-09-03). 배열로 바뀌면 같은 줄 정렬로 확장한다
-    output_forms: str = ""
     system_fallback: str = Field(default="", max_length=200)
     # 인터뷰 어댑터가 KV 직렬화를 싣는다 — Node.description은 Text, 캡 금지 (design 2026-08-18 §3)
     description: str = ""
@@ -66,8 +61,6 @@ class CanonicalNode(BaseModel):
     color: str = Field(default="", max_length=20)
     # 병행 갈래(branch+gateway=parallel)의 출발 — 임포터가 Node.parallel_outputs로 출구를 병렬로 켠다 (출력 규칙 2026-10-01)
     parallel: bool = False
-    # 노드 역할 — To-Be 활동의 actor=ai만 싣는다("AI Agent"). As-Is 활동은 늘 비고 재전달이 직전 값을 승계한다
-    assignee_role: str = Field(default="", max_length=100)
 
 
 class CanonicalEdge(BaseModel):
@@ -85,21 +78,10 @@ class CanonicalLink(BaseModel):
     after_node: str | None = None
 
 
-class CanonicalTobe(BaseModel):
-    """To-Be 작업본(rows[].tobe) — 게시본 위 진행 중 버전에 싣는 재설계 그래프. 어댑터가 As-Is와 같은 규칙으로 만든다."""
-
-    label: str = Field(min_length=1, max_length=100)  # MapVersion.label은 String(100)
-    nodes: list[CanonicalNode] = []
-    edges: list[CanonicalEdge] = []
-
-
 class CanonicalMap(BaseModel):
     code: str = Field(min_length=1, max_length=200)
     name: str = Field(min_length=1, max_length=200)
     category: str
-    # None = 오너 미확정(인터뷰 1차) — 엔진이 actor 폴백 + consultant_owner_pending 마킹 (design 2026-08-18 §4)
-    owner: Annotated[str, Field(min_length=1, max_length=100)] | None = None  # MapPermission.principal_id는 String(100)
-    approvers: list[Annotated[str, Field(max_length=100)]] = []  # MapApprover.user_id는 String(100)
     # ProcessMap.owning_department는 String(200)이지만 sp_department는 String(100) — 좁은 쪽에 맞춘다
     department: str = Field(default="", max_length=100)
     # 인터뷰 승격 필드 — 대표(system·조건)+폴백 원문, 폭 상한은 sp_ 컬럼과 동기 (design 2026-08-19 §1.2)
@@ -114,7 +96,7 @@ class CanonicalMap(BaseModel):
     # 태스크 오너 역할(rows[].ownerRole) → 맵 지정값 sp_assignee_role(String 100) (사용자 결정 2026-09-12)
     assignee_role: str = Field(default="", max_length=100)
     visibility: Literal["public", "private"] = "public"
-    # 유지 행(rows[].keep) — 기존 맵을 그대로 둔다. 임포터는 그래프·지정값·거버넌스를 쓰지 않는다(시스템 리뷰 P0-3)
+    # 유지 행(rows[].keep) — 기존 맵을 그대로 둔다. 임포터는 그래프·지정값·주관 부서를 쓰지 않는다(시스템 리뷰 P0-3)
     keep: bool = False
     # 인터뷰 fields KV 직렬화 착지 — ProcessMap.description(Text), 캡 금지 (design 2026-08-18 §3)
     description: str = ""
@@ -122,8 +104,6 @@ class CanonicalMap(BaseModel):
     nodes: list[CanonicalNode] = []
     edges: list[CanonicalEdge] = []
     links: list[CanonicalLink] = []
-    # To-Be 작업본 — As-Is 변경 감지(_graph_signature·fields_changed) 밖, 임포터가 게시 뒤 trailing draft에 싣는다
-    tobe: CanonicalTobe | None = None
 
     @model_validator(mode="after")
     def _check_graph_refs(self) -> "CanonicalMap":

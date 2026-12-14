@@ -226,8 +226,9 @@ def test_normalize_row_joins_field_io_lists_with_newlines() -> None:
     assert out["fields"] == {"input_data": "요청서\n첨부", "output_data": "보고서\n사본"}
 
 
-def test_finalize_row_output_inherits_screen_quote_and_parallel_from_the_previous_row() -> None:
-    """AI가 되돌려 주지 못하는 키는 이전 행에서 잇는다 — seq가 밀려도 label로 맞춘다."""
+def test_finalize_row_output_inherits_parallel_but_not_screen_quote() -> None:
+    """병행 갈래 표시는 이전 행에서 잇고(seq가 밀려도 label로 맞춘다), 옛 PwC 키 screen/quote는 다시 보내지 않는다
+    (PwC 임포트 다이어트 2026-12-14)."""
     previous = {
         "actions": [
             {"seq": 1, "label": "접수", "screen": "접수 화면", "quote": "먼저 받는다"},
@@ -252,8 +253,7 @@ def test_finalize_row_output_inherits_screen_quote_and_parallel_from_the_previou
 
     row = finalize_row_output(out, {}, previous)
 
-    assert row["actions"][1]["screen"] == "접수 화면" and row["actions"][1]["quote"] == "먼저 받는다"
-    assert "screen" not in row["actions"][0]
+    assert all("screen" not in a and "quote" not in a for a in row["actions"])
     gateways = [e.get("gateway") for e in row["relations"]["edges"]]
     # 형제가 gateway를 적은 묶음은 잇지 않는다 — 모델이 그 출발의 분기 방식을 다시 정했다
     assert gateways == [None, None, "exclusive"]

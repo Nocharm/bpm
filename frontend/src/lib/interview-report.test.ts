@@ -32,7 +32,6 @@ function makeFile(name: string, l5Code: string, l5Label: string, rows: [string, 
       rows: rows.map(([taskId, l6]) => ({
         taskId,
         l6,
-        unitId: `${taskId}-unit`,
         department: "QC/QC Support",
         ownerRole: "교정 담당자",
         actions: [
@@ -55,7 +54,7 @@ describe("buildInterviewIndex", () => {
     const index = buildInterviewIndex([FILE_A]);
 
     expect(index.maps.get("task-0001")?.name).toBe("교정 준비");
-    expect(index.maps.get("task-0002")?.unitId).toBe("task-0002-unit");
+    expect(index.maps.get("task-0002")?.department).toBe("QC/QC Support");
     expect(index.files[0].categoryPath).toBe("EPCV › Facility › Calibration 수행");
     expect(index.files[0].l5Name).toBe("Calibration 수행");
   });
@@ -70,10 +69,10 @@ describe("buildInterviewIndex", () => {
 
 describe("classifyDetail", () => {
   it("splits known messages into kind and subject", () => {
-    expect(classifyDetail("warning", "approver 'cheolsu.kim' not found in employees")).toMatchObject({
-      kind: "approver-not-found",
+    expect(classifyDetail("warning", "duplicate map name '교정 수행' - kept")).toMatchObject({
+      kind: "duplicate-name",
       severity: "warning",
-      subject: "cheolsu.kim",
+      subject: "교정 수행",
     });
     expect(classifyDetail("warning", "owner missing - fallback to importer (pending)").kind).toBe(
       "owner-fallback",
@@ -129,7 +128,7 @@ describe("buildImportReportView", () => {
   const rows: ImportRow[] = [
     { code: "task-0001", action: "warning", detail: "owner missing - fallback to importer (pending)" },
     { code: "task-0002", action: "warning", detail: "owner missing - fallback to importer (pending)" },
-    { code: "task-0002", action: "warning", detail: "approver 'cheolsu.kim' not found in employees" },
+    { code: "task-0002", action: "warning", detail: "duplicate map name '교정 수행' - kept" },
     { code: "task-0001", action: "created", detail: "published v1" },
     { code: "task-0002", action: "created", detail: "published v1" },
     { code: "19-01-06-01-02", action: "linkage", detail: "canvas created (map 21, +11 nodes/edges)" },
@@ -180,33 +179,14 @@ describe("buildImportReportView", () => {
     expect(view.groups.every((g) => g.file !== "")).toBe(true);
   });
 
-  it("lists category admins added from the file apart from maps and canvases", () => {
-    const withAdmins: ImportRow[] = [
-      ...rows,
-      { code: "19-01-06-01-02", action: "category", detail: "category admin 'cheolsu.kim' added @ 19-01-06-01-02" },
-      { code: "19-01", action: "warning", detail: "category admin 'ghost.user' not found in employees @ 19-01" },
-      { code: "19-01", action: "category", detail: "category admin 'ghost.user' added @ 19-01" },
-    ];
-    const view = buildImportReportView(withAdmins, buildInterviewIndex([FILE_A]));
-
-    expect(view.adminChanges).toEqual([
-      { code: "19-01-06-01-02", login: "cheolsu.kim", state: "added" },
-      { code: "19-01", login: "ghost.user", state: "unknown" },
-      { code: "19-01", login: "ghost.user", state: "added" },
-    ]);
-    // L5 코드 행이지만 캔버스 문구로 새지 않고, 상위 코드 행도 미매칭 그룹을 만들지 않는다
-    expect(view.groups[0].canvas?.messages.every((m) => !m.kind.startsWith("category-admin"))).toBe(true);
-    expect(view.groups.every((g) => g.file !== "")).toBe(true);
-  });
-
   it("folds repeated warnings into one digest line per kind", () => {
     const view = buildImportReportView(rows, buildInterviewIndex([FILE_A]));
 
     const fallback = view.digest.find((d) => d.kind === "owner-fallback");
     expect(fallback).toMatchObject({ count: 2 });
     expect(fallback?.maps.map((m) => m.name)).toEqual(["교정 준비", "교정 수행"]);
-    const approver = view.digest.find((d) => d.kind === "approver-not-found");
-    expect(approver?.subjects).toEqual(["cheolsu.kim"]);
+    const dup = view.digest.find((d) => d.kind === "duplicate-name");
+    expect(dup?.subjects).toEqual(["교정 수행"]);
   });
 
   it("puts errors first in the digest and keeps their reason attached to the map", () => {
@@ -236,20 +216,20 @@ describe("groupGovernanceDiffs", () => {
     code, name, field, current: "x", delivered: "y", applied: false,
   });
 
-  it("groups by map in first-seen order and orders fields owner→department→approvers", () => {
+  it("groups by map in first-seen order and orders fields department→notes", () => {
     const groups = groupGovernanceDiffs([
-      diff("t2", "approvers"), diff("t1", "department"), diff("t2", "owner"), diff("t1", "owner"),
+      diff("t2", "notes"), diff("t1", "department"), diff("t2", "department"),
     ]);
     expect(groups.map((g) => g.code)).toEqual(["t2", "t1"]);
     expect(groups[0].name).toBe("map t2");
-    expect(groups[0].diffs.map((d) => d.field)).toEqual(["owner", "approvers"]);
-    expect(groups[1].diffs.map((d) => d.field)).toEqual(["owner", "department"]);
+    expect(groups[0].diffs.map((d) => d.field)).toEqual(["department", "notes"]);
+    expect(groups[1].diffs.map((d) => d.field)).toEqual(["department"]);
   });
 
   it("round-trips keys even when the code contains a colon", () => {
-    const key = governanceKey({ code: "a:b", field: "owner" });
-    expect(key).toBe("a:b:owner");
-    expect(parseGovernanceKey(key)).toEqual({ code: "a:b", field: "owner" });
+    const key = governanceKey({ code: "a:b", field: "department" });
+    expect(key).toBe("a:b:department");
+    expect(parseGovernanceKey(key)).toEqual({ code: "a:b", field: "department" });
   });
 });
 
@@ -366,7 +346,5 @@ describe("layout A helpers", () => {
     expect(fileOfCode(relations, "task-0001")).toBe(0);
     expect(fileOfCode(relations, "19-01-06-01-02")).toBe(0);
     expect(fileOfCode(relations, "nope")).toBeNull();
-    expect(relations.filesOfCategory.get("19")).toEqual([0]);
-    expect(relations.filesOfCategory.get("19-01-06-01-02")).toEqual([0]);
   });
 });

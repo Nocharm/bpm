@@ -54,8 +54,8 @@ def test_dry_run_reports_files_without_persisting(client: TestClient) -> None:
     assert len(body["files"]) == 1
     f = body["files"][0]
     assert f["name"] == "calibration.json" and f["ok"] is True
-    assert f["map_count"] == 1 and f["note_count"] == 4  # +entry (0.4 relations)
-    assert body["summary"]["created"] == 1 and body["summary"]["notes"] == 4
+    assert f["map_count"] == 1 and f["note_count"] == 1  # entry (0.4 relations) — AI 캠페인 문서의 유일한 노트
+    assert body["summary"]["created"] == 1 and body["summary"]["notes"] == 1
     assert any(r["code"] == "task-prep-0001" for r in body["rows"])
     assert _map_row("task-prep-0001") is None  # rollback — DB 무변경
 
@@ -83,8 +83,8 @@ def test_apply_persists_maps_and_notes(client: TestClient) -> None:
         return on_map, global_notes
 
     on_map, global_notes = _run(_notes())
-    assert sorted(n.kind for n in on_map) == ["exception", "rule_basis"]
-    assert sorted(n.kind for n in global_notes) == ["entry", "voc"]  # entry는 L5 스코프
+    assert on_map == []  # 맵 스코프 노트 원료(예외·비고·발화)는 PwC 전용 키였다(2026-12-14)
+    assert sorted(n.kind for n in global_notes) == ["entry"]  # entry는 L5 스코프
 
 
 def test_error_file_skipped_but_others_proceed(client: TestClient) -> None:
@@ -172,15 +172,15 @@ def test_apply_seeds_linkage_canvas_and_is_idempotent(client: TestClient) -> Non
     data["rows"][0]["taskId"] = "task-lk-0001"
     data["rows"][0]["fields"].update({"annual_count": 52, "fte": 0.03})
     data["rows"].append({
-        "taskId": "task-lk-0002", "unitId": "unit-lk-0002", "l6": "연계 두번째",
-        "owner": None, "ownerRole": None, "approvers": [], "department": None,
+        "taskId": "task-lk-0002", "l6": "연계 두번째",
+        "ownerRole": None, "department": None,
         "fields": {}, "actions": [{"seq": 1, "label": "단일 활동"}],
         "relations": {"edges": []},
     })
     data["relations"]["entry"]["taskId"] = "task-lk-0002"  # 진입 L6 = 배치 첫 자리
     data["relations"]["edges"] = [
         {"src": "task-lk-0002", "dst": "task-lk-0001", "kind": "seq",
-         "gateway": None, "condition": "준비 완료 시", "label": "다음 단계", "quote": None},
+         "gateway": None, "condition": "준비 완료 시", "label": "다음 단계"},
     ]
 
     assert _post(client, [{"name": "lk.json", "content": data}], apply=True).status_code == 200
@@ -244,8 +244,8 @@ def _ext_delivery(l5_code: str, task_ids: list[str] | None = None) -> dict:
         {"code": l5_code, "name": l5_code, "level": 5, "parent": "19-01-06-01"})
     data["rows"] = [
         {
-            "taskId": tid, "unitId": f"unit-{tid}", "l6": f"{tid} 활동",
-            "owner": None, "ownerRole": None, "approvers": [], "department": None,
+            "taskId": tid, "l6": f"{tid} 활동",
+            "ownerRole": None, "department": None,
             "fields": {}, "actions": [{"seq": 1, "label": "단일 활동"}],
             "relations": {"edges": []},
         }
@@ -605,7 +605,7 @@ def test_home_claim_wins_over_external_lineage_across_files(client: TestClient) 
         other["rows"][0]["taskId"] = f"hw-other-{order}"
         other["externalTasks"] = [{"refId": "ext-hw", "l5": {"nodeCode": "HW-1-1-1-1", "label": None}, "l6": "아무 업무", "note": None}]
         other["relations"]["edges"] = [{"src": f"hw-other-{order}", "dst": "ext-hw", "kind": "seq", "gateway": None,
-                                        "condition": None, "label": None, "quote": None}]
+                                        "condition": None, "label": None}]
         files = [{"name": "home.json", "content": home}, {"name": "other.json", "content": other}]
         return files if order == "a" else list(reversed(files))
 
@@ -630,7 +630,7 @@ def _ext_ref_delivery(l5_code: str, ref_id: str, target_l5: str, l6: object, *, 
             {"code": target_l5, "name": f"L5 {target_l5}", "level": 5, "parent": "19-01-06-01"})
     doc["externalTasks"] = [{"refId": ref_id, "l5": {"nodeCode": target_l5, "label": f"L5 {target_l5}"}, "l6": l6, "note": None}]
     doc["relations"]["edges"] = [{"src": doc["rows"][0]["taskId"], "dst": ref_id, "kind": "seq", "gateway": None,
-                                  "condition": None, "label": "인계", "quote": None}]
+                                  "condition": None, "label": "인계"}]
     return doc
 
 
@@ -786,19 +786,21 @@ def test_hand_made_placeholder_without_origin_is_not_auto_linked(client: TestCli
     assert [n["id"] for n in _placeholders(client, "PHZ-C")] == [ph["id"]]
 
 
-def _category_admins(code: str) -> list[str]:
+
+
+def _grant_category_admin(code: str, login: str) -> None:
     from sqlalchemy import select
 
     from app.db import SessionLocal
     from app.models import CategoryPermission, ProcessCategory
 
-    async def _load():
+    async def _grant() -> None:
         async with SessionLocal() as session:
             cid = await session.scalar(select(ProcessCategory.id).where(ProcessCategory.code == code))
-            return sorted((await session.scalars(
-                select(CategoryPermission.principal_id).where(
-                    CategoryPermission.category_id == cid, CategoryPermission.principal_type == "user"))).all())
-    return _run(_load())
+            session.add(CategoryPermission(category_id=cid, principal_type="user", principal_id=login,
+                                           granted_by="admin.sys"))
+            await session.commit()
+    _run(_grant())
 
 
 def _notifications(recipient: str, type_: str) -> list[dict]:
@@ -815,42 +817,19 @@ def _notifications(recipient: str, type_: str) -> list[dict]:
     return _run(_load())
 
 
-def test_category_admins_from_file_are_added_but_never_removed(client: TestClient) -> None:
-    """framework.categories[].admins(0.5) — 홈 체인 행에 add-only. 재전달에서 빠진 관리자는 그대로 남는다 (2026-09-08)."""
-    doc = _ext_delivery("PHW-A")
-    doc["schema_version"] = "0.5-bpm-interface-draft"
-    l5 = next(c for c in doc["framework"]["categories"] if c["code"] == "PHW-A")
-    l5["admins"] = ["adm.first", "adm.second"]
-    l4 = next(c for c in doc["framework"]["categories"] if c["code"] == "19-01-06-01")
-    l4["admins"] = ["adm.upper"]
-    res = _post(client, _files(doc), apply=True)
-    assert res.status_code == 200, res.text
-    assert _category_admins("PHW-A") == ["adm.first", "adm.second"]
-    assert "adm.upper" in _category_admins("19-01-06-01")
-    rows = res.json()["rows"]
-    assert any(r["detail"] == "category admin 'adm.first' added @ PHW-A" for r in rows)
-    assert any(r["detail"] == "category admin 'adm.first' not found in employees @ PHW-A" and r["action"] == "warning"
-               for r in rows)
-
-    l5["admins"] = ["adm.third"]  # 재전달 — 기존 둘은 유지, 셋째만 추가
-    assert _post(client, _files(doc), apply=True).status_code == 200
-    assert _category_admins("PHW-A") == ["adm.first", "adm.second", "adm.third"]
 
 
 def test_later_delivery_notifies_admins_of_both_l5s_when_placeholders_resolve(client: TestClient) -> None:
     """후차 해소 알림 fw_external_linked — 캔버스 L5 관리자(직속·조상) + 실제 L5 관리자, 실행자 제외 (2026-09-08)."""
     doc_a = _ext_ref_delivery("PHV-A", "ext-va", "PHV-A-EXT", "검체 인수")
-    doc_a["framework"]["categories"] = [
-        {**c, "admins": ["home.admin"]} if c["code"] == "PHV-A" else c for c in doc_a["framework"]["categories"]]
     assert _post(client, _files(doc_a), apply=True).status_code == 200
     assert _notifications("home.admin", "fw_external_linked") == []
+    _grant_category_admin("PHV-A", "home.admin")
+    _grant_category_admin("PHV-A-EXT", "origin.admin")
 
     later = _ext_delivery("PHV-A-EXT", task_ids=["phv-a-ext-0001"])
     later["schema_version"] = "0.5-bpm-interface-draft"
     later["rows"][0]["l6"] = "검체 인수"
-    for c in later["framework"]["categories"]:
-        if c["code"] == "PHV-A-EXT":
-            c["admins"] = ["origin.admin"]
     # dry-run은 알림을 남기지 않는다(같은 세션 rollback)
     assert _post(client, _files(later), apply=False).status_code == 200
     assert _notifications("home.admin", "fw_external_linked") == []
@@ -891,12 +870,12 @@ def _parallel_linkage_doc(l5_code: str, prefix: str, edges: list[tuple[str, str,
     base = data["rows"][0]
     data["rows"] = []
     for key in ("a", "b", "c"):
-        row = {**base, "taskId": f"task-{prefix}-{key}", "unitId": f"unit-{prefix}-{key}", "l6": f"{prefix} 업무 {key}"}
+        row = {**base, "taskId": f"task-{prefix}-{key}", "l6": f"{prefix} 업무 {key}"}
         data["rows"].append(row)
     data["relations"]["entry"]["taskId"] = f"task-{prefix}-a"
     data["relations"]["edges"] = [
         {"src": f"task-{prefix}-{s}", "dst": f"task-{prefix}-{d}", "kind": "branch" if g else "seq",
-         "gateway": g, "condition": None, "label": None, "quote": None}
+         "gateway": g, "condition": None, "label": None}
         for s, d, g in edges
     ]
     return data
@@ -996,10 +975,10 @@ def test_parallel_exit_round_trips_adapter_engine_and_reverse_conversion(client:
     data = _single_row_doc("19-01-06-01-14", "task-rt-0001")
     data["schema_version"] = "0.5-bpm-interface-draft"
     data["rows"][0]["relations"]["edges"] = [
-        {"src": 1, "dst": 2, "kind": "branch", "gateway": "parallel", "condition": None, "label": None, "quote": None},
-        {"src": 1, "dst": 3, "kind": "branch", "gateway": "parallel", "condition": None, "label": None, "quote": None},
-        {"src": 2, "dst": 4, "kind": "seq", "gateway": None, "condition": None, "label": None, "quote": None},
-        {"src": 3, "dst": 4, "kind": "seq", "gateway": None, "condition": None, "label": None, "quote": None},
+        {"src": 1, "dst": 2, "kind": "branch", "gateway": "parallel", "condition": None, "label": None},
+        {"src": 1, "dst": 3, "kind": "branch", "gateway": "parallel", "condition": None, "label": None},
+        {"src": 2, "dst": 4, "kind": "seq", "gateway": None, "condition": None, "label": None},
+        {"src": 3, "dst": 4, "kind": "seq", "gateway": None, "condition": None, "label": None},
     ]
     assert _post(client, [{"name": "p.json", "content": data}], apply=True).status_code == 200
     assert _published_l6_node("task-rt-0001", "작업지시 확인").parallel_outputs == ["__primary__"]
@@ -1025,10 +1004,8 @@ def _single_row_doc(l5_code: str, task_id: str) -> dict:
     data["l5"]["nodeCode"] = l5_code
     data["framework"]["categories"].append(
         {"code": l5_code, "name": f"{task_id} 왕복", "level": 5, "parent": "19-01-06-01"})
-    data["rows"][0] = {**data["rows"][0], "taskId": task_id, "unitId": f"unit-{task_id}"}
+    data["rows"][0] = {**data["rows"][0], "taskId": task_id}
     data["relations"]["entry"]["taskId"] = task_id
-    data["tasks"][0]["id"] = task_id
-    data["sideNotes"] = []
     return data
 
 
@@ -1155,144 +1132,3 @@ def test_linkage_plain_fanout_still_gets_auto_branch_next_to_declared_nodes(clie
     assert any("renamed to 'End 2'" in r["detail"] for r in resp.json()["rows"])
     assert len(edges) == 6  # 5 + (dn02-b → 자동 ◇)
 
-
-# ── rows[].tobe — 게시본(As-Is) 위 To-Be 작업본 ──
-
-def _tobe_doc(l5_code: str) -> dict:
-    p = l5_code.lower()
-    doc = _ext_delivery(l5_code, [f"{p}-a", f"{p}-b"])
-    doc["rows"][0]["tobe"] = {
-        "label": "To-Be · A 보조",
-        "actions": [
-            {"seq": 1, "label": "일정 모니터링 Agent", "name": "상세", "kind": "action", "actor": "ai"},
-            {"seq": 2, "label": "지연 여부 최종 판단", "name": "원문", "kind": "action", "actor": "human"},
-        ],
-    }
-    doc["rows"][1]["tobe"] = {"label": "To-Be · 삭제", "actions": []}
-    return doc
-
-
-def _versions(code: str) -> list:
-    """맵의 버전 전부(id 순) — 각 버전에 nodes/edges를 실어 돌려준다."""
-    from sqlalchemy import select
-    from sqlalchemy.orm import selectinload
-
-    from app.db import SessionLocal
-    from app.models import MapVersion
-
-    map_id = _map_row(code).id
-
-    async def _load():
-        async with SessionLocal() as session:
-            return list((await session.scalars(
-                select(MapVersion).where(MapVersion.map_id == map_id)
-                .options(selectinload(MapVersion.nodes), selectinload(MapVersion.edges))
-                .order_by(MapVersion.id))).all())
-
-    return _run(_load())
-
-
-def _in_progress(code: str) -> list:
-    return [v for v in _versions(code) if v.status not in ("published", "expired")]
-
-
-def _row_details(resp, code: str) -> list[tuple[str, str]]:
-    return [(r["action"], r["detail"]) for r in resp.json()["rows"] if r["code"] == code]
-
-
-def test_tobe_lands_on_the_untouched_trailing_draft(client: TestClient) -> None:
-    from app.schemas import NodeIn
-    from app.subprocess import validate_process
-
-    doc = _tobe_doc("TB01")
-    # dry-run — 리포트엔 뜨고 아무것도 남지 않는다
-    dry = _post(client, _files(doc))
-    assert dry.status_code == 200
-    assert ("tobe", "to-be draft written") in _row_details(dry, "tb01-a")
-    assert _map_row("tb01-a") is None
-
-    resp = _post(client, _files(doc), apply=True)
-    assert ("tobe", "to-be draft written") in _row_details(resp, "tb01-a")
-    versions = _versions("tb01-a")
-    assert [(v.status, v.label) for v in versions] == [("published", "IV web"), ("draft", "To-Be · A 보조")]
-    published, draft = versions
-    assert draft.checked_out_by is None
-    assert [n.title for n in sorted(published.nodes, key=lambda n: n.sort_order)] == ["Start", "단일 활동", ""]
-    acts = {n.title: n for n in draft.nodes}
-    assert set(acts) == {"Start", "일정 모니터링 Agent", "지연 여부 최종 판단", ""}
-    # actor 착지 — ai는 역할 "AI Agent"(카탈로그에 없으면 자유값 그대로)+violet, human은 비움
-    assert (acts["일정 모니터링 Agent"].assignee_role, acts["일정 모니터링 Agent"].color) == ("AI Agent", "#9183c0")
-    assert not acts["지연 여부 최종 판단"].assignee_role and not acts["지연 여부 최종 판단"].department
-    assert len(draft.edges) == 3  # Start → 1 → 2 → End
-    # 시작·끝은 게시본과 같은 계보 — 비교 화면이 짝을 짓는다
-    roots = {(n.node_type, n.source_node_id) for n in published.nodes if n.node_type in ("start", "end")}
-    assert roots == {(n.node_type, n.source_node_id) for n in draft.nodes if n.node_type in ("start", "end")}
-
-    # 빈 To-Be(삭제 재설계) — 시작→끝만, L6 저장 검증 통과
-    empty = _versions("tb01-b")[-1]
-    assert (empty.status, empty.label) == ("draft", "To-Be · 삭제")
-    assert sorted(n.node_type for n in empty.nodes) == ["end", "start"] and len(empty.edges) == 1
-    validate_process([NodeIn.model_validate(n, from_attributes=True) for n in empty.nodes])
-
-    # 같은 파일 재전달 — 조용히 그대로(경고·새 버전 없음)
-    again = _post(client, _files(doc), apply=True)
-    assert [d for d in _row_details(again, "tb01-a") if "to-be" in d[1]] == [], _row_details(again, "tb01-a")
-    assert ("unchanged", "") in _row_details(again, "tb01-a")
-    assert [v.id for v in _versions("tb01-a")] == [published.id, draft.id]
-
-
-def test_tobe_only_change_keeps_the_existing_tobe_draft_and_warns(client: TestClient) -> None:
-    doc = _tobe_doc("TB02")
-    assert _post(client, _files(doc), apply=True).status_code == 200
-    doc["rows"][0]["tobe"]["actions"][0]["label"] = "이름을 바꾼 Agent"
-    resp = _post(client, _files(doc), apply=True)
-    assert ("warning", "to-be skipped - draft in use") in _row_details(resp, "tb02-a")
-    assert ("unchanged", "") in _row_details(resp, "tb02-a")  # tobe는 As-Is 변경 감지 밖
-    versions = _versions("tb02-a")
-    assert len(versions) == 2
-    assert "일정 모니터링 Agent" in {n.title for n in versions[-1].nodes}
-
-
-def test_as_is_change_publishes_a_new_version_and_keeps_the_tobe_draft(client: TestClient) -> None:
-    doc = _tobe_doc("TB03")
-    assert _post(client, _files(doc), apply=True).status_code == 200
-    tobe_draft = _versions("tb03-a")[-1]
-    doc["rows"][0]["actions"][0]["label"] = "바뀐 As-Is 활동"
-    resp = _post(client, _files(doc), apply=True)
-    assert ("updated", "graph") in _row_details(resp, "tb03-a")
-    versions = _versions("tb03-a")
-    by_status = {v.status: v for v in versions}
-    assert sorted(v.status for v in versions) == ["draft", "expired", "published"]
-    assert "바뀐 As-Is 활동" in {n.title for n in by_status["published"].nodes}
-    # To-Be draft는 재사용되지 않고 그대로 남는다 — 진행 중 버전은 여전히 1개
-    assert by_status["draft"].id == tobe_draft.id and by_status["draft"].label == "To-Be · A 보조"
-    assert "일정 모니터링 Agent" in {n.title for n in by_status["draft"].nodes}
-    assert len(_in_progress("tb03-a")) == 1
-
-
-def test_tobe_is_skipped_when_the_draft_is_in_use(client: TestClient) -> None:
-    doc = _tobe_doc("TB04")
-    tobe_a = doc["rows"][0].pop("tobe")
-    tobe_b = doc["rows"][1].pop("tobe")
-    assert _post(client, _files(doc), apply=True).status_code == 200
-    draft_a, draft_b = _versions("tb04-a")[-1], _versions("tb04-b")[-1]
-
-    async def _touch() -> None:
-        from sqlalchemy import select
-
-        from app.db import SessionLocal
-        from app.models import MapVersion, Node
-
-        async with SessionLocal() as session:
-            (await session.get(MapVersion, draft_a.id)).checked_out_by = "someone"  # 점유
-            node = await session.scalar(select(Node).where(Node.version_id == draft_b.id, Node.node_type == "start"))
-            node.pos_x = (node.pos_x or 0) + 40  # 점유 없이 좌표만 고친 draft
-            await session.commit()
-
-    _run(_touch())
-    doc["rows"][0]["tobe"], doc["rows"][1]["tobe"] = tobe_a, tobe_b
-    resp = _post(client, _files(doc), apply=True)
-    for code, draft in (("tb04-a", draft_a), ("tb04-b", draft_b)):
-        assert ("warning", "to-be skipped - draft in use") in _row_details(resp, code)
-        progress = _in_progress(code)
-        assert [(v.id, v.label) for v in progress] == [(draft.id, "IV web")]  # 하나 더 만들지 않는다

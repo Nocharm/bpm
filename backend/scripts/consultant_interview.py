@@ -6,8 +6,10 @@ docs/design/2026-08-18-interview-import-design.md §2·§3(원설계). 한 파�
 구조 치명 오류는 error issue + 빈 maps로 반환하고 예외를 던지지 않는다 — 파일별 독립
 처리(다중 파일 일괄 임포트에서 한 파일의 오류가 다른 파일을 죽이지 않는다).
 error가 1건이라도 있으면 그 파일 전체를 임포트에서 제외한다(부분 임포트 없음 —
-dry-run으로 고친 뒤 재실행하는 워크플로 전제). 미지 키는 warning으로만 표면화해
-실전달물과 손타이핑 스키마의 차이를 dry-run 리포트가 흡수한다.
+dry-run으로 고친 뒤 재실행하는 워크플로 전제). 미지 키는 warning으로만 표면화한다.
+입력은 AI L5 캠페인 조립기(app/framework_interview/assemble.py)가 만든 문서뿐이다 — PwC 전달물 파일 임포트는
+폐지했고(사용자 결정 2026-12-14) 키 집합도 조립기가 내는 것으로 줄였다. 옛 전용 키(tasks·openItems·owner·tobe 등)는
+미지 키 경고로 걸러진다.
 """
 
 import re
@@ -21,28 +23,18 @@ from scripts.consultant_canonical import (
     CanonicalError,
     CanonicalMap,
     CanonicalNode,
-    CanonicalTobe,
     parse_categories,
 )
 
 _TOP_KEYS = {
     "_readme", "schema_version", "labelSource", "framework", "l5",
-    "relations", "rows", "tasks", "summary", "openItems", "sideNotes",
-    "externalTasks",
+    "relations", "rows", "externalTasks",
 }
 # keep = AI 캠페인 조립기(assemble._document_rows)가 유지 카드에만 다는 내부 표시 — 임포터가 그 맵을 건드리지 않는다.
 # 외부 AI 프롬프트에는 싣지 않는다(시스템 리뷰 P0-3)
 _ROW_KEYS = {
-    "taskId", "unitId", "l6", "owner", "ownerRole", "approvers",
-    "department", "fields", "actions", "relations", "keep", "tobe",
+    "taskId", "l6", "ownerRole", "department", "fields", "actions", "relations", "keep",
 }
-# To-Be 작업본(임포트 전용 선택 키) — 게시본(As-Is) 위 진행 중 버전에 싣는 재설계 흐름. AI 캠페인·외부 프롬프트는 내보내지 않는다
-_TOBE_KEYS = {"label", "actions", "relations"}
-_KNOWN_ACTORS = {"ai", "human"}
-# actor=ai 활동의 착지 — 역할은 카탈로그 커밋(commit_role)을 거치고, 색은 에디터 COLOR_PRESETS의 violet과 수동 동기
-TOBE_AI_ROLE = "AI Agent"
-TOBE_AI_COLOR = "#9183c0"
-TOBE_LABEL_MAX = 100  # MapVersion.label은 String(100)
 # done_criteria/done_criterial 이중 수용 — 손타이핑 전달 스펙의 표기 모호(실파일 대조 전)
 _FIELD_KEYS = {
     "start_condition", "input_data", "output_data", "done_criteria", "done_criterial",
@@ -50,16 +42,9 @@ _FIELD_KEYS = {
     "frequency", "annual_count", "headcount", "fte", "gmp", "artifact_role",
 }
 _ACTION_KEYS = {
-    "seq", "label", "name", "kind", "variant", "rule", "input", "output",
-    "system", "screen", "dataForm", "quote",
+    "seq", "label", "name", "kind", "variant", "rule", "input", "output", "system",
 }
-# l5·tasks·exceptions 미지 키도 dry-run이 표면화 — 실파일 대조 완전성 (점검 2026-08-24)
 _L5_KEYS = {"label", "nodeCode"}
-_TASK_KEYS = {
-    "id", "doc", "seq", "name", "note", "state", "evidence", "revision",
-    "ownerRole", "exceptions", "startCondition", "endCondition",
-}
-_EXCEPTION_KEYS = {"name", "rule", "evidence"}
 _KNOWN_KINDS = {"action", "handoff", "decision"}
 # 0.4 흐름 그래프 — L5(rows 사이)와 L6(actions 사이)가 같은 엣지 스키마를 쓴다
 _RELATIONS_KEYS = {"entry", "edges"}
@@ -67,8 +52,8 @@ _RELATIONS_KEYS = {"entry", "edges"}
 _L5_RELATIONS_KEYS = _RELATIONS_KEYS | {"nodes"}
 _LINKAGE_NODE_KEYS = {"id", "kind", "label"}
 _KNOWN_LINKAGE_NODE_KINDS = {"decision", "end"}
-_ENTRY_KEYS = {"taskId", "triggerType", "label", "quote"}
-_EDGE_KEYS = {"src", "dst", "kind", "gateway", "condition", "label", "quote"}
+_ENTRY_KEYS = {"taskId", "triggerType", "label"}
+_EDGE_KEYS = {"src", "dst", "kind", "gateway", "condition", "label"}
 _KNOWN_EDGE_KINDS = {"seq", "branch", "loop", "bypass"}
 _KNOWN_GATEWAYS = {"exclusive", "parallel"}
 _KNOWN_TRIGGERS = {"message", "timer", "condition", "manual"}
@@ -102,12 +87,11 @@ FANOUT_BRANCH_SUFFIX = "결과"
 # (frontend/src/app/maps/[mapId]/page.tsx COLOR_PRESETS — 색은 chrome이 아니라 노드 데이터)
 EXCEPTION_VARIANT_COLOR = "#c2849a"
 
-# 노드 설명 KV — 승격된 키(input/output/system/dataForm)는 고유 필드로 이동해 여기서 제외,
-# 기록성 필드만 텍스트 잔류 (design 2026-08-19 §4.1)
+# 노드 설명 KV — 승격된 키(input/output/system)는 고유 필드로 이동해 여기서 제외,
+# 기록성 필드만 텍스트 잔류 (design 2026-08-19 §4.1). 옛 전달물의 Screen:/Quote: 줄은 설명 글에 남아 있고
+# 역변환(existing._split_description)이 걸러낸다(PwC 임포트 다이어트 2026-12-14)
 _ACTION_FIELD_LABELS: list[tuple[str, str]] = [
     ("rule", "Rule"),
-    ("screen", "Screen"),
-    ("quote", "Quote"),
 ]
 
 
@@ -314,21 +298,10 @@ def _edge_label(label: object, condition: object) -> str:
     return "\n".join(part for part in (_clean(label), _clean(condition)) if part)
 
 
-def _flow_note_text(kind: str, gateway: str, condition: str, quote: str) -> str:
-    """흐름 노트 본문 = 근거 발화 + 엣지 메타 한 줄(Edge 테이블엔 label밖에 없어 여기 보존)."""
-    meta = f"{kind}/{gateway}" if gateway else kind
-    if condition:
-        meta = f"{meta} · {condition}"
-    return f"{quote}\n({meta})"
-
-
 def _build_nodes(
-    actions: list, path: str, issues: list[AdapterIssue], *, tobe: bool = False
+    actions: list, path: str, issues: list[AdapterIssue]
 ) -> tuple[list[CanonicalNode], dict[int, CanonicalNode]]:
-    """actions[] → 노드 + seq 색인. 0.4에서 seq는 relations 참조키라 중복이면 파일 error.
-
-    tobe=True(rows[].tobe.actions)면 actor 키를 받는다 — ai는 역할 "AI Agent"+violet, human은 역할을 비운다.
-    """
+    """actions[] → 노드 + seq 색인. 0.4에서 seq는 relations 참조키라 중복이면 파일 error."""
     nodes: list[CanonicalNode] = []
     by_seq: dict[int, CanonicalNode] = {}
     for j, action in enumerate(actions):
@@ -336,12 +309,7 @@ def _build_nodes(
         if not isinstance(action, dict):
             issues.append(AdapterIssue("error", apath, "action is not an object (액션 형식이 잘못돼 제외됨)"))
             continue
-        _warn_unknown_keys(action, _ACTION_KEYS | {"actor"} if tobe else _ACTION_KEYS, apath, issues)
-        actor = _clean(action.get("actor")) if tobe else ""
-        if actor and actor not in _KNOWN_ACTORS:
-            issues.append(AdapterIssue(
-                "warning", apath, f"unknown actor {actor!r} - treated as human (알 수 없는 수행 주체 - 사람으로 처리)"))
-            actor = ""
+        _warn_unknown_keys(action, _ACTION_KEYS, apath, issues)
         seq_raw = action.get("seq")
         seq = seq_raw if isinstance(seq_raw, int) and not isinstance(seq_raw, bool) else None
         if seq is None:
@@ -374,9 +342,6 @@ def _build_nodes(
                 "warning", apath,
                 "input equals output - same items on both sides of one action (입력물과 산출물이 같음 - 활동 단위로 나눠 적어야 함)",
             ))
-        # dataForm은 산출물의 자료 형식 — 전달물은 산출물이 항상 하나라 첫 줄의 폼으로 착지
-        # (노드 레벨 data_form 폐기, 사용자 결정 2026-09-03). 산출물이 없으면 폼도 버린다
-        data_form = _truncate(_clean(action.get("dataForm")), 50, apath, "dataForm", issues)
         node = CanonicalNode(
             code=f"a{seq:02d}",
             name=label,
@@ -388,17 +353,12 @@ def _build_nodes(
             # 개행 join — IO 복수 시맨틱과 일치.
             input=input_text,
             output=output,
-            output_forms=data_form if output else "",
             # 폴백은 100자 컷 전 원문 기준 — 대표(system)와 상한이 달라 별도 절단
             system_fallback=_truncate(
                 _clean(action.get("system")), 200, apath, "system_fallback", issues
             ),
             description=format_node_description(action),
-            color=(
-                TOBE_AI_COLOR if actor == "ai"
-                else EXCEPTION_VARIANT_COLOR if variant == "exception" else ""
-            ),
-            assignee_role=TOBE_AI_ROLE if actor == "ai" else "",
+            color=EXCEPTION_VARIANT_COLOR if variant == "exception" else "",
         )
         by_seq[seq] = node
         nodes.append(node)
@@ -419,28 +379,28 @@ def _seq_chain(by_seq: dict[int, CanonicalNode]) -> list[CanonicalEdge]:
 
 def _build_flow_edges(
     relations: object, by_seq: dict[int, CanonicalNode], path: str, issues: list[AdapterIssue]
-) -> tuple[list[CanonicalEdge], list[InterviewNote], list[tuple[str, CanonicalNode]]]:
-    """rows[].relations.edges → 엣지 + quote 노트 + 합성 분기 노드 (design 2026-09-01 §2).
+) -> tuple[list[CanonicalEdge], list[tuple[str, CanonicalNode]]]:
+    """rows[].relations.edges → 엣지 + 합성 분기 노드 (design 2026-09-01 §2).
 
     src/dst는 actions[].seq를 가리킨다. branch 엣지는 src 노드를 decision으로 승격한다 —
     actions[].kind(action/handoff/decision)는 분기 노드를 신뢰할 수 없고 엣지가 진실이다.
-    self edge(A→A)는 분기 판단 노드(a{seq}r)를 합성해 ◇→A 루프백으로 그린다 — 세 번째
+    self edge(A→A)는 분기 판단 노드(a{seq}r)를 합성해 ◇→A 루프백으로 그린다 — 두 번째
     반환값은 (앵커 코드, 합성 노드)로, 호출부가 앵커 바로 뒤에 끼운다 (사용자 결정 2026-09-02).
     """
     if relations is None:
         issues.append(AdapterIssue("warning", path, "relations missing - seq chain fallback (연결 정보가 없어 순번 순서로 자동 연결)"))
-        return _seq_chain(by_seq), [], []
+        return _seq_chain(by_seq), []
     if not isinstance(relations, dict):
         issues.append(AdapterIssue(
             "warning", f"{path}.relations", "relations is not an object - seq chain fallback (연결 정보 형식 오류 - 순번 순서로 자동 연결)"))
-        return _seq_chain(by_seq), [], []
+        return _seq_chain(by_seq), []
     _warn_unknown_keys(relations, _RELATIONS_KEYS, f"{path}.relations", issues)
     raw_edges = relations.get("edges")
     if not isinstance(raw_edges, list):
         issues.append(AdapterIssue(
             "warning", f"{path}.relations.edges",
             "edges missing or not a list - seq chain fallback (연결 정보가 없어 순번 순서로 자동 연결)"))
-        return _seq_chain(by_seq), [], []
+        return _seq_chain(by_seq), []
 
     # 승격 전 스냅샷 — self edge로 진출이 ◇로 이설된 노드의 승격을 원상 복구할 때 기준
     declared_decisions = {node.code for node in by_seq.values() if node.type == "decision"}
@@ -448,7 +408,6 @@ def _build_flow_edges(
     # 병행 갈래(branch+parallel) 쌍 — 팬아웃 post-pass가 "전부 병렬"인 출구는 ◇ 없이 둔다
     parallel_pairs: set[tuple[str, str]] = set()
     edges: list[CanonicalEdge] = []
-    notes: list[InterviewNote] = []
     seen: set[tuple[str, str]] = set()
     for k, raw in enumerate(raw_edges):
         epath = f"{path}.relations.edges[{k}]"
@@ -514,13 +473,6 @@ def _build_flow_edges(
                 "label": label,
                 "kind": kind,
             }))
-        quote = _clean(raw.get("quote"))
-        if quote:
-            notes.append(InterviewNote(
-                kind="flow",
-                title=f"{src_node.name} → {dst_node.name}"[:300],
-                text=_flow_note_text(kind, gateway, condition, quote),
-            ))
     # self edge post-pass — A→◇(a{seq}r), ◇→A(loop, 라벨), A의 기존 진출은 ◇로 이설.
     # 택일은 분기 노드에서 갈라진다(L5 expand_linkage_branches와 같은 결정). A가 진출 이설로
     # 승격 근거를 잃으면 process로 되돌린다(원래 decision 액션은 유지).
@@ -596,8 +548,8 @@ def _build_flow_edges(
     if not edges and by_seq:
         issues.append(AdapterIssue(
             "warning", f"{path}.relations.edges", "no usable edges - seq chain fallback (사용할 연결이 없어 순번 순서로 자동 연결)"))
-        return _seq_chain(by_seq), notes, []
-    return edges, notes, loop_nodes
+        return _seq_chain(by_seq), []
+    return edges, loop_nodes
 
 
 def _insert_branch_nodes(nodes: list[CanonicalNode], branch_nodes: list[tuple[str, CanonicalNode]]) -> None:
@@ -605,39 +557,6 @@ def _insert_branch_nodes(nodes: list[CanonicalNode], branch_nodes: list[tuple[st
     for anchor_code, branch_node in branch_nodes:
         idx = next((i for i, n in enumerate(nodes) if n.code == anchor_code), len(nodes) - 1)
         nodes.insert(idx + 1, branch_node)
-
-
-def _build_tobe(raw: object, path: str, issues: list[AdapterIssue]) -> CanonicalTobe | None:
-    """rows[].tobe → To-Be 작업본 원료. 없으면 None.
-
-    actions는 rows[].actions와 같은 스키마 + actor. 빈 배열은 "활동 없음(삭제 재설계)"이라는 뜻이 있어
-    누락·형식 오류와 구분한다 — 누락은 error. relations를 생략하면 경고 없이 seq 순 일렬 연결.
-    엣지 quote는 노트로 싣지 않는다(노트는 As-Is 맵 스코프).
-    """
-    if raw is None:
-        return None
-    tpath = f"{path}.tobe"
-    if not isinstance(raw, dict):
-        issues.append(AdapterIssue("error", tpath, "tobe is not an object (To-Be 형식 오류)"))
-        return None
-    _warn_unknown_keys(raw, _TOBE_KEYS, tpath, issues)
-    actions = raw.get("actions")
-    if not isinstance(actions, list):
-        issues.append(AdapterIssue(
-            "error", tpath, "tobe.actions missing or not a list - use [] for an empty To-Be (To-Be 활동 목록 누락 - 비우려면 빈 배열)"))
-        return None
-    label = _clean(raw.get("label"))
-    if not label:
-        label = "To-Be"
-        issues.append(AdapterIssue("warning", tpath, f"label missing - fallback {label!r} (버전 라벨 누락 - 기본 라벨 사용)"))
-    label = _truncate(label, TOBE_LABEL_MAX, tpath, "label", issues)
-    nodes, by_seq = _build_nodes(actions, tpath, issues, tobe=True)
-    if raw.get("relations") is None:
-        edges: list[CanonicalEdge] = _seq_chain(by_seq)
-    else:
-        edges, _, branch_nodes = _build_flow_edges(raw.get("relations"), by_seq, tpath, issues)
-        _insert_branch_nodes(nodes, branch_nodes)
-    return CanonicalTobe(label=label, nodes=nodes, edges=edges)
 
 
 def _parse_linkage_nodes(
@@ -773,7 +692,7 @@ def _build_linkage(
             entry_code = ""
         if entry_code:
             linkage.map_codes = [entry_code] + [c for c in row_names if c != entry_code]
-        text = "\n".join(p for p in (_clean(entry.get("label")), _clean(entry.get("quote"))) if p)
+        text = _clean(entry.get("label"))
         if text:
             notes.append(InterviewNote(
                 kind="entry",
@@ -860,20 +779,6 @@ def _build_linkage(
             gateway=gateway,
             external=external,
         ))
-        quote = _clean(raw.get("quote"))
-        if quote:
-            # 외부 끝점은 rows에 없다 — 이름 힌트(없으면 코드)로 제목을 만든다(예전엔 KeyError로 dry-run이 죽었다)
-            names = {
-                **row_names,
-                **{c: (r.name or c) for c, r in linkage.external_refs.items()},
-                **{c: (n.label or c) for c, n in declared_nodes.items()},
-            }
-            notes.append(InterviewNote(
-                kind="flow",
-                title=f"{names[src]} → {names[dst]}"[:300],
-                text=_flow_note_text(kind, gateway, condition, quote),
-                category_code=l5_code,
-            ))
     for ref_id in declared:
         if ref_id not in linkage.external_refs:
             issues.append(AdapterIssue(
@@ -981,14 +886,6 @@ def convert_interview(raw: object) -> AdapterResult:
         cursor = codes[cursor].parent
     for cat in result.categories:
         cat.external = cat.code not in home_chain
-        # 관리자 로그인 정규화 — 빈 값 제거·중복 제거. 외부 계보 행의 admins는 남의 L5 권한이라 무시 (spec 2026-09-07 §4.7)
-        admins = [_clean(a) for a in cat.admins if _clean(a)]
-        cat.admins = list(dict.fromkeys(admins))
-        if cat.external and cat.admins:
-            issues.append(AdapterIssue(
-                "warning", "framework.categories",
-                f"category {cat.code} admins ignored - external lineage (외부 계보의 관리자 지정은 무시)"))
-            cat.admins = []
 
     rows = raw.get("rows")
     if not isinstance(rows, list):
@@ -997,16 +894,6 @@ def convert_interview(raw: object) -> AdapterResult:
     if not rows:
         issues.append(AdapterIssue("warning", "rows", "rows empty - nothing to import (행이 비어 있어 임포트할 것 없음)"))
 
-    tasks_raw = raw.get("tasks")
-    tasks_by_id: dict[str, dict] = {}
-    if isinstance(tasks_raw, list):
-        for t_idx, task in enumerate(tasks_raw):
-            if isinstance(task, dict):
-                _warn_unknown_keys(task, _TASK_KEYS, f"tasks[{t_idx}]", issues)
-                if _clean(task.get("id")):
-                    tasks_by_id[_clean(task.get("id"))] = task
-
-    unit_to_task: dict[str, str] = {}
     seen_task_ids: set[str] = set()
     row_names: dict[str, str] = {}  # 성립한 맵만 — 삽입 순서가 연계 캔버스 배치 순서가 된다
     for i, row in enumerate(rows):
@@ -1023,11 +910,8 @@ def convert_interview(raw: object) -> AdapterResult:
             issues.append(AdapterIssue("error", path, f"duplicate taskId {task_id!r} (taskId 중복)"))
             continue
         seen_task_ids.add(task_id)
-        unit_id = _clean(row.get("unitId"))
-        if unit_id:
-            unit_to_task[unit_id] = task_id
 
-        name = _clean(row.get("l6")) or _clean(tasks_by_id.get(task_id, {}).get("name"))
+        name = _clean(row.get("l6"))
         if not name:
             issues.append(AdapterIssue("error", path, "l6 (map name) missing - row skipped (L6 맵 이름이 없어 이 행 제외)"))
             continue
@@ -1050,12 +934,8 @@ def convert_interview(raw: object) -> AdapterResult:
         if not actions:
             issues.append(AdapterIssue("warning", path, "no actions - map will only have Start/End (액션이 없어 Start/End만 생성)"))
         nodes, by_seq = _build_nodes(actions, path, issues)
-        edges, flow_notes, loop_nodes = _build_flow_edges(row.get("relations"), by_seq, path, issues)
+        edges, loop_nodes = _build_flow_edges(row.get("relations"), by_seq, path, issues)
         _insert_branch_nodes(nodes, loop_nodes)
-        tobe = _build_tobe(row.get("tobe"), path, issues)
-        if tobe is not None and row.get("keep") is True:
-            issues.append(AdapterIssue("warning", f"{path}.tobe", "tobe ignored - keep row (유지 행의 To-Be는 무시됨)"))
-            tobe = None
 
         params: dict[str, str] = {
             "input": _join_multi(fields.get("input_data")),
@@ -1076,11 +956,6 @@ def convert_interview(raw: object) -> AdapterResult:
                 # 숫자 검증은 엔진(_normalize_params) 담당 — 여기선 컬럼폭(50)만 방어
                 params[key] = _truncate(value, 50, f"{path}.fields", key, issues)
 
-        approvers_raw = row.get("approvers")
-        approvers = [
-            _clean(a) for a in approvers_raw if _clean(a)
-        ] if isinstance(approvers_raw, list) else []
-
         fpath = f"{path}.fields"
         try:
             result.maps.append(CanonicalMap(
@@ -1088,8 +963,6 @@ def convert_interview(raw: object) -> AdapterResult:
                 name=name,
                 category=l5_code,
                 keep=row.get("keep") is True,
-                owner=_clean(row.get("owner")) or None,
-                approvers=approvers,
                 department=_truncate(
                     normalize_dept_path(row.get("department")), 100, path, "department", issues),
                 description=format_map_description(row.get("ownerRole"), fields.get("artifact_role")),
@@ -1113,37 +986,11 @@ def convert_interview(raw: object) -> AdapterResult:
                 params=params,
                 nodes=nodes,
                 edges=edges,
-                tobe=tobe,
             ))
         except (ValidationError, ValueError) as exc:
             issues.append(AdapterIssue("error", path, f"canonical validation failed: {exc} (변환 결과 검증 실패)"))
             continue
         row_names[task_id] = name
-        for note in flow_notes:  # 엣지 근거 발화 — 맵 스코프로 확정 (design 2026-09-01 §2)
-            note.map_code = task_id
-        result.notes.extend(flow_notes)
-
-        task = tasks_by_id.get(task_id)
-        exceptions = task.get("exceptions") if isinstance(task, dict) else None
-        if isinstance(exceptions, list):
-            for k, exc_item in enumerate(exceptions):
-                epath = f"{path}.exceptions[{k}]"
-                if not isinstance(exc_item, dict):
-                    issues.append(AdapterIssue("warning", epath, "exception is not an object - skipped (예외 형식이 잘못돼 제외됨)"))
-                    continue
-                _warn_unknown_keys(exc_item, _EXCEPTION_KEYS, epath, issues)
-                title = _clean(exc_item.get("name")) or None
-                text = _clean(exc_item.get("rule")) or (title or "")
-                if not text:
-                    issues.append(AdapterIssue("warning", epath, "exception has no name/rule - skipped (예외에 이름/규칙이 없어 제외됨)"))
-                    continue
-                result.notes.append(InterviewNote(
-                    kind="exception", text=text, title=title, map_code=task_id,
-                ))
-        # tasks[].note — 종전엔 조용히 유실되던 키 (design 2026-08-19 §4.1 동봉)
-        task_note = _clean(task.get("note")) if isinstance(task, dict) else ""
-        if task_note:
-            result.notes.append(InterviewNote(kind="task_note", text=task_note, map_code=task_id))
 
     # 0.5 외부 참조 — rows 파싱 뒤(taskId 충돌 검사), relations 전(끝점 해석) (spec 2026-09-07 §4)
     declared_refs = _parse_external_tasks(raw.get("externalTasks"), seen_task_ids, set(codes), issues)
@@ -1164,47 +1011,4 @@ def convert_interview(raw: object) -> AdapterResult:
     }
     result.linkage = linkage
     result.notes.extend(entry_notes)
-
-    side_notes = raw.get("sideNotes")
-    if side_notes is not None and not isinstance(side_notes, list):
-        issues.append(AdapterIssue("warning", "sideNotes", "sideNotes is not a list - ignored (비고 목록 형식 오류 - 무시됨)"))
-        side_notes = None
-    for k, note in enumerate(side_notes or []):
-        npath = f"sideNotes[{k}]"
-        if not isinstance(note, dict):
-            issues.append(AdapterIssue("warning", npath, "side note is not an object - skipped (비고 형식 오류 - 제외됨)"))
-            continue
-        text = _clean(note.get("text"))
-        if not text:
-            issues.append(AdapterIssue("warning", npath, "text missing - skipped"))
-            continue
-        kind = (_clean(note.get("kind")) or "note")[:50]
-        unit_id = _clean(note.get("unitId"))
-        map_code = unit_to_task.get(unit_id) if unit_id else None
-        if unit_id and map_code is None:
-            issues.append(AdapterIssue("warning", npath,
-                                       f"unitId {unit_id!r} not matched - kept at L5 scope (유닛 미매칭 - L5 범위로 유지)"))
-        result.notes.append(InterviewNote(
-            kind=kind, text=text,
-            map_code=map_code, category_code=None if map_code else l5_code,
-        ))
-
-    # openItems — 종전엔 허용만 되고 미처리(조용히 유실)라 L5 스코프 노트로 보존 (design 2026-08-19 §4.1)
-    open_items = raw.get("openItems")
-    if open_items is not None and not isinstance(open_items, list):
-        issues.append(AdapterIssue("warning", "openItems", "openItems is not a list - ignored (미결 목록 형식 오류 - 무시됨)"))
-        open_items = None
-    for k, item in enumerate(open_items or []):
-        ipath = f"openItems[{k}]"
-        if isinstance(item, str):
-            text = _clean(item)
-        elif isinstance(item, dict):
-            text = _clean(item.get("text")) or _clean(item.get("name"))
-        else:
-            issues.append(AdapterIssue("warning", ipath, "open item is not an object - skipped (미결 항목 형식 오류 - 제외됨)"))
-            continue
-        if not text:
-            issues.append(AdapterIssue("warning", ipath, "text missing - skipped"))
-            continue
-        result.notes.append(InterviewNote(kind="open_item", text=text, category_code=l5_code))
     return result

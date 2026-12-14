@@ -315,7 +315,7 @@ Every leaf category (L5) of the business **Framework** can open a **linkage canv
 - **Checkout**: editing the draft follows the same single-writer checkout rule as regular maps. When new L6 maps join the category, entering edit **auto-reconciles** them in with an "N new L6 added (unplaced)" toast. If a slot change re-anchors the canvas on the server while you're still holding an earlier checkout, saving is blocked with **"Canvas changed on the server - reload the page"**. Reload and edit again.
 - **Contained L6 locked**: L6 nodes belonging to this category **cannot be deleted** from the canvas (the classification is the source). Nodes brought in from other categories can be removed.
 - **No regular-map workflow**: submit, publish, approvers, collaborators, rename requests, and subprocess designation do not exist on a canvas (hidden in the UI and blocked on the server). Confirmed snapshots and the live draft cannot be deleted. In Map Settings the Collaborators tab is replaced by a read-only **Who can edit** tab that lists the linked category path, the managing department and the chain admins (change rights under Settings → Framework).
-- **Category notes**: the **Notes** section at the bottom of the Map tab holds this category's notes. Notes left by the interview import with the **Entry / Flow / Open item / Task note** tags gather here, and category admins and sysadmins add, edit, and delete them.
+- **Category notes**: the **Notes** section at the bottom of the Map tab holds this category's notes. Notes left by AI L5 campaign registration (the **Entry** description and external L6 reference memos) gather here, and category admins and sysadmins add, edit, and delete them.
 
 ### Confirm and versions
 

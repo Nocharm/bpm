@@ -26,7 +26,6 @@ import type { RelatedTags, ReportFocus } from "@/lib/interview-report-focus";
 import { FrameworkBrowseModal } from "@/components/framework-browse-modal";
 import { SectionOverlay } from "@/components/section-overlay";
 
-import { AdminsSection } from "./admins-section";
 import { AttentionSection } from "./attention-section";
 import { ExternalSection } from "./external-section";
 import { ImportFileCard, ImportMapRow } from "./file-card";
@@ -82,10 +81,6 @@ function useDescribe(): Describe {
     switch (kind) {
       case "owner-fallback":
         return t("framework.importMsgOwnerFallback");
-      case "owner-not-found":
-        return `${t("framework.importMsgOwnerNotFound")}: ${subject}`;
-      case "approver-not-found":
-        return `${t("framework.importMsgApproverNotFound")}: ${subject}`;
       case "sp-department-empty":
         return t("framework.importMsgSpDepartment");
       case "duplicate-name":
@@ -114,10 +109,6 @@ function useDescribe(): Describe {
         return `${t("framework.importMsgExternalL5Unknown")}: ${subject}`;
       case "external-resolved":
         return t("framework.importMsgExternalResolved");
-      case "category-admin":
-        return `${t("framework.importMsgCategoryAdminAdded")}: ${subject}`;
-      case "category-admin-unknown":
-        return `${t("framework.importMsgCategoryAdminUnknown")}: ${subject}`;
       // 시스템 카탈로그 정규화(2026-09-12) — 두 번째 가변부(정식 표기)는 원문에서 다시 뽑는다
       case "system-normalized": {
         const canonical = /normalized to ['"](.*)['"]$/.exec(raw)?.[1] ?? "";
@@ -402,7 +393,6 @@ export function InterviewImportReport({
                 onToggleFilter={toggleExtFilter}
                 onHover={setHover}
               />
-              <AdminsSection rows={view.adminChanges} index={index} relations={relations} focus={focus} onHover={setHover} />
               <GovernanceSection
                 diffs={result.governance}
                 checked={governanceChecked}

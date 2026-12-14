@@ -34,10 +34,7 @@
         "code": "20-02-01-01-01",
         "name": "시험 일탈·OOS 관리",
         "level": 5,
-        "parent": "20-02-01-01",
-        "admins": [
-          "sujin.han"
-        ]
+        "parent": "20-02-01-01"
       },
       {
         "code": "21",
@@ -111,8 +108,7 @@
     "entry": {
       "taskId": "dmy-qa-task-0001",
       "triggerType": "manual",
-      "label": "시험 부서 OOS 보고 접수(QMS)",
-      "quote": null
+      "label": "시험 부서 OOS 보고 접수(QMS)"
     },
     "edges": [
       {
@@ -121,8 +117,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "정식 조사 대상",
-        "label": "조사 개시",
-        "quote": null
+        "label": "조사 개시"
       },
       {
         "src": "dmy-qa-task-0001",
@@ -130,8 +125,7 @@
         "kind": "bypass",
         "gateway": null,
         "condition": "명백한 실험실 오류",
-        "label": "즉시 종결",
-        "quote": null
+        "label": "즉시 종결"
       },
       {
         "src": "dmy-qa-task-0002",
@@ -139,8 +133,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "Phase 2 확대",
-        "label": "확대 조사",
-        "quote": null
+        "label": "확대 조사"
       },
       {
         "src": "dmy-qa-task-0002",
@@ -148,8 +141,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "원인 확정",
-        "label": "종결로",
-        "quote": null
+        "label": "종결로"
       },
       {
         "src": "dmy-qa-task-0003",
@@ -157,8 +149,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "CAPA 승인",
-        "label": "종결·효과성",
-        "quote": null
+        "label": "종결·효과성"
       },
       {
         "src": "dmy-qa-task-0004",
@@ -166,8 +157,7 @@
         "kind": "loop",
         "gateway": null,
         "condition": "효과성 미달",
-        "label": "재조사",
-        "quote": null
+        "label": "재조사"
       },
       {
         "src": "dmy-qa-task-0003",
@@ -175,8 +165,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "공정 변경 필요",
-        "label": "변경 요청",
-        "quote": "공정을 바꿔야 하면 변경관리로 넘겨요."
+        "label": "변경 요청"
       },
       {
         "src": "dmy-qa-task-0003",
@@ -184,8 +173,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "CAPA 등록",
-        "label": "CAPA 실행",
-        "quote": null
+        "label": "CAPA 실행"
       },
       {
         "src": "ext-capa-unnamed",
@@ -193,19 +181,15 @@
         "kind": "seq",
         "gateway": null,
         "condition": "CAPA 완료",
-        "label": "CAPA 완료 후 종결",
-        "quote": null
+        "label": "CAPA 완료 후 종결"
       }
     ]
   },
   "rows": [
     {
       "taskId": "dmy-qa-task-0001",
-      "unitId": "dmy-qa-unit-0001",
       "l6": "OOS 접수 및 초동 평가",
-      "owner": null,
       "ownerRole": "QA 이벤트 담당자",
-      "approvers": [],
       "department": null,
       "fields": {
         "start_condition": "시험 부서 OOS 보고 접수(QMS)",
@@ -238,10 +222,7 @@
           "output": [
             "OOS 접수 번호"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": "접수가 시작이고 초동이 반이에요."
+          "system": "QMS"
         },
         {
           "seq": 2,
@@ -252,10 +233,7 @@
           "rule": "명백 오류 증빙 있으면 무효, 없으면 정식 조사",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -270,10 +248,7 @@
           "output": [
             "초동 평가 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 4,
@@ -288,10 +263,7 @@
           "output": [
             "무효 처리 기록"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 5,
@@ -306,10 +278,7 @@
           "output": [
             "초동 평가 완료 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 6,
@@ -324,10 +293,7 @@
           "output": [
             "조사 인계 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         }
       ],
       "relations": {
@@ -338,8 +304,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -347,8 +312,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "정식 조사",
-            "label": "조사 개시",
-            "quote": null
+            "label": "조사 개시"
           },
           {
             "src": 2,
@@ -356,8 +320,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "명백한 실험실 오류",
-            "label": "무효 처리",
-            "quote": null
+            "label": "무효 처리"
           },
           {
             "src": 3,
@@ -365,8 +328,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -374,8 +336,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -383,8 +344,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "보고서 보완 요청",
-            "label": "재접수",
-            "quote": null
+            "label": "재접수"
           },
           {
             "src": 5,
@@ -392,19 +352,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "dmy-qa-task-0002",
-      "unitId": "dmy-qa-unit-0002",
       "l6": "실험실 조사 수행(Phase 1)",
-      "owner": null,
       "ownerRole": "QA 조사 담당자",
-      "approvers": [],
       "department": null,
       "fields": {
         "start_condition": "정식 조사 개시 결정",
@@ -437,10 +393,7 @@
           "output": [
             "조사 계획"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 2,
@@ -455,10 +408,7 @@
           "output": [
             "기록 검토 결과"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 3,
@@ -473,10 +423,7 @@
           "output": [
             "면담 기록"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 4,
@@ -487,10 +434,7 @@
           "rule": "실험실 원인 확정이면 보고, 아니면 확대",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 5,
@@ -505,10 +449,7 @@
           "output": [
             "Phase 1 조사 보고서"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 6,
@@ -523,10 +464,7 @@
           "output": [
             "Phase 2 확대 결정"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 7,
@@ -541,10 +479,7 @@
           "output": [
             "인계 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         }
       ],
       "relations": {
@@ -555,8 +490,7 @@
             "kind": "branch",
             "gateway": "parallel",
             "condition": "기록 검토와 면담을 병행",
-            "label": "기록 라인",
-            "quote": null
+            "label": "기록 라인"
           },
           {
             "src": 1,
@@ -564,8 +498,7 @@
             "kind": "branch",
             "gateway": "parallel",
             "condition": "기록 검토와 면담을 병행",
-            "label": "면담 라인",
-            "quote": null
+            "label": "면담 라인"
           },
           {
             "src": 4,
@@ -573,8 +506,7 @@
             "kind": "bypass",
             "gateway": null,
             "condition": "동일 원인 반복 건",
-            "label": "기존 조사 참조",
-            "quote": null
+            "label": "기존 조사 참조"
           },
           {
             "src": 2,
@@ -582,8 +514,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 3,
@@ -591,8 +522,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -600,8 +530,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "원인 확정",
-            "label": "Phase 1 보고",
-            "quote": null
+            "label": "Phase 1 보고"
           },
           {
             "src": 4,
@@ -609,8 +538,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "원인 미확정",
-            "label": "Phase 2 확대",
-            "quote": null
+            "label": "Phase 2 확대"
           },
           {
             "src": 6,
@@ -618,8 +546,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "재현 시험 결과 대기",
-            "label": "재검토",
-            "quote": null
+            "label": "재검토"
           },
           {
             "src": 5,
@@ -627,8 +554,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 6,
@@ -636,19 +562,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "dmy-qa-task-0003",
-      "unitId": "dmy-qa-unit-0003",
       "l6": "확대 조사 및 CAPA 수립(Phase 2)",
-      "owner": null,
       "ownerRole": "QA 조사 담당자",
-      "approvers": [],
       "department": null,
       "fields": {
         "start_condition": "Phase 2 확대 결정",
@@ -681,10 +603,7 @@
           "output": [
             "합동 조사 일정"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 2,
@@ -695,10 +614,7 @@
           "rule": "기출하 배치 영향 있으면 규제 보고 검토",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -713,10 +629,7 @@
           "output": [
             "확대 조사 보고서"
           ],
-          "system": "MES",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "MES"
         },
         {
           "seq": 4,
@@ -731,10 +644,7 @@
           "output": [
             "보고 필요성 검토서"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 5,
@@ -749,10 +659,7 @@
           "output": [
             "CAPA 계획"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 6,
@@ -767,10 +674,7 @@
           "output": [
             "CAPA 인계 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         }
       ],
       "relations": {
@@ -781,8 +685,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -790,8 +693,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "영향 없음",
-            "label": "확대 조사",
-            "quote": null
+            "label": "확대 조사"
           },
           {
             "src": 2,
@@ -799,8 +701,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "기출하 배치 영향",
-            "label": "규제 보고 검토",
-            "quote": null
+            "label": "규제 보고 검토"
           },
           {
             "src": 3,
@@ -808,8 +709,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -817,8 +717,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -826,8 +725,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "CAPA 반려",
-            "label": "재수립",
-            "quote": null
+            "label": "재수립"
           },
           {
             "src": 5,
@@ -835,19 +733,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "dmy-qa-task-0004",
-      "unitId": "dmy-qa-unit-0004",
       "l6": "일탈 종결 및 효과성 평가",
-      "owner": null,
       "ownerRole": "QA 파트 리더",
-      "approvers": [],
       "department": null,
       "fields": {
         "start_condition": "CAPA 조치 완료 보고 접수",
@@ -880,10 +774,7 @@
           "output": [
             "완료 접수 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 2,
@@ -894,10 +785,7 @@
           "rule": "증빙 충족이면 종결, 미비면 보완",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -912,10 +800,7 @@
           "output": [
             "종결 승인 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 4,
@@ -930,10 +815,7 @@
           "output": [
             "보완 요청 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 5,
@@ -948,10 +830,7 @@
           "output": [
             "효과성 평가 보고"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 6,
@@ -966,10 +845,7 @@
           "output": [
             "보고 기록"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         }
       ],
       "relations": {
@@ -980,8 +856,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -989,8 +864,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "증빙 충족",
-            "label": "종결",
-            "quote": null
+            "label": "종결"
           },
           {
             "src": 2,
@@ -998,8 +872,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "증빙 미비",
-            "label": "보완 요청",
-            "quote": null
+            "label": "보완 요청"
           },
           {
             "src": 3,
@@ -1007,8 +880,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -1016,8 +888,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -1025,8 +896,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "효과성 미달",
-            "label": "재조사",
-            "quote": null
+            "label": "재조사"
           },
           {
             "src": 5,
@@ -1034,121 +904,10 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
-    }
-  ],
-  "tasks": [
-    {
-      "id": "dmy-qa-task-0001",
-      "doc": null,
-      "seq": 1,
-      "name": "OOS 접수 및 초동 평가",
-      "note": "초동 24시간 규정 준수율이 KPI",
-      "state": "confirmed",
-      "evidence": [
-        {
-          "id": "dmy-qa-ev-1",
-          "quote": "접수가 시작이고 초동이 반이에요.",
-          "sourceKind": "chat"
-        }
-      ],
-      "revision": 1,
-      "ownerRole": "QA 이벤트 담당자",
-      "exceptions": [],
-      "endCondition": "조사 경로 결정",
-      "startCondition": "시험 부서 OOS 보고 접수(QMS)"
-    },
-    {
-      "id": "dmy-qa-task-0002",
-      "doc": null,
-      "seq": 2,
-      "name": "실험실 조사 수행(Phase 1)",
-      "note": null,
-      "state": "confirmed",
-      "evidence": [],
-      "revision": 1,
-      "ownerRole": "QA 조사 담당자",
-      "exceptions": [],
-      "endCondition": "원인 확정 또는 Phase 2 확대 결정",
-      "startCondition": "정식 조사 개시 결정"
-    },
-    {
-      "id": "dmy-qa-task-0003",
-      "doc": null,
-      "seq": 3,
-      "name": "확대 조사 및 CAPA 수립(Phase 2)",
-      "note": "합동 조사 일정 조율이 리드타임 변수",
-      "state": "confirmed",
-      "evidence": [],
-      "revision": 1,
-      "ownerRole": "QA 조사 담당자",
-      "exceptions": [
-        {
-          "name": "규제기관 보고 검토",
-          "rule": "기출하 배치 영향 시 > 보고 필요성 검토 수행",
-          "evidence": []
-        }
-      ],
-      "endCondition": "배치 영향 평가·CAPA 승인 완료",
-      "startCondition": "Phase 2 확대 결정"
-    },
-    {
-      "id": "dmy-qa-task-0004",
-      "doc": null,
-      "seq": 4,
-      "name": "일탈 종결 및 효과성 평가",
-      "note": null,
-      "state": "confirmed",
-      "evidence": [],
-      "revision": 1,
-      "ownerRole": "QA 파트 리더",
-      "exceptions": [],
-      "endCondition": "이벤트 종결·효과성 평가 완료",
-      "startCondition": "CAPA 조치 완료 보고 접수"
-    }
-  ],
-  "summary": {
-    "kept": {
-      "files": 0,
-      "messages": 88,
-      "free_texts": 0,
-      "evidence_total": 1
-    },
-    "l6_total": 4,
-    "l7_total": 25,
-    "l6_edge_total": 9,
-    "l7_edge_total": 31,
-    "external_task_total": 2,
-    "voc_total": 2,
-    "rows_total": 4,
-    "open_items_total": 1,
-    "side_notes_total": 3
-  },
-  "openItems": [
-    {
-      "text": "OOS 재시험 횟수 상한 규정 개정 — 규제 가이드라인 대비 검토",
-      "unitId": "dmy-qa-unit-0002"
-    }
-  ],
-  "sideNotes": [
-    {
-      "kind": "voc",
-      "text": "시험 부서 OOS 보고 양식이 파트별로 달라 접수 때 재작성이 잦음",
-      "unitId": "dmy-qa-unit-0001"
-    },
-    {
-      "kind": "voc",
-      "text": "합동 조사 회의체가 없어 매번 일정 잡기가 오래 걸림",
-      "unitId": "dmy-qa-unit-0003"
-    },
-    {
-      "kind": "rule_basis",
-      "text": "tacit: 효과성 평가 3개월 주기는 관행 — SOP 명문화 예정",
-      "unitId": "dmy-qa-unit-0004"
     }
   ]
 }

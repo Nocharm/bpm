@@ -102,8 +102,7 @@
     "entry": {
       "taskId": "smp-util-task-0001",
       "triggerType": "manual",
-      "label": "매일 오전 점검 라운드 시작",
-      "quote": null
+      "label": "매일 오전 점검 라운드 시작"
     },
     "edges": [
       {
@@ -112,8 +111,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "재측정에서도 이상값",
-        "label": "수질 이상 대응",
-        "quote": null
+        "label": "수질 이상 대응"
       },
       {
         "src": "smp-util-task-0001",
@@ -121,8 +119,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "정상 라운드 마감",
-        "label": "기록 검토",
-        "quote": null
+        "label": "기록 검토"
       },
       {
         "src": "smp-util-task-0002",
@@ -130,8 +127,7 @@
         "kind": "loop",
         "gateway": null,
         "condition": "계기 오류로 확인",
-        "label": "재측정 후 라운드 복귀",
-        "quote": null
+        "label": "재측정 후 라운드 복귀"
       },
       {
         "src": "smp-util-task-0002",
@@ -139,8 +135,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "실제 오염 의심",
-        "label": "오염 의심 시 소독",
-        "quote": null
+        "label": "오염 의심 시 소독"
       },
       {
         "src": "smp-util-task-0003",
@@ -148,8 +143,7 @@
         "kind": "seq",
         "gateway": null,
         "condition": "소독 운전 기록 산출",
-        "label": "소독 기록 검토",
-        "quote": null
+        "label": "소독 기록 검토"
       },
       {
         "src": "smp-util-task-0004",
@@ -157,8 +151,7 @@
         "kind": "loop",
         "gateway": null,
         "condition": "보완 요청",
-        "label": "반려 시 재점검",
-        "quote": null
+        "label": "반려 시 재점검"
       },
       {
         "src": "smp-util-task-0002",
@@ -166,8 +159,7 @@
         "kind": "branch",
         "gateway": "exclusive",
         "condition": "계기 이상 의심",
-        "label": "계기 이상 의심 시 교정 의뢰",
-        "quote": "계기가 의심되면 교정 쪽에 결과를 물어봐요."
+        "label": "계기 이상 의심 시 교정 의뢰"
       },
       {
         "src": "ext-eam-unnamed",
@@ -175,19 +167,15 @@
         "kind": "seq",
         "gateway": null,
         "condition": "소독 작업지시 발행",
-        "label": "소독 작업지시 발행",
-        "quote": null
+        "label": "소독 작업지시 발행"
       }
     ]
   },
   "rows": [
     {
       "taskId": "smp-util-task-0001",
-      "unitId": "smp-util-unit-0001",
       "l6": "정제수 일상 점검 수행",
-      "owner": null,
       "ownerRole": "유틸리티 운전원",
-      "approvers": [],
       "department": null,
       "fields": {
         "start_condition": "매일 오전 점검 라운드 시작",
@@ -220,10 +208,7 @@
           "output": [
             "계기값 대조 결과"
           ],
-          "system": "BMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": "BMS 값하고 현장 계기 값을 같이 봐요."
+          "system": "BMS"
         },
         {
           "seq": 2,
@@ -234,10 +219,7 @@
           "rule": "경보 한계 내면 정상, 벗어나면 재측정",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -252,10 +234,7 @@
           "output": [
             "점검 기록"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 4,
@@ -270,10 +249,7 @@
           "output": [
             "재측정 기록"
           ],
-          "system": "BMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "BMS"
         },
         {
           "seq": 5,
@@ -288,10 +264,7 @@
           "output": [
             "라운드 마감 기록"
           ],
-          "system": "BMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "BMS"
         },
         {
           "seq": 6,
@@ -306,10 +279,7 @@
           "output": [
             "인계 기록"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         }
       ],
       "relations": {
@@ -320,8 +290,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -329,8 +298,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "한계 내",
-            "label": "정상",
-            "quote": null
+            "label": "정상"
           },
           {
             "src": 2,
@@ -338,8 +306,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "한계 초과",
-            "label": "재측정",
-            "quote": "한 번 튀면 조금 있다 다시 봐요."
+            "label": "재측정"
           },
           {
             "src": 3,
@@ -347,8 +314,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -356,8 +322,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -365,8 +330,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "다음 포인트 이동",
-            "label": "다음 포인트",
-            "quote": null
+            "label": "다음 포인트"
           },
           {
             "src": 5,
@@ -374,19 +338,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "smp-util-task-0002",
-      "unitId": "smp-util-unit-0002",
       "l6": "수질 이상 대응",
-      "owner": null,
       "ownerRole": "유틸리티 운전원",
-      "approvers": [],
       "department": null,
       "fields": {
         "start_condition": "재측정에서도 경보 한계 초과",
@@ -419,10 +379,7 @@
           "output": [
             "이상 접수 기록"
           ],
-          "system": "BMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "BMS"
         },
         {
           "seq": 2,
@@ -437,10 +394,7 @@
           "output": [
             "차단 기록"
           ],
-          "system": "BMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "BMS"
         },
         {
           "seq": 3,
@@ -455,10 +409,7 @@
           "output": [
             "검체 의뢰서"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 4,
@@ -469,10 +420,7 @@
           "rule": "계기 오류면 재개, 실제 오염이면 소독",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 5,
@@ -487,10 +435,7 @@
           "output": [
             "재개 기록"
           ],
-          "system": "BMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "BMS"
         },
         {
           "seq": 6,
@@ -505,10 +450,7 @@
           "output": [
             "소독 의뢰서"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 7,
@@ -523,10 +465,7 @@
           "output": [
             "이상 대응 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         }
       ],
       "relations": {
@@ -537,8 +476,7 @@
             "kind": "branch",
             "gateway": "parallel",
             "condition": "차단과 검체 의뢰를 동시에",
-            "label": "차단 라인",
-            "quote": null
+            "label": "차단 라인"
           },
           {
             "src": 1,
@@ -546,8 +484,7 @@
             "kind": "branch",
             "gateway": "parallel",
             "condition": "차단과 검체 의뢰를 동시에",
-            "label": "검체 라인",
-            "quote": null
+            "label": "검체 라인"
           },
           {
             "src": 4,
@@ -555,8 +492,7 @@
             "kind": "bypass",
             "gateway": null,
             "condition": "이미 소독 진행 중인 루프",
-            "label": "바로 보고",
-            "quote": null
+            "label": "바로 보고"
           },
           {
             "src": 2,
@@ -564,8 +500,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 3,
@@ -573,8 +508,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -582,8 +516,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "계기 오류",
-            "label": "공급 재개",
-            "quote": null
+            "label": "공급 재개"
           },
           {
             "src": 4,
@@ -591,8 +524,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "실제 오염",
-            "label": "소독",
-            "quote": "진짜 오염이면 소독 돌려야 해요."
+            "label": "소독"
           },
           {
             "src": 6,
@@ -600,8 +532,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "소독 후 재검 이상",
-            "label": "재차단",
-            "quote": null
+            "label": "재차단"
           },
           {
             "src": 5,
@@ -609,8 +540,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 6,
@@ -618,19 +548,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "smp-util-task-0003",
-      "unitId": "smp-util-unit-0003",
       "l6": "정제수 시스템 소독 운전",
-      "owner": null,
       "ownerRole": "유틸리티 운전원",
-      "approvers": [],
       "department": null,
       "fields": {
         "start_condition": "소독 의뢰서 접수 또는 정기 소독 주기 도래",
@@ -663,10 +589,7 @@
           "output": [
             "차단 확인 기록"
           ],
-          "system": "BMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "BMS"
         },
         {
           "seq": 2,
@@ -677,10 +600,7 @@
           "rule": "규정 온도 도달이면 유지, 미도달이면 재가열",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -695,10 +615,7 @@
           "output": [
             "소독 유지 기록"
           ],
-          "system": "BMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "BMS"
         },
         {
           "seq": 4,
@@ -713,10 +630,7 @@
           "output": [
             "재가열 기록"
           ],
-          "system": "BMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "BMS"
         },
         {
           "seq": 5,
@@ -731,10 +645,7 @@
           "output": [
             "재검 결과"
           ],
-          "system": "LIMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "LIMS"
         },
         {
           "seq": 6,
@@ -749,10 +660,7 @@
           "output": [
             "소독 운전 기록"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         }
       ],
       "relations": {
@@ -763,8 +671,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -772,8 +679,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "온도 도달",
-            "label": "유지",
-            "quote": null
+            "label": "유지"
           },
           {
             "src": 2,
@@ -781,8 +687,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "온도 미도달",
-            "label": "재가열",
-            "quote": null
+            "label": "재가열"
           },
           {
             "src": 3,
@@ -790,8 +695,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -799,8 +703,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -808,8 +711,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "재검 부적합",
-            "label": "재소독",
-            "quote": null
+            "label": "재소독"
           },
           {
             "src": 5,
@@ -817,19 +719,15 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
     },
     {
       "taskId": "smp-util-task-0004",
-      "unitId": "smp-util-unit-0004",
       "l6": "점검 기록 검토 및 승인",
-      "owner": null,
       "ownerRole": "유틸리티 파트 리더",
-      "approvers": [],
       "department": null,
       "fields": {
         "start_condition": "라운드 마감 기록 접수",
@@ -862,10 +760,7 @@
           "output": [
             "수집 기록"
           ],
-          "system": "BMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "BMS"
         },
         {
           "seq": 2,
@@ -876,10 +771,7 @@
           "rule": "누락 없으면 승인, 있으면 보완 요청",
           "input": [],
           "output": [],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 3,
@@ -894,10 +786,7 @@
           "output": [
             "승인된 점검 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 4,
@@ -912,10 +801,7 @@
           "output": [
             "보완 요청 기록"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         },
         {
           "seq": 5,
@@ -930,10 +816,7 @@
           "output": [
             "보관 등록 기록"
           ],
-          "system": "QMS",
-          "screen": null,
-          "dataForm": "structured",
-          "quote": null
+          "system": "QMS"
         },
         {
           "seq": 6,
@@ -948,10 +831,7 @@
           "output": [
             "월간 요약"
           ],
-          "system": null,
-          "screen": null,
-          "dataForm": null,
-          "quote": null
+          "system": null
         }
       ],
       "relations": {
@@ -962,8 +842,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 2,
@@ -971,8 +850,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "누락 없음",
-            "label": "승인",
-            "quote": null
+            "label": "승인"
           },
           {
             "src": 2,
@@ -980,8 +858,7 @@
             "kind": "branch",
             "gateway": "exclusive",
             "condition": "누락·오기재",
-            "label": "보완 요청",
-            "quote": null
+            "label": "보완 요청"
           },
           {
             "src": 3,
@@ -989,8 +866,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 4,
@@ -998,8 +874,7 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           },
           {
             "src": 5,
@@ -1007,8 +882,7 @@
             "kind": "loop",
             "gateway": null,
             "condition": "보완 기록 재접수",
-            "label": "재검토",
-            "quote": null
+            "label": "재검토"
           },
           {
             "src": 5,
@@ -1016,116 +890,10 @@
             "kind": "seq",
             "gateway": null,
             "condition": null,
-            "label": null,
-            "quote": null
+            "label": null
           }
         ]
       }
-    }
-  ],
-  "tasks": [
-    {
-      "id": "smp-util-task-0001",
-      "doc": null,
-      "seq": 1,
-      "name": "정제수 일상 점검 수행",
-      "note": null,
-      "state": "confirmed",
-      "evidence": [],
-      "revision": 1,
-      "ownerRole": "유틸리티 운전원",
-      "exceptions": [],
-      "endCondition": "체크리스트 전 항목 기록 완료",
-      "startCondition": "매일 오전 점검 라운드 시작"
-    },
-    {
-      "id": "smp-util-task-0002",
-      "doc": null,
-      "seq": null,
-      "name": "수질 이상 대응",
-      "note": "계기 오류와 실제 오염 구분에 시간이 가장 많이 든다",
-      "state": "confirmed",
-      "evidence": [],
-      "revision": 1,
-      "ownerRole": "유틸리티 운전원",
-      "exceptions": [
-        {
-          "name": "실제 오염이면 소독 운전을 의뢰한다",
-          "rule": "실제 오염 > 소독 운전 의뢰 후 재검",
-          "evidence": []
-        }
-      ],
-      "endCondition": "원인 조치 후 수질이 한계 내로 복귀하면 끝",
-      "startCondition": "재측정에서도 경보 한계 초과"
-    },
-    {
-      "id": "smp-util-task-0003",
-      "doc": null,
-      "seq": null,
-      "name": "정제수 시스템 소독 운전",
-      "note": null,
-      "state": "confirmed",
-      "evidence": [],
-      "revision": 1,
-      "ownerRole": "유틸리티 운전원",
-      "exceptions": [
-        {
-          "name": "온도 미도달이면 히터 점검 후 재가열",
-          "rule": "온도 미도달 > 히터 점검 후 재가열",
-          "evidence": []
-        }
-      ],
-      "endCondition": "소독 후 수질이 기준 내로 확인되면 끝",
-      "startCondition": "소독 의뢰서 접수 또는 정기 소독 주기 도래"
-    },
-    {
-      "id": "smp-util-task-0004",
-      "doc": null,
-      "seq": null,
-      "name": "점검 기록 검토 및 승인",
-      "note": "야간 라운드 기록이 몰려 다음날 검토 부담이 크다",
-      "state": "confirmed",
-      "evidence": [],
-      "revision": 1,
-      "ownerRole": "유틸리티 파트 리더",
-      "exceptions": [],
-      "endCondition": "점검 기록이 승인·보관되면 끝",
-      "startCondition": "라운드 마감 기록 접수"
-    }
-  ],
-  "summary": {
-    "kept": {
-      "files": 0,
-      "messages": 48,
-      "free_texts": 0,
-      "evidence_total": 0
-    },
-    "l6_total": 4,
-    "l7_total": 25,
-    "l6_edge_total": 8,
-    "l7_edge_total": 31,
-    "external_task_total": 2,
-    "voc_total": 1,
-    "rows_total": 4,
-    "open_items_total": 1,
-    "side_notes_total": 2
-  },
-  "openItems": [
-    {
-      "text": "소독 주기 연장 검토 — QA 협의 필요",
-      "unitId": "smp-util-unit-0003"
-    }
-  ],
-  "sideNotes": [
-    {
-      "kind": "voc",
-      "text": "야간 라운드는 인원이 없어 주간에 몰아서 기록하는 경우가 있음",
-      "unitId": "smp-util-unit-0001"
-    },
-    {
-      "kind": "rule_basis",
-      "text": "경보 한계값은 정제수 운전 SOP(UT-PW-002) 부속서를 따른다",
-      "unitId": "smp-util-unit-0001"
     }
   ]
 }
