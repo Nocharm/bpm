@@ -101,7 +101,7 @@ export function AiPromptsPanel({ onToast }: AiPromptsPanelProps) {
   };
 
   return (
-    <div className="flex h-full flex-col gap-4" data-id="ai-prompts-panel">
+    <div className="flex h-full max-w-5xl flex-col gap-4" data-id="ai-prompts-panel">
       <SettingsTabHeader title={t("aiPrompts.title")} description={t("aiPrompts.desc")} />
 
       {/* JSON 계약 파손 경고 — 오편집 시 AI 기능 오동작 안내 */}

@@ -61,7 +61,7 @@ export function GroupsGuide() {
   ];
 
   return (
-    <div className="flex max-w-4xl flex-col gap-3 rounded-md border border-accent-tint-border bg-accent-tint px-5 py-4">
+    <div className="flex flex-col gap-3 rounded-md border border-accent-tint-border bg-accent-tint px-5 py-4">
       <div>
         <h3 className="text-body-strong text-ink">{t("perm.group.guideTitle")}</h3>
         <p className="text-caption text-ink-secondary">{t("perm.group.guidePurpose")}</p>

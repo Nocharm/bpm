@@ -170,7 +170,8 @@ function ManagedListCard({
     : draft.filter((entry) => entry.value.toLowerCase().includes(needle) || entry.aliases.some((alias) => alias.toLowerCase().includes(needle)));
 
   return (
-    <div hidden={hidden} className="flex flex-col gap-3">
+    // 넓은 창(2xl)이면 목록 카드 | 비표준 값을 나란히 — 행의 값과 버튼이 멀어지지 않게 (사용자 결정 2026-12-15 B2)
+    <div hidden={hidden} className="flex flex-col gap-3 2xl:grid 2xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] 2xl:items-start">
       <section
         data-id={dataId}
         className="grid min-h-[420px] grid-cols-1 gap-4 rounded-md border border-hairline bg-surface-alt p-3 lg:grid-cols-[minmax(240px,320px)_1fr]"
@@ -310,7 +311,7 @@ function ManagedListCard({
                     key={selectedEntry.value}
                     id={`${dataId}-alias-input`}
                     data-id={`${dataId}-alias-input`}
-                    className={INPUT_CLASS}
+                    className={`${INPUT_CLASS} max-w-xl`}
                     value={aliasDraft}
                     placeholder={t("catalog.aliasesPlaceholder")}
                     maxLength={400}
@@ -434,7 +435,7 @@ export function CatalogsPanel({ isSysadmin, onToast }: CatalogsPanelProps) {
   const rolesCount = draftCounts.roles ?? lists.assignee_roles.length;
   const systemsCount = draftCounts.systems ?? lists.systems.length;
   return (
-    <div className="flex flex-col gap-4" data-id="catalogs-panel">
+    <div className="flex max-w-5xl flex-col gap-4 2xl:max-w-none" data-id="catalogs-panel">
       <SettingsTabHeader title={t("catalog.tab")} description={isSysadmin ? t("catalog.pageHint") : t("catalog.readOnly")} />
       <div className="flex items-center gap-4 border-b border-hairline">
         <button

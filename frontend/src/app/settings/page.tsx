@@ -314,7 +314,7 @@ export default function SettingsPage() {
           )}
           {current === "employees" && <EmployeeTable />}
           {current === "queue" && user && (
-            <div className="flex flex-col gap-4">
+            <div className="flex max-w-5xl flex-col gap-4">
               <SettingsTabHeader title={t("perm.sysadmin.tabQueue")} description={t("settings.head.queueDesc")} />
               {user.isSysadmin ? (
                 <ApprovalQueue onToast={showToast} onCountChange={setQueueCount} />
@@ -346,7 +346,7 @@ export default function SettingsPage() {
           {current === "tables" && <TableViewer />}
           {current === "batch" && <BatchRunsPanel />}
           {current === "trash" && (
-            <div className="flex flex-col gap-6">
+            <div className="flex max-w-5xl flex-col gap-6">
               <SettingsTabHeader title={t("trash.tab")} description={t("trash.desc")} />
               <DeletedMapsPanel
                 isSysadmin={user?.isSysadmin ?? false}

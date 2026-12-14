@@ -107,7 +107,7 @@ export default function GroupDetailPage({
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4 p-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-6">
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
 
       <Link href="/settings" className="text-caption text-accent hover:underline">

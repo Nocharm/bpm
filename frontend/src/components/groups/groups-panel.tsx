@@ -288,7 +288,7 @@ export function GroupsPanel() {
   const managerCandidates = pickerUsers.filter((u) => memberUserIds.has(u.id));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex max-w-5xl flex-col gap-4">
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
 
       {/* 헤더 / Header */}
@@ -313,7 +313,7 @@ export function GroupsPanel() {
       {groups.length === 0 ? (
         <p className="text-caption text-ink-tertiary">{t("perm.group.noGroups")}</p>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] items-start gap-3">
           {shownGroups.map((group) => {
             const expanded = expandedId === group.id;
             return (

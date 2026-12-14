@@ -130,7 +130,7 @@ export function ManualManagePanel({ onToast }: { onToast: (message: string) => v
     doc.source_file ? t("manual.manage.syncedBy") : doc.updated_by ? (dir.get(doc.updated_by)?.name ?? doc.updated_by) : null;
 
   return (
-    <div className="flex h-full flex-col gap-4">
+    <div className="flex h-full max-w-5xl flex-col gap-4">
       <SettingsTabHeader
         title={t("manual.manage.tab")}
         description={t("settings.head.manualDesc")}

@@ -79,7 +79,7 @@ export function KbManagePanel({ onToast }: { onToast: (message: string) => void 
   };
 
   return (
-    <section className="flex flex-col gap-3" data-id="kb-manage-panel">
+    <section className="flex max-w-5xl flex-col gap-3" data-id="kb-manage-panel">
       <SettingsTabHeader
         title={t("kb.title")}
         description={t("kb.description")}
