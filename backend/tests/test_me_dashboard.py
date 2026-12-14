@@ -168,6 +168,8 @@ def test_recent_events_limited_to_maps_i_own_or_edit(client: TestClient, enforce
             # 내 맵: 타인 이벤트(노출) + 내 published(노출) + 내 created(숨김)
             session.add(VersionEvent(version_id=my_version_id, event_type="submitted", actor=stranger, note="hi"))
             session.add(VersionEvent(version_id=my_version_id, event_type="published", actor=me))
+            # 값 표준화는 버전 이력에만 — 한 번에 수십 버전에 찍혀 카드를 덮는다
+            session.add(VersionEvent(version_id=my_version_id, event_type="value_standardized", actor=stranger))
             # 접근 불가한 남의 private 맵 이벤트는 절대 나오지 않는다
             session.add(VersionEvent(version_id=their_version_id, event_type="submitted", actor=stranger))
             await session.commit()

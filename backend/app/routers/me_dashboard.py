@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import workflow
 from app.app_settings import get_run_limits
 from app.auth import get_current_user
+from app.catalog_values import VALUE_STANDARDIZED_EVENT
 from app.clock import convert_to_kst
 from app.clock import now as now_kst
 from app.db import get_session
@@ -445,6 +446,8 @@ async def _load_recent_events(session: AsyncSession, user: str) -> list[MeDashbo
             .where(
                 MapVersion.map_id.in_(map_ids),
                 or_(VersionEvent.actor != user, VersionEvent.event_type.in_(_OWN_EVENTS_KEPT)),
+                # 값 표준화는 한 번에 버전 수십 개에 찍혀 카드를 덮는다 — 버전 이력에서만 보인다
+                VersionEvent.event_type != VALUE_STANDARDIZED_EVENT,
             )
             .order_by(VersionEvent.created_at.desc(), VersionEvent.id.desc())
             .limit(_EVENT_LIMIT)

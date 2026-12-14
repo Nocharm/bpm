@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
 from app.auth import get_current_user, require_sysadmin
+from app.catalog_values import VALUE_STANDARDIZED_EVENT
 from app.clock import KST
 from app.clock import now as now_kst
 from app.db import get_session
@@ -376,6 +377,8 @@ async def get_dashboard_summary(
             select(VersionEvent, MapVersion, ProcessMap)
             .join(MapVersion, MapVersion.id == VersionEvent.version_id)
             .join(ProcessMap, ProcessMap.id == MapVersion.map_id)
+            # 값 표준화는 한 번에 버전 수십 개에 찍혀 목록을 덮는다 — 버전 이력에서만 보인다
+            .where(VersionEvent.event_type != VALUE_STANDARDIZED_EVENT)
             .order_by(VersionEvent.created_at.desc())
             .limit(_RECENT_EVENT_LIMIT)
         )
