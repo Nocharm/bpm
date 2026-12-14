@@ -437,7 +437,8 @@ def _carry_other_system_fallbacks(conn: Connection) -> None:
         )).all()
         moved = 0
         for row_id, fallback in rows:
-            value = (fallback or "").strip()[:max_len]
+            # 시스템은 한 줄 값 — 여러 줄 원문은 공백 하나로 합친다
+            value = " ".join((fallback or "").split())[:max_len]
             if not value:
                 continue
             conn.execute(

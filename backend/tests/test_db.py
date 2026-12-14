@@ -168,7 +168,7 @@ def _make_fallback_schema(engine: Engine) -> None:
         ))
         conn.execute(text(
             "INSERT INTO nodes (id, system, system_fallback) VALUES "
-            "('other-note', 'Other', '  Legacy ledger\n'), ('lower-other', 'other', 'EAM'), "
+            "('other-note', 'Other', '  Legacy\n ledger\n'), ('lower-other', 'other', 'EAM'), "
             "('long-note', 'Other', :long), ('blank-note', 'Other', '   '), ('null-note', 'Other', NULL), "
             "('listed', 'SAP ERP', 'sap'), ('free', 'Legacy', 'old note')"
         ), {"long": "x" * 150})
