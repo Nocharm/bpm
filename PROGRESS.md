@@ -3,27 +3,14 @@
 프로젝트 진행 로그. 커밋 직전 갱신 (`rules/common/git.md`). **한 줄 요약만** — 상세는 git 이력·`docs/spec.md` 참조.
 최근 요약만 유지하고, 이전 상세 이력은 [`docs/history/PROGRESS-archive.md`](docs/history/PROGRESS-archive.md)(2026-07-20 전체 스냅샷 + 이후 이동분) + git history로 아카이브한다.
 
-## 2026-12-14 — PwC 임포트 다이어트 (feat/pwc-import-diet)
+## 2026-12-14 — PwC 임포트 다이어트 (feat/pwc-import-diet → dev)
 
-- PwC 인터뷰 JSON 임포트 중단(사용자 결정)으로 그 전용 필드·화면을 걷어낸다. 설계 `docs/design/2026-12-14-pwc-import-diet-design.md`.
-- D: Word 잔재 6컬럼 물리 삭제. 폐기 컬럼은 이제 `db._RETIRED_COLUMNS`에 올려 기동 시 DROP한다(매핑 유지 방침 종료).
-- A: 인터뷰 JSON 업로드·dry-run 화면과 외부 AI 프롬프트 복사를 없애고, 어댑터는 AI 캠페인 조립기가 내는 키만 받는다(PwC 전용 키는 미지 키 경고). 오너·승인자 거버넌스·카테고리 관리자·To-Be 착지·Screen/Quote 재전송 경로 삭제.
-- A: 리포트의 거버넌스 섹션은 통째로 지우지 않고 주관 부서·임포트 노트 행만 남겼다. 캠페인 행도 `department`를 싣고 entry 라벨이 L5 노트를 만들어, 기존 맵 재등록에서 여전히 사람이 고를 차이가 생기기 때문. 노트 배관(map_notes)은 C 단계 몫이라 유지.
-- C: 맵·L5 노트를 손으로 쓴 것까지 통째 제거(사용자 결정, 데이터 손실 수용). 기동 스텝 `db._drop_retired_tables`가 `map_notes`를 DROP한다(다른 테이블이 FK로 가리키면 남기고 경고). 거버넌스 차이는 주관 부서만 남아 `default_checked`·`note_changes`·`note_count`·요약 Notes 칸도 뺐다(요약 카드는 3+2 두 줄).
-- C: 엔트리 `label`·`externalTasks[].note`는 0.5 계약 키라 경고 없이 받되 버린다(샘플·AI 프롬프트가 아직 싣는다). 홈 맵 상세는 설명이 전체 폭.
-- B: 원문 메모(`nodes.system_fallback`·`process_maps.sp_*_fallback` 5종)와 그 화면·API를 지웠다. 시스템은 이제 역할처럼 목록 값·별칭이면 정식 표기, 아니면 적은 그대로 저장(BE `commit_system` ↔ FE `commitSystem`). Other를 고르면 그 자리에 입력칸이 열려 적은 이름이 값이 되고, 비우고 닫으면 Other로 남는다.
-- B: DROP 전 같은 트랜잭션에서 `system='Other'`+메모 행만 메모를 시스템 값으로 옮긴다(`_carry_other_system_fallbacks`, 100자 절단, 다시 돌면 무변경). 다른 원문 메모는 버린다(사용자 결정). 임포트 서명에서 `system_fallback`이 빠져 기존 맵 첫 재등록은 한 번 "변경"으로 잡힌다.
-- E: 설정 Catalogs 카드 아래 "비표준 값" 구역(사용 중 값 칩·`available_systems` 대체) + sysadmin API `GET/POST /admin/catalog-values/{kind}[/replace]`. 목록 밖 값이 적은 그대로 쌓이므로 모든 버전에서 정확히 같은 값만 목록 값으로 일괄 교체(승인·새 Draft 없음, 버전마다 `value_standardized` 이벤트, 별칭 등록 선택).
-- E: 그래프 PUT엔 낡은 쓰기 검사가 없고(점유 잠금뿐) `updated_at`은 체크아웃 폴링마다 올라 쓸 수 없어, GET이 주는 `standardized_rev`(마지막 표준화 이벤트 id)를 에디터가 PUT `base_standardized_rev`로 돌려보내 일괄 변경 뒤 옛 값 되쓰기를 409로 막는다.
-- E: 그룹 일괄 편집의 시스템·역할 값도 `commitSystem`/`commitRole`을 거쳐 쓴다(B 단계에서 빠져 별칭이 정식 표기로 안 바뀌었다). 덧붙이기는 새 값만 커밋한 뒤 잇는다.
-- 브랜치 검토 반영: 그래프 PUT·일괄 변경이 버전 행을 먼저 잠가 표준화 직후 옛 값 되쓰기 경합을 막고, 폐기 컬럼 DROP 실패는 기동을 멈춘다(매핑 없는 NOT NULL이 남으면 INSERT 전부 500). 기동 이관도 카탈로그 정식 표기로, 옛 캠페인 행의 screen·quote는 문서에 싣기 전에 뗀다. 일회용 PostgreSQL 16에서 옛 스키마 → 새 기동 2회·API로 확인.
-- 지운 화면을 밟던 Playwright 스모크 15개를 새 동작에 맞추고(업로드 시드는 임포트 API로), 업로드 전용 `pw-smoke-interview-import.mjs`는 삭제.
-- 머지 전 점검(2026-12-15): 그래프 PUT 응답이 rev를 커밋 뒤에 다시 읽어, 관리자 일괄 변경과 겹치면 새 rev에 옛 값이 실려 다음 저장이 가드를 통과했다. 잠금 안에서 잰 rev를 돌려주고 GET은 rev를 노드보다 먼저 읽는다. 일괄 변경 UPDATE는 집계한 버전으로 좁히고, 공백뿐인 값은 비표준 목록에서 뺀다(바꿀 수 없는 행).
-- 표준화 뒤 이미 열린 에디터는 새로고침 전까지 저장·버전 전환·승인 요청이 모두 409였고 배너는 "새로고침"과 "저장 재시도"를 같이 안내했다(브라우저 재현). 이제 그 409를 받으면 서버 그래프를 다시 읽어, 마지막 로드·저장 뒤 사용자가 손대지 않은 시스템·역할 값만 표준값으로 덮고 한 번 더 저장한다(`lib/standardized-rebase.ts`, 다른 편집 유지).
-- SP 지정 저장(`designate_subprocess`)이 시스템을 받은 그대로 써 별칭이 정식 표기로 안 바뀌고 열어 둔 모달이 표준화 값을 되돌렸다. 단일 필드 PATCH처럼 `commit_system`을 거친다. 인터뷰 결과 적용도 준비 때 읽은 rev를 보내 그 사이 표준화를 409로 막는다.
-- 카탈로그 탭: 바꾸기 뒤 목록 재조회가 실패하면 패널 전체가 오류 한 줄로 바뀌어 다른 탭의 미저장 초안까지 사라졌다. 목록이 있으면 그대로 두고 토스트로 알리고, 첫 로드 실패와 비표준 값 조회 실패에는 "다시 시도" 버튼을 둔다.
-- 기동 이관이 100자에서 자른 원문 끝에 공백을 남길 수 있어 자른 뒤 다듬는다. 폐기 컬럼 DROP 실패는 기동을 멈추는데 문서·로그는 "로그만, 기동 계속"이라 했다. contracts.md·설계 문서·로그 문구를 실제 동작에 맞췄다.
-- 넓은 창(1440·1920) 가시성: 설정 본문에 폭 제한이 없어 큰 모니터에서 이름과 오른쪽 동작이 1,400px까지 벌어졌다. 한 줄 목록·카드 탭(유저 그룹·AI 프롬프트·휴지통·승인 큐·지식기반·매뉴얼 관리)은 1024px, 카탈로그는 1536px 이상에서 목록 카드|비표준 값 2단, 그룹 상세는 1024px 가운데(사용자 결정 2026-12-15, 맵 설정은 그대로). design.md 설정 탭 폭 규칙을 세 가지로 고쳤다.
+- 목적: PwC 인터뷰 JSON 임포트 중단(사용자 결정)으로 그 전용 필드·화면을 걷어낸다. 임포트 엔진은 AI L5 캠페인이 쓰므로 유지. 설계 `docs/design/2026-12-14-pwc-import-diet-design.md`.
+- 제거: 인터뷰 JSON 업로드·외부 AI 프롬프트 복사·To-Be 착지(어댑터는 조립기가 내는 키만, PwC 전용 키는 미지 키 경고), 맵·L5 노트(`map_notes` 테이블 DROP, 사용자 노트 포함), 원문 메모 6컬럼(`system_fallback`·`sp_*_fallback`), Word 잔재 6컬럼. 폐기 컬럼은 `db._RETIRED_COLUMNS`로 기동 시 DROP하고 실패하면 기동을 멈춘다(매핑 없는 NOT NULL이 남으면 INSERT 전부 500).
+- 시스템 값: 목록 값·별칭이면 정식 표기, 아니면 적은 그대로(BE `commit_system` ↔ FE `commitSystem`). Other는 입력칸 입구. DROP 전 같은 트랜잭션에서 Other+원문 행만 원문을 값으로 옮긴다(100자, 재기동 무변경).
+- 비표준 값 일괄 표준화: 설정 › 카탈로그 "비표준 값" 구역, 모든 버전 직접 치환(승인·새 Draft 없음, `value_standardized` 이벤트). 열린 에디터의 옛 값 되쓰기는 `standardized_rev`(PUT `base_standardized_rev`, 잠금 안에서 검사·응답)로 409, 에디터는 그 409에서 서버 값을 다시 읽어 손대지 않은 시스템·역할만 덮고 재저장한다(`lib/standardized-rebase.ts`). SP 지정 저장·그룹 일괄 편집도 커밋 규칙을 거친다.
+- 넓은 창: 설정의 한 줄 목록·카드 탭은 1024px, 카탈로그는 1536px 이상에서 2단, 그룹 상세는 가운데(사용자 결정 2026-12-15, design.md 폭 규칙 세 가지).
+- 검증: 백엔드 2246·vitest 1906·tsc·lint, 일회용 PostgreSQL 16에서 옛 스키마 → 새 기동 2회, 표준화 409 회복·카탈로그 재시도 브라우저 확인. 배포는 pg_dump 뒤 dev(9901) 먼저(삭제 뒤 옛 이미지 롤백 불가), 04:00 백업 시간대는 피한다.
 
 ## 2026-11-30 — 늘 실리는 md 다이어트 · 교정 사다리 (docs/md-diet)
 
