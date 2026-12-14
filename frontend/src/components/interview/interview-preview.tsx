@@ -318,7 +318,7 @@ export function InterviewPreview({
   const [applyBusy, setApplyBusy] = useState(false);
   const [applyError, setApplyError] = useState<string | null>(null);
   // 확인창 전에 만든 병합 결과 — 지워질 노드를 보여 주고 확인한 그대로 저장한다(G-8). retargeted=시작 Draft가 게시돼 지금 Draft로 옮김(G-10)
-  const [pendingApply, setPendingApply] = useState<{ versionId: number; graph: Graph; removedTitles: string[]; retargeted: boolean } | null>(null);
+  const [pendingApply, setPendingApply] = useState<{ versionId: number; graph: Graph; removedTitles: string[]; retargeted: boolean; baseStandardizedRev?: number } | null>(null);
 
   const graph = interview?.working_graph ?? null;
   // 이전 그래프 대비 신규 노드 하이라이트 — ref 대신 React 공식 "렌더 중 상태 조정" 패턴
@@ -360,6 +360,8 @@ export function InterviewPreview({
         graph: outcome.graph,
         removedTitles: outcome.merge.removedNodes.map((node) => node.title || node.node_type),
         retargeted: target.version_id !== interview.version_id,
+        // 읽은 시점의 표준화 rev — 그 뒤 관리자가 값을 표준화했으면 저장이 409로 낡은 값 되쓰기를 막는다
+        baseStandardizedRev: base.standardized_rev,
       });
       setApplyOpen(true);
     } catch (err) {
@@ -375,7 +377,7 @@ export function InterviewPreview({
     setApplyBusy(true);
     setApplyError(null);
     try {
-      await saveGraph(pendingApply.versionId, pendingApply.graph);
+      await saveGraph(pendingApply.versionId, pendingApply.graph, pendingApply.baseStandardizedRev);
       const done = await completeInterview(interview.id);
       onUpdated(done);
       router.push(`/maps/${mapId}?version=${pendingApply.versionId}`);

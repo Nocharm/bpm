@@ -530,3 +530,14 @@ def test_process_fields_system_commits_through_catalog(
     assert client.patch(url, json={"system": " Legacy ledger "}).json()["sp_system"] == "Legacy ledger"
     assert client.patch(url, json={"system": "other"}).json()["sp_system"] == "Other"
     assert client.patch(url, json={"system": ""}).json()["sp_system"] is None
+
+
+def test_designate_system_commits_through_catalog(client: TestClient, enforce, system_catalog) -> None:
+    """지정 모달 PUT도 PATCH와 같은 commit_system 규칙 — 별칭→정식, 공백 trim, 빈값→NULL."""
+    map_id = seed_map("desig-system-commit", published=True)
+    act_as(OWNER)
+    url = f"/api/maps/{map_id}/subprocess-designation"
+
+    assert client.put(url, json={**BODY, "system": " sap "}).json()["sp_system"] == "SAP ERP"
+    assert client.put(url, json={**BODY, "system": "  Legacy ledger "}).json()["sp_system"] == "Legacy ledger"
+    assert client.put(url, json={**BODY, "system": "  "}).json()["sp_system"] is None
