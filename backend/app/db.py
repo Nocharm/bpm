@@ -449,7 +449,7 @@ def _carry_other_system_fallbacks(conn: Connection) -> None:
         moved = 0
         for row_id, fallback in rows:
             # 시스템은 한 줄 값 — 여러 줄 원문은 공백 하나로 합친다
-            value = " ".join((fallback or "").split())[:max_len]
+            value = " ".join((fallback or "").split())[:max_len].rstrip()
             if not value:
                 continue
             # 새 커밋 규칙과 같게 — 목록 값·별칭과 맞으면 정식 표기
@@ -558,10 +558,11 @@ async def init_models() -> None:
         try:
             async with engine.begin() as conn:
                 await conn.run_sync(step)
-        except Exception:  # noqa: BLE001 -- 실패는 크게 로깅하고 기동은 계속
-            logger.exception("bootstrap step %s failed - continuing startup", step.__name__)
+        except Exception:  # noqa: BLE001 -- 실패는 크게 로깅(치명 스텝만 기동 중단)
             if step in _FATAL_STEPS:
+                logger.exception("bootstrap step %s failed - aborting startup", step.__name__)
                 raise
+            logger.exception("bootstrap step %s failed - continuing startup", step.__name__)
 
 
 async def get_session() -> AsyncGenerator[AsyncSession, None]:

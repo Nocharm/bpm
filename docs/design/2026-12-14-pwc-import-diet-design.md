@@ -76,5 +76,5 @@ contracts.md·CLAUDE.md의 "폐기 컬럼은 모델에서 지우지 않는다" �
 
 ## DB 삭제 방식 (D·C·B 공통)
 `db.py`의 기존 `_drop_legacy_sp_description` 방식: `init_models()`에서 `inspect`로 있을 때만 `ALTER TABLE … DROP COLUMN` /
-`DROP TABLE`, 스텝마다 트랜잭션, 실패는 로그만. 모델 매핑·`_ADDED_COLUMNS` 줄·DROP 스텝은 같은 커밋.
+`DROP TABLE`, 스텝마다 트랜잭션, 테이블 DROP 실패는 로그만(컬럼 DROP 실패는 NOT NULL 잔존 컬럼이 INSERT를 500으로 만들어 기동을 멈춘다). 모델 매핑·`_ADDED_COLUMNS` 줄·DROP 스텝은 같은 커밋.
 삭제 뒤 옛 이미지로 롤백하면 500 — 돌아갈 길은 pg_dump 복원뿐. dev(9901) 먼저. sqlite는 3.35+ DROP COLUMN.

@@ -284,3 +284,17 @@ def test_carry_other_system_fallbacks_uses_catalog_spelling(tmp_path: pathlib.Pa
     assert systems["lower-other"] == "EAM"  # 원문 'EAM' 그대로가 아니라 목록 표기(같음)
     assert systems["other-note"] == "Legacy Ledger"  # 여러 줄을 합친 'Legacy ledger'가 별칭으로 맞는다
     assert systems["free"] == "Legacy"  # Other가 아닌 행은 손대지 않는다
+
+
+def test_carry_other_system_fallback_cut_has_no_trailing_space(tmp_path: pathlib.Path) -> None:
+    """100자 컷이 공백에 걸려도 값 끝에 공백이 남지 않는다."""
+    from app.db import _carry_other_system_fallbacks
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'carry_cut.db'}")
+    _make_fallback_schema(engine)
+    raw = "a" * 99 + " " + "b" * 20
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE nodes SET system_fallback = :raw WHERE id = 'other-note'"), {"raw": raw})
+        _carry_other_system_fallbacks(conn)
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT system FROM nodes WHERE id = 'other-note'")).scalar() == "a" * 99
