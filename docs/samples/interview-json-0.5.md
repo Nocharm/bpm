@@ -18,7 +18,7 @@ AI L5 캠페인 조립 문서(`backend/app/framework_interview/assemble.py`)의 
     "refId": "ext-oos-intake",        // 필수. 파일 안 유일, rows[].taskId와 겹치면 안 됨. 엣지 src/dst에 taskId 자리 그대로 사용
     "l5": { "nodeCode": "20-02-01-01-01", "label": "시험 일탈·OOS 관리" },  // nodeCode 필수, label은 참고용
     "l6": "OOS 접수 및 초동 평가",    // 이름 힌트. 모르면 null
-    "note": "완료 후 일탈이 열리면 QA로 넘긴다고 함"   // 선택 — 홈 L5 노트로 저장
+    "note": "완료 후 일탈이 열리면 QA로 넘긴다고 함"   // 선택 — 받기만 하고 저장하지 않는다
   }
 ]
 ```
@@ -29,7 +29,7 @@ AI L5 캠페인 조립 문서(`backend/app/framework_interview/assemble.py`)의 
 | `l5.nodeCode` | ✅ | 외부 L6가 속한 L5의 업무체계 코드 |
 | `l5.label` | — | 사람이 읽는 L5 이름(참고용) |
 | `l6` | — | 외부 L6 이름 힌트. `null` 허용(L5만 아는 경우) → BPM 제목 `"(L6 unspecified) {L5명}"` |
-| `note` | — | 참조에 대한 메모 → BPM 홈 L5 노트(kind `external`) |
+| `note` | — | 참조에 대한 메모. 경고 없이 받지만 저장하지 않는다(맵·L5 노트는 2026-12-14 제거) |
 
 ## 2-2. 행 필드 — `rows[].fields`
 

@@ -144,8 +144,6 @@ _ADDED_COLUMNS: list[tuple[str, str, str]] = [
     # SP 지정 참고치 연간횟수/FTE (design 2026-09-03 §4)
     ("process_maps", "sp_annual_count", "VARCHAR(50)"),
     ("process_maps", "sp_fte", "VARCHAR(50)"),
-    # 노트 사람 수정 시각 — 재임포트 교체 행 기본값 판정 (design 2026-09-03 followups §3)
-    ("map_notes", "edited_at", "TIMESTAMPTZ"),
     # 알림 구조화 컨텍스트 — FE 언어 토글 렌더용, 레거시 행은 NULL→message 폴백 (2026-08-26)
     ("notifications", "payload", "JSON"),
     # Framework L5 연계 캔버스 (design 2026-08-28) — 카테고리↔캔버스 1:1 · 확정 스냅샷 번호
@@ -426,6 +424,32 @@ def _drop_retired_columns(conn: Connection) -> None:
             logger.warning("dropped retired column %s.%s", table, column)
 
 
+# 물리 삭제할 폐기 테이블 — 모델 클래스를 지운 커밋에서 같이 올린다. 삭제 뒤 롤백 조건은 `_RETIRED_COLUMNS`와 같다.
+_RETIRED_TABLES: tuple[str, ...] = (
+    # 맵·L5 노트(2026-12-14 기능 통째 제거, 손으로 쓴 노트 포함 — 사용자 결정 2026-12-14, PwC 임포트 다이어트)
+    "map_notes",
+)
+
+
+def _drop_retired_tables(conn: Connection) -> None:
+    """`_RETIRED_TABLES` 물리 삭제 — 있을 때만 DROP이라 멱등. 다른 테이블이 FK로 가리키면 지우지 않고 남긴다
+    (CASCADE는 그 FK 제약까지 조용히 지운다 — 그런 참조가 생겼다면 사람이 먼저 봐야 한다)."""
+    inspector = inspect(conn)
+    tables = set(inspector.get_table_names())
+    for table in _RETIRED_TABLES:
+        if table not in tables:
+            continue
+        referrers = sorted(
+            other for other in tables - {table}
+            if any(fk.get("referred_table") == table for fk in inspector.get_foreign_keys(other))
+        )
+        if referrers:
+            logger.warning("kept retired table %s - referenced by %s", table, ", ".join(referrers))
+            continue
+        conn.execute(text(f"DROP TABLE {table}"))
+        logger.warning("dropped retired table %s", table)
+
+
 def _migrate_framework_confirmed(conn: Connection) -> None:
     """fw 확정 스냅샷의 status published→confirmed 일회 이전 — 매 기동 멱등 (spec 2026-09-02 §3).
 
@@ -466,6 +490,7 @@ async def init_models() -> None:
         _relax_employees_email_not_null,
         _drop_legacy_sp_description,
         _drop_legacy_node_data_form,
+        _drop_retired_tables,
         _drop_retired_columns,
         _migrate_framework_confirmed,
     ):

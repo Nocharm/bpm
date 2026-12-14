@@ -65,7 +65,7 @@ run_events     run_id, actor(None=정리 잡), action, scope_path, node_id, node
 
 - 폐기 컬럼은 기동 시 `db._RETIRED_COLUMNS`가 물리 삭제한다(Word 잔재 `process_maps.doc_*`·`nodes.section_anchor`·`interview_sessions.mode`는 2026-12-14).
 - 노드는 평면(버전 스코프) — 계층은 subprocess 노드의 `linked_map_id` 참조로 표현(§1).
-- `map_notes`(맵 또는 L5 카테고리 스코프, `kind` 태그·`source` consultant-import|user·`edited_at`) — 인터뷰 임포트 노트 + 사용자 노트. API: `GET/POST/PATCH/DELETE /maps/{id}/notes[/{note_id}]`(열람 viewer, 쓰기 owner) · `/categories/{id}/notes[/{note_id}]`(열람 전원, 쓰기 체인 관리자/sysadmin). 맵 단위 원문 메모(구 인터뷰 원문 메모) 5종(`sp_*_fallback`)은 `PATCH /maps/{id}/fallback-notes`(editor)로 편집 (2026-09-03).
+- 맵·L5 노트(`map_notes`)는 2026-12-14 기능째 제거(손으로 쓴 노트 포함, 사용자 결정 2026-12-14) — 기동 스텝 `db._drop_retired_tables`가 테이블을 지운다. 맵 단위 원문 메모(구 인터뷰 원문 메모) 5종(`sp_*_fallback`)은 `PATCH /maps/{id}/fallback-notes`(editor)로 편집 (2026-09-03).
 - 버전 생성: 기존 버전(예: As-Is)의 노드/엣지 전체를 깊은 복사해 새 라벨(To-Be)로 생성. 권한·버전 워크플로 데이터 모델은 권한 설계 문서 참조(git history `2026-06-20-permission-management-design.md`).
 
 ## 3. 화면 / UX

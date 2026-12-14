@@ -23,7 +23,7 @@ from app.framework_slots import (
     can_decide_slot_for_map,
     validate_slot_change,
 )
-from app.models import ApprovalRequest, Employee, MapNote, MapPermission, MapVersion, Node, ProcessCategory, ProcessMap, UserGroup, UserGroupMember, _now
+from app.models import ApprovalRequest, Employee, MapPermission, MapVersion, Node, ProcessCategory, ProcessMap, UserGroup, UserGroupMember, _now
 from app.orgchart import load_dept_index, load_valid_org_prefixes, resolve_org_path
 from app.permissions import logic
 from app.permissions.access import (
@@ -54,9 +54,6 @@ from app.schemas import (
     MapCreate,
     MapDetailOut,
     FallbackNotesIn,
-    MapNoteIn,
-    MapNoteOut,
-    MapNoteUpdateIn,
     MapOut,
     MapUpdate,
     OwningDepartmentIn,
@@ -640,85 +637,6 @@ async def list_editors(
         for lid in sorted(login_ids)
         if lid in emp_map  # 퇴직자·소멸 계정은 점유권 이전 후보에서 제외 (design 2026-08-10 §7)
     ]
-
-
-@router.get(
-    "/{map_id}/notes",
-    response_model=list[MapNoteOut],
-    dependencies=[Depends(require_map_role("viewer"))],
-)
-async def list_map_notes(
-    map_id: int,
-    session: AsyncSession = Depends(get_session),
-) -> list[MapNote]:
-    """맵 노트(인터뷰 예외 규칙·VOC + 사용자 노트) 목록 — viewer 이상 (design 2026-08-18 §5·§6)."""
-    return list((await session.scalars(
-        select(MapNote).where(MapNote.map_id == map_id).order_by(MapNote.id)
-    )).all())
-
-
-@router.post(
-    "/{map_id}/notes",
-    response_model=MapNoteOut,
-    status_code=201,
-    dependencies=[Depends(require_map_role("owner"))],
-)
-async def create_map_note(
-    map_id: int,
-    payload: MapNoteIn,
-    session: AsyncSession = Depends(get_session),
-) -> MapNote:
-    """사용자 노트 작성 — 오너 전용. source=user는 재임포트가 절대 안 건드린다 (design 2026-09-03 followups §3)."""
-    found_map = await session.get(ProcessMap, map_id)
-    if found_map is None or found_map.deleted_at is not None:
-        raise HTTPException(status_code=404, detail=f"map {map_id} not found")
-    note = MapNote(map_id=map_id, kind=payload.kind, title=payload.title or None, text=payload.text, source="user")
-    session.add(note)
-    await session.commit()
-    await session.refresh(note)
-    return note
-
-
-@router.patch(
-    "/{map_id}/notes/{note_id}",
-    response_model=MapNoteOut,
-    dependencies=[Depends(require_map_role("owner"))],
-)
-async def update_map_note(
-    map_id: int,
-    note_id: int,
-    payload: MapNoteUpdateIn,
-    session: AsyncSession = Depends(get_session),
-) -> MapNote:
-    """노트 수정 — 오너 전용. 임포트 노트는 source를 유지한 채 edited_at을 찍어 재임포트 교체 행의
-    기본값(수정 있으면 해제)에 반영된다 (design 2026-09-03 followups §3)."""
-    note = await session.get(MapNote, note_id)
-    if note is None or note.map_id != map_id:
-        raise HTTPException(status_code=404, detail=f"note {note_id} not found")
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        setattr(note, field, value or None if field == "title" else value)
-    note.edited_at = _now()
-    await session.commit()
-    await session.refresh(note)
-    return note
-
-
-@router.delete(
-    "/{map_id}/notes/{note_id}",
-    status_code=204,
-    dependencies=[Depends(require_map_role("owner"))],
-)
-async def delete_map_note(
-    map_id: int,
-    note_id: int,
-    session: AsyncSession = Depends(get_session),
-) -> None:
-    """노트 삭제 — 오너 전용, 멱등 아님(없으면 404)."""
-    note = await session.get(MapNote, note_id)
-    if note is None or note.map_id != map_id:
-        raise HTTPException(status_code=404, detail=f"note {note_id} not found")
-    await session.delete(note)
-    await session.commit()
 
 
 @router.get(

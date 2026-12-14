@@ -1094,8 +1094,8 @@ class FrameworkImportRow(BaseModel):
     detail: str = ""
 
 
-# 오너·승인자는 2026-12-14 PwC 임포트 다이어트로 빠졌다 — AI 캠페인 문서에 없어 임포트가 바꾸지 않는다
-GovernanceField = Literal["department", "notes"]
+# 오너·승인자·임포트 노트는 2026-12-14 PwC 임포트 다이어트로 빠졌다 — 남은 거버넌스 차이는 주관 부서뿐
+GovernanceField = Literal["department"]
 
 
 class GovernanceDecisionIn(BaseModel):
@@ -1116,18 +1116,6 @@ class FallbackNotesIn(BaseModel):
     system_fallback: str | None = Field(default=None, max_length=200)
 
 
-class NoteChangeOut(BaseModel):
-    """임포트 노트 1건의 내용 차이 — 리포트가 git diff식 요약으로 펼쳐 보여준다."""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    op: Literal["added", "removed", "changed"]
-    kind: str
-    title: str
-    text: str
-    prev_text: str = ""
-
-
 class GovernanceDiffOut(BaseModel):
     """기존 맵 거버넌스 필드 차이 1건 — 체크한 것만 apply가 교체한다 (spec 2026-09-03 §3)."""
 
@@ -1139,49 +1127,6 @@ class GovernanceDiffOut(BaseModel):
     current: str
     delivered: str
     applied: bool
-    # 화면 기본 체크 — notes만 True일 수 있다(사람이 고친 임포트 노트가 없으면 현행처럼 교체) (followups §3)
-    default_checked: bool = False
-    # field="notes" 전용 — 내용이 같은 스코프는 애초에 행이 안 오므로 항상 1건 이상이다
-    note_changes: list[NoteChangeOut] = []
-
-
-class MapNoteOut(BaseModel):
-    """맵/L5 노트 1건 — 인터뷰 예외 규칙·VOC + 사용자 노트 (design 2026-08-18 §5, 2026-09-03 followups §3)."""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    kind: str
-    title: str | None
-    text: str
-    node_id: str | None
-    source: str
-    delivery_label: str | None = None
-    created_at: datetime
-    edited_at: datetime | None = None
-
-
-class MapNoteIn(BaseModel):
-    """노트 작성 — kind는 프리셋(note/exception/voc/rule_basis/open_item) 또는 자유 태그(≤50)."""
-
-    kind: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)] = "note"
-    title: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-
-
-class MapNoteUpdateIn(BaseModel):
-    """노트 수정 — 보낸 필드만 갱신. 임포트 노트를 고치면 edited_at이 찍힌다."""
-
-    kind: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)] | None = None
-    title: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] | None = None
-
-
-class CategoryNotesOut(BaseModel):
-    """L5 스코프 노트 목록 + 편집 가능 여부(sysadmin 또는 체인 권한자)."""
-
-    can_edit: bool
-    notes: list[MapNoteOut]
 
 
 class InterviewImportFileIn(BaseModel):
@@ -1217,7 +1162,6 @@ class InterviewImportFileOut(BaseModel):
     name: str
     ok: bool
     map_count: int
-    note_count: int
     issues: list[InterviewIssueOut]
 
 

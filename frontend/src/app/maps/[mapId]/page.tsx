@@ -49,7 +49,6 @@ import { IconTip } from "@/components/icon-tip";
 import { SubprocessInspectorCard } from "@/components/subprocess-inspector-card";
 import { SubprocessNodeBanner } from "@/components/subprocess-node-banner";
 import { MapFallbackNotes } from "@/components/maps/map-fallback-notes";
-import { MapNotesSection } from "@/components/maps/map-notes-section";
 import { SubprocessUsageTab } from "@/components/subprocess-usage-tab";
 import { MapOwnershipSection } from "@/components/map-ownership-section";
 import { ApproverManager } from "@/components/approver-manager";
@@ -11303,10 +11302,6 @@ function MapEditor({ mapId }: { mapId: number }) {
                 inheritedDescription={
                   node.data.nodeType === "subprocess" ? (summarySpRef?.sp_description ?? null) : null
                 }
-                // 링크맵 노트 섹션 소스 — SP만 (사용자 요청 2026-08-31)
-                linkedMapId={
-                  node.data.nodeType === "subprocess" ? (node.data.linkedMapId ?? null) : null
-                }
                 versionPickerSlot={
                   // 열람권 없는 링크 맵(locked)은 버전 목록을 못 읽는다 — 고를 것도 없이 403만 나갔다 (리뷰 W-5)
                   node.data.nodeType === "subprocess" &&
@@ -12473,14 +12468,8 @@ function MapEditor({ mapId }: { mapId: number }) {
                         usage={spUsage}
                       />
                     )}
-                    {/* 인터뷰 원문 메모(점유권자 편집) → 노트 — 서브프로세스 카드 아래 (사용자 결정 2026-09-03) */}
+                    {/* 인터뷰 원문 메모(점유권자 편집) — 서브프로세스 카드 아래 (사용자 결정 2026-09-03) */}
                     <MapFallbackNotes mapId={mapId} canEdit={!readOnly} onToast={showToast} />
-                    {/* L5 연계 캔버스는 카테고리 스코프 노트(진입·L6 흐름 인용·오픈 이슈), 일반 맵은 맵 노트(오너 편집) */}
-                    {isFrameworkMap && linkageCategoryId != null ? (
-                      <MapNotesSection scope={{ categoryId: linkageCategoryId }} onToast={showToast} />
-                    ) : (
-                      <MapNotesSection scope={{ mapId }} canEdit={myRole === "owner"} onToast={showToast} />
-                    )}
                     <div className="flex gap-1.5">
                       {/* 실행 모드는 PNG 내보내기를 끈다(R36) — 캔버스의 실행 상태 색·점이 그림에 실리면 안 된다 */}
                       {!runMode && (

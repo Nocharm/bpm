@@ -16,13 +16,11 @@ from app.models import (
     CategoryPermission,
     Employee,
     MapApprover,
-    MapNote,
     MapPermission,
     MapVersion,
     Node,
     ProcessCategory,
     ProcessMap,
-    _now,
 )
 from app.framework_confirm import load_confirm_draft
 from app.framework_slots import category_path, load_pending_slot_sides
@@ -40,7 +38,6 @@ from app.schemas import (
     CategoryCreateIn,
     CategoryMapsOut,
     CategoryNodeOut,
-    CategoryNotesOut,
     CategoryPermissionEntry,
     CategoryPermissionsIn,
     CategoryPermissionsMapOut,
@@ -63,9 +60,6 @@ from app.schemas import (
     InterviewImportOut,
     InterviewIssueOut,
     LinkageMapOut,
-    MapNoteIn,
-    MapNoteOut,
-    MapNoteUpdateIn,
     MapOut,
 )
 from app.subprocess import (
@@ -867,7 +861,7 @@ async def import_interview_delivery(
     """인터뷰 결과 JSON 다중 파일 임포트 — 파일별 어댑터 검증 후 공용 엔진 재사용, 기본 dry-run.
 
     error가 있는 파일은 통째로 스킵하고 나머지 파일만 진행한다(부분 임포트 없음 —
-    dry-run으로 고친 뒤 재실행). 노트 적재는 같은 세션이라 dry-run rollback에 함께 원복.
+    dry-run으로 고친 뒤 재실행).
     literal "/import-interview"는 `/{category_id}/...` 패턴보다 앞서 선언 — FastAPI는 등록
     순서대로 매칭하므로 path-param 라우트가 이 세그먼트를 가로채지 않게 한다.
     scripts는 app 모듈을 가져와 순환참조가 생기므로 함수 지역에서 지연 임포트한다.
@@ -877,12 +871,10 @@ async def import_interview_delivery(
     from scripts.consultant_interview import (
         AdapterIssue,
         InterviewLinkage,
-        InterviewNote,
         convert_interview,
     )
     from scripts.import_consultant import (
         apply_interview_linkage,
-        apply_interview_notes,
         find_delivery_conflicts,
         import_delivery,
     )
@@ -890,7 +882,6 @@ async def import_interview_delivery(
     files_out: list[InterviewImportFileOut] = []
     merged_cats: dict[str, CanonicalCategory] = {}
     merged_maps: list[CanonicalMap] = []
-    merged_notes: list[InterviewNote] = []
     merged_linkages: list[InterviewLinkage] = []
     seen_task_codes: set[str] = set()
 
@@ -927,7 +918,6 @@ async def import_interview_delivery(
                 merged_cats[cat.code] = cat
             merged_maps.extend(result.maps)
             seen_task_codes.update(m.code for m in result.maps)
-            merged_notes.extend(result.notes)
             if result.linkage is not None:
                 merged_linkages.append(result.linkage)
 
@@ -942,7 +932,6 @@ async def import_interview_delivery(
         files_out.append(InterviewImportFileOut(
             name=file.name, ok=ok,
             map_count=len(result.maps) if ok else 0,
-            note_count=len(result.notes) if ok else 0,
             issues=rows_out,
         ))
 
@@ -955,9 +944,6 @@ async def import_interview_delivery(
         # 연계 캔버스에 놓일 맵은 annual_count/fte 착지면이 있다 — "갈 곳 없음" 경고 대상 아님
         linkage_placed={code for lk in merged_linkages for code in lk.map_codes},
         governance_decisions=decisions,
-    )
-    inserted_notes = await apply_interview_notes(
-        session, merged_notes, label=label, report=report, decisions=decisions,
     )
     # L6 흐름 → L5 연계 캔버스. 맵이 다 만들어진 뒤에만 노드를 걸 수 있어 순서가 고정된다.
     linked_count = await apply_interview_linkage(
@@ -982,7 +968,6 @@ async def import_interview_delivery(
     ordered = priority + rest
     summary = report.counts()
     summary["warning"] = sum(1 for r in report.rows if r[1] == "warning")
-    summary["notes"] = inserted_notes
     summary["linkage"] = linked_count
 
     return InterviewImportOut(
@@ -993,93 +978,6 @@ async def import_interview_delivery(
         truncated=len(ordered) > 500,
         governance=[GovernanceDiffOut.model_validate(g) for g in report.governance],
     )
-
-
-async def _load_category_for_notes(session: AsyncSession, category_id: int) -> ProcessCategory:
-    category = await session.get(ProcessCategory, category_id)
-    if category is None:
-        raise HTTPException(status_code=404, detail=f"category {category_id} not found")
-    return category
-
-
-async def _require_category_note_editor(session: AsyncSession, user: str, category_id: int) -> None:
-    """L5 노트 쓰기 = sysadmin 또는 체인 권한자 (design 2026-09-03 followups §3)."""
-    if logic.is_sysadmin(user) or await is_category_admin(session, user, category_id):
-        return
-    raise HTTPException(status_code=403, detail="category admin or sysadmin only")
-
-
-@router.get("/{category_id}/notes", response_model=CategoryNotesOut)
-async def list_category_notes(
-    category_id: int,
-    session: AsyncSession = Depends(get_session),
-    user: str = Depends(get_current_user),
-) -> CategoryNotesOut:
-    """L5 스코프 노트(진입·L6 흐름 인용·오픈 이슈·사용자 노트) — 로그인 전원 열람, can_edit 동봉."""
-    category = await _load_category_for_notes(session, category_id)
-    notes = list((await session.scalars(
-        select(MapNote)
-        .where(MapNote.map_id.is_(None), MapNote.category_code == category.code)
-        .order_by(MapNote.id)
-    )).all())
-    can_edit = logic.is_sysadmin(user) or await is_category_admin(session, user, category_id)
-    return CategoryNotesOut(can_edit=can_edit, notes=[MapNoteOut.model_validate(n) for n in notes])
-
-
-@router.post("/{category_id}/notes", response_model=MapNoteOut, status_code=201)
-async def create_category_note(
-    category_id: int,
-    payload: MapNoteIn,
-    session: AsyncSession = Depends(get_session),
-    user: str = Depends(get_current_user),
-) -> MapNote:
-    category = await _load_category_for_notes(session, category_id)
-    await _require_category_note_editor(session, user, category_id)
-    note = MapNote(
-        map_id=None, category_code=category.code, kind=payload.kind,
-        title=payload.title or None, text=payload.text, source="user",
-    )
-    session.add(note)
-    await session.commit()
-    await session.refresh(note)
-    return note
-
-
-@router.patch("/{category_id}/notes/{note_id}", response_model=MapNoteOut)
-async def update_category_note(
-    category_id: int,
-    note_id: int,
-    payload: MapNoteUpdateIn,
-    session: AsyncSession = Depends(get_session),
-    user: str = Depends(get_current_user),
-) -> MapNote:
-    category = await _load_category_for_notes(session, category_id)
-    await _require_category_note_editor(session, user, category_id)
-    note = await session.get(MapNote, note_id)
-    if note is None or note.map_id is not None or note.category_code != category.code:
-        raise HTTPException(status_code=404, detail=f"note {note_id} not found")
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        setattr(note, field, value or None if field == "title" else value)
-    note.edited_at = _now()
-    await session.commit()
-    await session.refresh(note)
-    return note
-
-
-@router.delete("/{category_id}/notes/{note_id}", status_code=204)
-async def delete_category_note(
-    category_id: int,
-    note_id: int,
-    session: AsyncSession = Depends(get_session),
-    user: str = Depends(get_current_user),
-) -> None:
-    category = await _load_category_for_notes(session, category_id)
-    await _require_category_note_editor(session, user, category_id)
-    note = await session.get(MapNote, note_id)
-    if note is None or note.map_id is not None or note.category_code != category.code:
-        raise HTTPException(status_code=404, detail=f"note {note_id} not found")
-    await session.delete(note)
-    await session.commit()
 
 
 @router.get("/{category_id}/chain", response_model=list[CategoryNodeOut])

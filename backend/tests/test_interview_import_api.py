@@ -54,37 +54,19 @@ def test_dry_run_reports_files_without_persisting(client: TestClient) -> None:
     assert len(body["files"]) == 1
     f = body["files"][0]
     assert f["name"] == "calibration.json" and f["ok"] is True
-    assert f["map_count"] == 1 and f["note_count"] == 1  # entry (0.4 relations) — AI 캠페인 문서의 유일한 노트
-    assert body["summary"]["created"] == 1 and body["summary"]["notes"] == 1
+    assert f["map_count"] == 1 and "note_count" not in f  # 맵·L5 노트는 2026-12-14 제거
+    assert body["summary"]["created"] == 1 and "notes" not in body["summary"]
     assert any(r["code"] == "task-prep-0001" for r in body["rows"])
     assert _map_row("task-prep-0001") is None  # rollback — DB 무변경
 
 
-def test_apply_persists_maps_and_notes(client: TestClient) -> None:
-    from sqlalchemy import select
-
-    from app.db import SessionLocal
-    from app.models import MapNote
-
+def test_apply_persists_maps(client: TestClient) -> None:
     resp = _post(client, [{"name": "calibration.json", "content": _interview()}], apply=True)
     assert resp.status_code == 200
     assert resp.json()["applied"] is True
     m = _map_row("task-prep-0001")
     assert m is not None and m.consultant_owner_pending is True
     assert m.description.startswith("[Interview]")
-
-    async def _notes():
-        async with SessionLocal() as session:
-            on_map = (await session.scalars(select(MapNote).where(MapNote.map_id == m.id))).all()
-            global_notes = (await session.scalars(
-                select(MapNote).where(MapNote.map_id.is_(None),
-                                      MapNote.category_code == "19-01-06-01-02")
-            )).all()
-        return on_map, global_notes
-
-    on_map, global_notes = _run(_notes())
-    assert on_map == []  # 맵 스코프 노트 원료(예외·비고·발화)는 PwC 전용 키였다(2026-12-14)
-    assert sorted(n.kind for n in global_notes) == ["entry"]  # entry는 L5 스코프
 
 
 def test_error_file_skipped_but_others_proceed(client: TestClient) -> None:

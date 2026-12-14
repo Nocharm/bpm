@@ -153,3 +153,43 @@ def test_drops_retired_columns_keeps_live_ones(tmp_path: pathlib.Path) -> None:
         assert map_cols == {"id", "mode"}
         assert node_cols == {"id"}
         assert conn.execute(text("SELECT mode FROM process_maps WHERE id = 1")).scalar() == "framework"
+
+
+def test_drops_retired_tables_keeps_live_ones(tmp_path: pathlib.Path) -> None:
+    """맵·L5 노트 테이블 물리 삭제 — 행이 있어도 드랍, 이웃 테이블은 유지, 두 번 돌려도 통과 (2026-12-14)."""
+    from app.db import _drop_retired_tables
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'retired_tables.db'}")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE process_maps (id INTEGER PRIMARY KEY)"))
+        conn.execute(text(
+            "CREATE TABLE map_notes (id INTEGER PRIMARY KEY, "
+            "map_id INTEGER REFERENCES process_maps(id) ON DELETE CASCADE, text TEXT NOT NULL)"
+        ))
+        conn.execute(text("INSERT INTO process_maps (id) VALUES (1)"))
+        conn.execute(text("INSERT INTO map_notes (id, map_id, text) VALUES (1, 1, '손으로 쓴 노트')"))
+
+    with engine.begin() as conn:
+        _drop_retired_tables(conn)
+    with engine.begin() as conn:
+        _drop_retired_tables(conn)  # 이미 없으면 건너뛴다
+
+    with engine.connect() as conn:
+        assert set(inspect(conn).get_table_names()) == {"process_maps"}
+        assert conn.execute(text("SELECT id FROM process_maps")).scalar() == 1
+
+
+def test_keeps_retired_table_referenced_by_foreign_key(tmp_path: pathlib.Path) -> None:
+    """폐기 테이블을 다른 테이블이 FK로 가리키면 지우지 않는다 — CASCADE로 그 제약을 조용히 지우지 않게."""
+    from app.db import _drop_retired_tables
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'retired_ref.db'}")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE map_notes (id INTEGER PRIMARY KEY)"))
+        conn.execute(text("CREATE TABLE note_links (id INTEGER PRIMARY KEY, note_id INTEGER REFERENCES map_notes(id))"))
+
+    with engine.begin() as conn:
+        _drop_retired_tables(conn)
+
+    with engine.connect() as conn:
+        assert {"map_notes", "note_links"} <= set(inspect(conn).get_table_names())

@@ -58,6 +58,7 @@ _KNOWN_EDGE_KINDS = {"seq", "branch", "loop", "bypass"}
 _KNOWN_GATEWAYS = {"exclusive", "parallel"}
 _KNOWN_TRIGGERS = {"message", "timer", "condition", "manual"}
 # 0.5 — 타 L5의 L6 참조 레지스트리. 엣지 src/dst가 rows[].taskId가 아니면 여기서 찾는다 (spec 2026-09-07 §4)
+# note는 받기만 하고 버린다 — 맵·L5 노트 기능 제거(사용자 결정 2026-12-14). 키를 빼면 계약 샘플이 경고로 시끄럽다
 _EXTERNAL_TASK_KEYS = {"refId", "l5", "l6", "note"}
 _EXTERNAL_L5_KEYS = {"nodeCode", "label"}
 
@@ -103,17 +104,6 @@ class AdapterIssue:
 
 
 @dataclass
-class InterviewNote:
-    """map_notes 적재 원료 — map_code(taskId) 또는 category_code(L5) 스코프 중 하나."""
-
-    kind: str
-    text: str
-    title: str | None = None
-    map_code: str | None = None
-    category_code: str | None = None
-
-
-@dataclass
 class ExternalRef:
     """타 L5의 L6 참조 — externalTasks[] 선언(declared) 또는 엣지 끝점에만 등장한 원문 코드(미선언).
 
@@ -125,7 +115,6 @@ class ExternalRef:
     l5_code: str | None = None
     l5_label: str = ""
     name: str = ""                 # 이름 힌트 — 비면 자동 매칭 대상 아님(제목은 엔진이 만든다)
-    note: str = ""
     declared: bool = True
 
 
@@ -176,7 +165,6 @@ class InterviewLinkage:
 class AdapterResult:
     categories: list[CanonicalCategory] = field(default_factory=list)
     maps: list[CanonicalMap] = field(default_factory=list)
-    notes: list[InterviewNote] = field(default_factory=list)
     issues: list[AdapterIssue] = field(default_factory=list)
     linkage: InterviewLinkage | None = None
 
@@ -645,7 +633,6 @@ def _parse_external_tasks(
         refs[ref_id] = ExternalRef(
             code=ref_id, l5_code=l5_code, l5_label=_clean(l5.get("label")),
             name=_truncate(_clean(item.get("l6")), 200, path, "l6", issues),
-            note=_clean(item.get("note")),
         )
     return refs
 
@@ -656,21 +643,21 @@ def _build_linkage(
     row_names: dict[str, str],
     declared: dict[str, ExternalRef],
     issues: list[AdapterIssue],
-) -> tuple[InterviewLinkage, list[InterviewNote]]:
-    """최상위 relations → L5 연계 캔버스 원료 + entry 노트 (design 2026-09-01 §3).
+) -> InterviewLinkage:
+    """최상위 relations → L5 연계 캔버스 원료 (design 2026-09-01 §3).
 
     entry는 Start 노드가 될 수 없다 — validate_framework_canvas가 연계 캔버스에
-    subprocess/decision/end만 허용한다. 대신 진입 L6를 배치 첫 자리로 올리고 L5 노트로 남긴다.
+    subprocess/decision/end만 허용한다. 대신 진입 L6를 배치 첫 자리로 올린다. entry의 triggerType·label은
+    검증만 하고 싣지 않는다(착지면이던 L5 노트는 2026-12-14 제거).
     L6 레벨 branch는 노드 타입을 못 바꾼다(src가 subprocess) — 다중 out-edge + 라벨로만 표현된다.
     """
     linkage = InterviewLinkage(category_code=l5_code, map_codes=list(row_names))
-    notes: list[InterviewNote] = []
     if relations is None:
         issues.append(AdapterIssue("warning", "relations", "relations missing - no L6 flow to seed (연결 정보가 없어 L6 흐름 미생성)"))
-        return linkage, notes
+        return linkage
     if not isinstance(relations, dict):
         issues.append(AdapterIssue("warning", "relations", "relations is not an object - ignored (연결 정보 형식 오류 - 무시됨)"))
-        return linkage, notes
+        return linkage
     _warn_unknown_keys(relations, _L5_RELATIONS_KEYS, "relations", issues)
     # 끝점 해석 순서: rows.taskId → externalTasks.refId → relations.nodes.id → 미선언 외부(원문 코드)
     declared_nodes = _parse_linkage_nodes(relations.get("nodes"), set(row_names), set(declared), issues)
@@ -692,14 +679,6 @@ def _build_linkage(
             entry_code = ""
         if entry_code:
             linkage.map_codes = [entry_code] + [c for c in row_names if c != entry_code]
-        text = _clean(entry.get("label"))
-        if text:
-            notes.append(InterviewNote(
-                kind="entry",
-                title=f"Entry ({trigger})" if trigger else "Entry",
-                text=text,
-                category_code=l5_code,
-            ))
 
     raw_edges = relations.get("edges")
     if raw_edges is not None and not isinstance(raw_edges, list):
@@ -800,7 +779,7 @@ def _build_linkage(
         issues.append(AdapterIssue(
             "warning", "relations.nodes",
             f"decision {node.id!r} has no label - fallback {node.label!r} (판단 이름 누락 - 자동 이름 사용)"))
-    return linkage, notes
+    return linkage
 
 
 def _prune_external_lineage(raw_cats: list, l5_code: str, issues: list[AdapterIssue]) -> list:
@@ -994,21 +973,13 @@ def convert_interview(raw: object) -> AdapterResult:
 
     # 0.5 외부 참조 — rows 파싱 뒤(taskId 충돌 검사), relations 전(끝점 해석) (spec 2026-09-07 §4)
     declared_refs = _parse_external_tasks(raw.get("externalTasks"), seen_task_ids, set(codes), issues)
-    for ref in declared_refs.values():
-        if ref.note:
-            result.notes.append(InterviewNote(
-                kind="external", text=ref.note,
-                title=f"{ref.name or ref.code} ({ref.l5_label or ref.l5_code})",
-                category_code=l5_code,
-            ))
 
     # L6 사이 흐름 → L5 연계 캔버스 원료. annual_count/fte는 여기서만 착지한다 (design §3)
-    linkage, entry_notes = _build_linkage(raw.get("relations"), l5_code, row_names, declared_refs, issues)
+    linkage = _build_linkage(raw.get("relations"), l5_code, row_names, declared_refs, issues)
     linkage.params = {
         m.code: (m.params.annual_count, m.params.fte)
         for m in result.maps
         if m.params.annual_count or m.params.fte
     }
     result.linkage = linkage
-    result.notes.extend(entry_notes)
     return result

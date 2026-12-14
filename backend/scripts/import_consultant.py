@@ -1,4 +1,4 @@
-"""컨설턴트 체계 임포트 엔진 — 멱등 업서트·버전 적재/게시·SP 지정·노트 적재 (dry-run/apply).
+"""컨설턴트 체계 임포트 엔진 — 멱등 업서트·버전 적재/게시·SP 지정 (dry-run/apply).
 
 설계: docs/design/2026-08-08-consultant-hierarchy-design.md §5·§8 +
 docs/design/2026-08-18-interview-import-design.md. 승인 워크플로·알림은 부트스트랩 경로로
@@ -13,17 +13,15 @@ docs/design/2026-08-18-interview-import-design.md. 승인 워크플로·알림�
 import hashlib
 import uuid
 from dataclasses import dataclass, field
-from dataclasses import field as dc_field  # GovernanceDiff는 속성명이 field라 클래스 본문에서 이름이 가려진다
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from scripts.consultant_interview import (
         InterviewLinkage,
         InterviewLinkageEdge,
-        InterviewNote,
     )
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -35,7 +33,6 @@ from app.models import (
     Edge,
     Employee,
     Group,
-    MapNote,
     MapPermission,
     MapVersion,
     Node,
@@ -768,19 +765,8 @@ def resolve_sp_department(
 
 
 @dataclass
-class NoteChange:
-    """임포트 노트 1건의 내용 차이 — field="notes" 거버넌스 행이 실어 보내는 git diff식 요약 단위."""
-
-    op: str  # added(전달본에만) | removed(기존본에만) | changed(같은 kind·title, 본문만 다름)
-    kind: str
-    title: str
-    text: str  # 적용 뒤 남을 본문 — removed는 사라질 기존 본문
-    prev_text: str = ""  # changed의 기존 본문, 그 외 ""
-
-
-@dataclass
 class GovernanceDiff:
-    """기존 맵 거버넌스 차이 1건(주관 부서·임포트 노트) — 응답 GovernanceDiffOut과 동형."""
+    """기존 맵 거버넌스 차이 1건(주관 부서) — 응답 GovernanceDiffOut과 동형."""
 
     code: str
     name: str
@@ -788,9 +774,6 @@ class GovernanceDiff:
     current: str
     delivered: str
     applied: bool = False
-    default_checked: bool = False
-    # field="notes" 전용 — 내용 비교 결과. 빈 리스트면 내용이 같다는 뜻이라 행 자체를 안 올린다
-    note_changes: list[NoteChange] = dc_field(default_factory=list)
 
 
 @dataclass
@@ -1594,165 +1577,6 @@ async def import_delivery(
     return report
 
 
-def diff_import_notes(
-    existing: list[tuple[str, str, str]],
-    delivered: list[tuple[str, str, str]],
-) -> list[NoteChange]:
-    """기존 임포트 노트 ↔ 전달 노트 내용 비교 — (kind, title) 키로 짝지어 added/removed/changed만 남긴다.
-
-    입력은 (kind, title, text) 튜플. 같은 키가 여러 건이면 등장 순서대로 짝짓는다 — 노트는 순서에
-    의미가 없어 개수만 맞추면 된다. 본문까지 같은 짝은 결과에서 빠지므로 **빈 결과 = 내용 무변경**이고,
-    호출부는 그 스코프의 거버넌스 행을 아예 올리지 않는다 (사용자 결정 2026-09-09).
-    """
-    def key(kind: str, title: str) -> tuple[str, str]:
-        return (kind.strip(), (title or "").strip())
-
-    remaining: dict[tuple[str, str], list[str]] = {}
-    for kind, title, text in existing:
-        remaining.setdefault(key(kind, title), []).append(text)
-
-    changes: list[NoteChange] = []
-    for kind, title, text in delivered:
-        k = key(kind, title)
-        bucket = remaining.get(k)
-        if not bucket:
-            changes.append(NoteChange("added", k[0], k[1], text))
-            continue
-        prev = bucket.pop(0)
-        if prev.strip() != text.strip():
-            changes.append(NoteChange("changed", k[0], k[1], text, prev))
-    for (kind, title), texts in remaining.items():
-        for text in texts:
-            changes.append(NoteChange("removed", kind, title, text))
-    return changes
-
-
-async def apply_interview_notes(
-    session: AsyncSession,
-    notes: list["InterviewNote"],
-    *,
-    label: str,
-    report: ImportReport | None = None,
-    decisions: set[tuple[str, str]] | None = None,
-) -> int:
-    """인터뷰 노트 적재 — 관련 맵/L5 스코프의 consultant-import 행을 지우고 재삽입.
-
-    import_delivery와 같은 세션에서 호출한다 — dry-run rollback이 노트까지 함께 원복된다.
-    map_code가 DB에 없는 노트는 스킵(맵 생성 자체가 스킵된 경우 — 엔진 리포트가 사유를 이미
-    남겼다). 반환값은 삽입 행 수 (design 2026-08-18 §5).
-
-    이미 임포트 노트가 있는 스코프(맵/L5)는 **거버넌스 차이 행(field=notes)** 으로 올리고
-    체크된 것만 교체한다 — 사람이 고친 임포트 노트(edited_at)가 없으면 기본 체크(현행 유지),
-    있으면 기본 해제(보호). 사용자 노트(source=user)는 어떤 경우에도 안 건드린다
-    (design 2026-09-03 followups §3).
-    """
-    checked = decisions or set()
-    map_codes = {n.map_code for n in notes if n.map_code}
-    cat_codes = {n.category_code for n in notes if n.map_code is None and n.category_code}
-    code_to_id: dict[str, int] = {}
-    map_names: dict[str, str] = {}
-    if map_codes:
-        rows = (await session.scalars(
-            select(ProcessMap).where(ProcessMap.consultant_code.in_(map_codes))
-        )).all()
-        code_to_id = {m.consultant_code: m.id for m in rows if m.consultant_code is not None}
-        map_names = {m.consultant_code: m.name for m in rows if m.consultant_code is not None}
-    cat_names: dict[str, str] = {}
-    if cat_codes:
-        cat_rows = (await session.execute(
-            select(ProcessCategory.code, ProcessCategory.name).where(ProcessCategory.code.in_(cat_codes))
-        )).all()
-        cat_names = {code: name for code, name in cat_rows}
-
-    # 스코프별 기존 임포트 노트 수·수정 수 — 차이 행 산출 소스
-    scope_conds = []
-    if code_to_id:
-        scope_conds.append(MapNote.map_id.in_(set(code_to_id.values())))
-    if cat_codes:
-        scope_conds.append(MapNote.map_id.is_(None) & MapNote.category_code.in_(cat_codes))
-    existing_rows = []
-    if scope_conds:
-        existing_rows = (await session.execute(
-            select(
-                MapNote.map_id, MapNote.category_code, MapNote.edited_at,
-                MapNote.kind, MapNote.title, MapNote.text,
-            ).where(MapNote.source == "consultant-import", or_(*scope_conds))
-        )).all()
-    id_to_code = {mid: code for code, mid in code_to_id.items()}
-    existing: dict[str, tuple[int, int]] = {}
-    existing_notes: dict[str, list[tuple[str, str, str]]] = {}
-    for mid, ccode, edited_at, kind, title, text in existing_rows:
-        scope_code = id_to_code.get(mid) if mid is not None else ccode
-        if scope_code is None:
-            continue
-        total, edited = existing.get(scope_code, (0, 0))
-        existing[scope_code] = (total + 1, edited + (1 if edited_at is not None else 0))
-        existing_notes.setdefault(scope_code, []).append((kind, title or "", text))
-
-    delivered_counts: dict[str, int] = {}
-    delivered_notes: dict[str, list[tuple[str, str, str]]] = {}
-    for n in notes:
-        scope_code = n.map_code or n.category_code
-        if scope_code:
-            delivered_counts[scope_code] = delivered_counts.get(scope_code, 0) + 1
-            delivered_notes.setdefault(scope_code, []).append((n.kind, n.title or "", n.text))
-
-    # 교체 대상 스코프 — 기존 임포트 노트가 없으면 그냥 삽입, 있으면 체크된 것만 지우고 재삽입
-    replace_scopes: set[str] = set()
-    skip_scopes: set[str] = set()
-    for scope_code, (total, edited) in sorted(existing.items()):
-        # 내용 비교가 1차 — 전달본이 기존 임포트 노트와 같으면 교체할 것이 없으니 행을 올리지 않고
-        # 그대로 건너뛴다(재삽입해도 결과가 같다). 사용자 결정 2026-09-09.
-        note_changes = diff_import_notes(
-            existing_notes.get(scope_code, []), delivered_notes.get(scope_code, []),
-        )
-        if not note_changes:
-            skip_scopes.add(scope_code)
-            continue
-        is_checked = (scope_code, "notes") in checked
-        if report is not None:
-            report.governance.append(GovernanceDiff(
-                scope_code, map_names.get(scope_code) or cat_names.get(scope_code) or scope_code, "notes",
-                f"{total} notes" + (f" · {edited} edited" if edited else ""),
-                f"{delivered_counts.get(scope_code, 0)} notes",
-                is_checked, default_checked=edited == 0, note_changes=note_changes,
-            ))
-        if is_checked:
-            replace_scopes.add(scope_code)
-        else:
-            skip_scopes.add(scope_code)
-
-    replace_map_ids = {code_to_id[c] for c in replace_scopes if c in code_to_id}
-    replace_cat_codes = {c for c in replace_scopes if c in cat_codes}
-    if replace_map_ids:
-        await session.execute(delete(MapNote).where(
-            MapNote.source == "consultant-import", MapNote.map_id.in_(replace_map_ids)
-        ))
-    if replace_cat_codes:
-        await session.execute(delete(MapNote).where(
-            MapNote.source == "consultant-import", MapNote.map_id.is_(None),
-            MapNote.category_code.in_(replace_cat_codes),
-        ))
-    # 반환은 "착지면이 있는 전달 노트 수"(삽입 + 미체크로 보류) — 리포트 Notes 칩이 결정 여부와 무관하게
-    # 전달량을 보여주도록. 보류 스코프의 실제 처리는 governance notes 행이 알린다.
-    landed = 0
-    for n in notes:
-        map_id = code_to_id.get(n.map_code) if n.map_code else None
-        if n.map_code and map_id is None:
-            continue
-        landed += 1
-        if (n.map_code or n.category_code) in skip_scopes:
-            continue
-        session.add(MapNote(
-            map_id=map_id, category_code=None if map_id else n.category_code,
-            kind=n.kind[:50], title=(n.title[:300] if n.title else None), text=n.text,
-            source="consultant-import", delivery_label=label,
-        ))
-    return landed
-
-
-
-
 def _linkage_param(value: str) -> str:
     """SP 노드 파라미터 방어 — 엔진 무효값 계약과 동형(무효는 "" 소거, 경고는 이미 남았다)."""
     text = (value or "").strip()
@@ -1841,7 +1665,7 @@ async def apply_interview_linkage(
 
     캔버스는 게시하지 않는다(draft 유지). start 노드는 쓸 수 없다 —
     validate_framework_canvas가 subprocess/decision/end만 허용하므로 진입 L6는 배치 첫 자리로만
-    표현하고, entry 이벤트 자체는 어댑터가 L5 스코프 노트로 남긴다.
+    표현한다.
     """
     total = 0
     for linkage in linkages:

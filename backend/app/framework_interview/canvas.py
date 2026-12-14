@@ -189,7 +189,7 @@ def collapse_canvas_to_relations(
     분기 노드가 연쇄면(◇→◇) 재귀로 전개하고 안쪽 라벨·gateway를 우선한다. 알 수 없는 task_id를
     가리키는 엣지는 버린다 — 조립기가 해석할 수 없는 끝점이다.
     캔버스는 진입 트리거·라벨을 싣지 않는다 — previous_entry(직전 relations.entry)와 진입 L6가 같으면
-    그 triggerType·label을 잇는다. 안 그러면 확정 한 번에 어댑터의 entry 노트가 조용히 사라진다.
+    그 triggerType·label을 잇는다(인터뷰 JSON 0.5 계약의 entry 모양을 지킨다).
     """
     nodes = [n for n in (canvas.get("nodes") or []) if isinstance(n, dict)]
     by_id = {str(n.get("id")): n for n in nodes}

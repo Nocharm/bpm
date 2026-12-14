@@ -563,7 +563,7 @@ export interface GovernanceMapGroup {
   diffs: GovernanceDiff[];
 }
 
-const GOVERNANCE_FIELD_ORDER: GovernanceField[] = ["department", "notes"];
+const GOVERNANCE_FIELD_ORDER: GovernanceField[] = ["department"];
 
 // 체크 상태 키 — 코드에 ':'가 있어도 필드는 콜론이 없으니 마지막 ':'에서 자르면 복원된다
 export function governanceKey(d: GovernanceDecision): string {

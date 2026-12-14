@@ -59,7 +59,7 @@ export function RegisterStep({ session, busy, onApplied, onBack }: RegisterStepP
         const r = await importInterview({ files: [{ name, content: d }], apply: false, label: session.label });
         if (!alive) return;
         setResult(r);
-        setGovernanceChecked(new Set(r.governance.filter((g) => g.default_checked).map(governanceKey)));
+        setGovernanceChecked(new Set());
       })
       .catch((err) => { if (alive) setError(getApiErrorDetail(err)); })
       .finally(() => { if (alive && !isApplied) setPhase(null); });
@@ -73,7 +73,7 @@ export function RegisterStep({ session, busy, onApplied, onBack }: RegisterStepP
     try {
       const r = await importInterview({ files, apply, label: session.label, decisions: apply ? [...governanceChecked].map(parseGovernanceKey) : undefined });
       setResult(r);
-      if (!apply) setGovernanceChecked(new Set(r.governance.filter((d) => d.default_checked).map(governanceKey)));
+      if (!apply) setGovernanceChecked(new Set());
       if (apply && r.applied) onApplied();
     } catch (err) {
       setError(getApiErrorDetail(err));

@@ -9,6 +9,8 @@
 - D: Word 잔재 6컬럼 물리 삭제. 폐기 컬럼은 이제 `db._RETIRED_COLUMNS`에 올려 기동 시 DROP한다(매핑 유지 방침 종료).
 - A: 인터뷰 JSON 업로드·dry-run 화면과 외부 AI 프롬프트 복사를 없애고, 어댑터는 AI 캠페인 조립기가 내는 키만 받는다(PwC 전용 키는 미지 키 경고). 오너·승인자 거버넌스·카테고리 관리자·To-Be 착지·Screen/Quote 재전송 경로 삭제.
 - A: 리포트의 거버넌스 섹션은 통째로 지우지 않고 주관 부서·임포트 노트 행만 남겼다. 캠페인 행도 `department`를 싣고 entry 라벨이 L5 노트를 만들어, 기존 맵 재등록에서 여전히 사람이 고를 차이가 생기기 때문. 노트 배관(map_notes)은 C 단계 몫이라 유지.
+- C: 맵·L5 노트를 손으로 쓴 것까지 통째 제거(사용자 결정, 데이터 손실 수용). 기동 스텝 `db._drop_retired_tables`가 `map_notes`를 DROP한다(다른 테이블이 FK로 가리키면 남기고 경고). 거버넌스 차이는 주관 부서만 남아 `default_checked`·`note_changes`·`note_count`·요약 Notes 칸도 뺐다(요약 카드는 3+2 두 줄).
+- C: 엔트리 `label`·`externalTasks[].note`는 0.5 계약 키라 경고 없이 받되 버린다(샘플·AI 프롬프트가 아직 싣는다). 홈 맵 상세는 설명이 전체 폭.
 
 ## 2026-11-30 — 늘 실리는 md 다이어트 · 교정 사다리 (docs/md-diet)
 

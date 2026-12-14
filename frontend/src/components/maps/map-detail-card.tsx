@@ -22,7 +22,6 @@ import {
   PencilLine,
   RotateCcw,
   Settings,
-  StickyNote,
   Trash2,
   TriangleAlert,
   User,
@@ -51,9 +50,8 @@ import { getCurrentUser, subscribeCurrentUser } from "@/lib/current-user";
 import { DeleteMapDialog } from "@/components/maps/delete-map-dialog";
 import { deptLeaf, deptLevelRank, DeptLevelIcon } from "@/components/maps/dept-level-icon";
 import { FrameworkAssignModal } from "@/components/maps/framework-assign-modal";
-import { DETAIL_CLIP_HEIGHT_PX, MapDetailDescription } from "@/components/maps/map-detail-description";
+import { MapDetailDescription } from "@/components/maps/map-detail-description";
 import { MapDetailSpSection } from "@/components/maps/map-detail-sp-section";
-import { MapNotesSection } from "@/components/maps/map-notes-section";
 import { ModalBackdrop } from "@/components/modal-backdrop";
 import { SlotDeleteDialog } from "@/components/maps/slot-delete-dialog";
 import { VersionTimeline } from "@/components/maps/version-timeline";
@@ -216,7 +214,7 @@ export function MapDetailCard({
   const [orgPathById, setOrgPathById] = useState<Map<string, string>>(new Map());
   // org_path → 확정 한글 부서명(dept_info) — 이름과 같은 규칙으로 부서도 언어 토글 (없으면 영문 폴백)
   const [koreanDeptByPath, setKoreanDeptByPath] = useState<Map<string, string>>(new Map());
-  // 상단 3:2 행(설명·노트)의 공통 접힘 — 설명 헤더의 체브론이 둘을 함께 접는다 (사용자 지시 2026-09-09)
+  // 설명 섹션 접힘 — 설명 헤더의 체브론
   const [topCollapsed, setTopCollapsed] = useState(false);
   // 우클릭 컨텍스트 메뉴 — 인물 행=메신저 보내기 · 부서/오우닝=조직 정보 (feedback 2026-08-14)
   const [personMenu, setPersonMenu] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -910,25 +908,13 @@ export function MapDetailCard({
       </div>
 
 
-      {/* 상단 3:2 — 설명 | 노트(카드형). 두 섹션이 같은 접힘 높이로 클립(넘치면 페이드·펼치기), 폭 <40rem이면
-          세로 쌓임. 그 아래 서브프로세스 정보(SP 지정값 + 원문 메모 타일) — 비SP 맵이면 렌더되지 않는다
-          (사용자 결정 2026-09-09, 목업 v5) */}
-      <div className="grid gap-3 @[40rem]:grid-cols-[3fr_2fr]">
-        {/* 설명 헤더의 체브론이 두 섹션을 함께 접는다 — 노트 헤더엔 펼치기/줄이기만 (사용자 지시 2026-09-09) */}
-        <MapDetailDescription
-          description={detail.description}
-          collapsed={topCollapsed}
-          onToggle={() => setTopCollapsed((v) => !v)}
-        />
-        <MapNotesSection
-          scope={{ mapId: detail.id }}
-          canEdit={isOwner}
-          icon={StickyNote}
-          layout="cards"
-          clipHeight={DETAIL_CLIP_HEIGHT_PX}
-          collapsed={topCollapsed}
-        />
-      </div>
+      {/* 설명(전체 폭, 고정 높이 클립 — 넘치면 페이드·펼치기). 옆의 노트 섹션은 2026-12-14 기능째 제거.
+          그 아래 서브프로세스 정보(SP 지정값 + 원문 메모 타일) — 비SP 맵이면 렌더되지 않는다 (목업 v5) */}
+      <MapDetailDescription
+        description={detail.description}
+        collapsed={topCollapsed}
+        onToggle={() => setTopCollapsed((v) => !v)}
+      />
       <MapDetailSpSection detail={detail} koreanDeptByPath={koreanDeptByPath} />
 
       {owningPickerOpen &&

@@ -260,9 +260,8 @@ def test_top_level_relations_become_linkage() -> None:
     assert [(e.source, e.target) for e in lk.edges] == [("task-run-0002", "task-prep-0001")]
     assert lk.edges[0].label == "처음부터 재수행\n표준기 유효기간 경과"
     assert lk.params["task-run-0002"] == ("286", "0.31")
-    entry = next(n for n in res.notes if n.kind == "entry")
-    assert entry.title == "Entry (timer)" and entry.category_code == "19-01-06-01-02"
-    assert entry.text == "교정 주기 도래 시 EAM 작업지시 자동 발생"
+    # entry label은 받기만 하고 싣지 않는다 — 착지면이던 L5 노트는 2026-12-14 제거
+    assert not any(i.path == "relations.entry" for i in res.issues)
 
 
 def test_edge_with_missing_endpoint_is_dropped_not_treated_as_external() -> None:
@@ -399,8 +398,6 @@ def test_pwc_only_keys_are_unknown_now() -> None:
     assert any(p == "relations.entry" and "'quote'" in m for p, m in warns)
     n1 = res.maps[0].nodes[0]
     assert "Screen:" not in n1.description and "Quote:" not in n1.description
-    assert [n.kind for n in res.notes] == ["entry"]
-    assert res.notes[0].text == "교정 주기 도래 시 EAM 작업지시 자동 발생"
 
 
 def test_touch_time_min_to_param() -> None:
@@ -644,11 +641,9 @@ def test_declared_external_task_becomes_external_ref_without_warning() -> None:
     ref = lk.external_refs["ext-util"]
     assert (ref.l5_code, ref.l5_label, ref.name, ref.declared) == (
         "19-01-02-01-01", "외부 L5", "정제수 일상 점검 수행", True)
-    assert ref.note == "점검 라운드가 끝나야 교정 준비를 시작한다고 함"
     assert [(e.source, e.target, e.external) for e in lk.edges] == [("ext-util", "task-prep-0001", True)]
-    assert not any("external" in i.message and i.severity == "warning" for i in res.issues)
-    note = next(n for n in res.notes if n.kind == "external")
-    assert note.title == "정제수 일상 점검 수행 (외부 L5)" and note.category_code == "19-01-06-01-02"
+    # note는 계약 키라 경고 없이 받되 버린다 — 착지면이던 L5 노트는 2026-12-14 제거
+    assert not any(i.severity == "warning" and ("external" in i.message or "'note'" in i.message) for i in res.issues)
 
 
 def test_undeclared_endpoint_keeps_legacy_taskid_placeholder_with_warning() -> None:

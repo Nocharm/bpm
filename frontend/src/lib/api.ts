@@ -3649,23 +3649,13 @@ export interface InterviewFileReport {
   name: string;
   ok: boolean; // false = error 존재 — 그 파일 전체가 임포트에서 제외됨
   map_count: number;
-  note_count: number;
   issues: InterviewIssue[];
 }
 
-// 오너·승인자는 2026-12-14 PwC 임포트 다이어트로 빠졌다 — 서버 schemas.GovernanceField와 같은 집합
-export type GovernanceField = "department" | "notes";
+// 오너·승인자·임포트 노트는 2026-12-14 PwC 임포트 다이어트로 빠졌다 — 서버 schemas.GovernanceField와 같은 집합
+export type GovernanceField = "department";
 
 // dry-run 응답의 기존 맵 거버넌스 차이 — 체크한 (code, field)만 apply가 교체 (spec 2026-09-03 §3)
-// 임포트 노트 1건의 내용 차이 — field="notes" 행이 git diff식 요약으로 펼쳐 보여준다
-export interface NoteChange {
-  op: "added" | "removed" | "changed";
-  kind: string;
-  title: string;
-  text: string; // 적용 뒤 남을 본문 — removed는 사라질 기존 본문
-  prev_text: string; // changed의 기존 본문, 그 외 ""
-}
-
 export interface GovernanceDiff {
   code: string;
   name: string;
@@ -3673,10 +3663,6 @@ export interface GovernanceDiff {
   current: string;
   delivered: string;
   applied: boolean;
-  // 화면 기본 체크 — notes만 True일 수 있다(고친 임포트 노트가 없으면 현행처럼 교체) (followups §3)
-  default_checked?: boolean;
-  // field="notes" 전용 — 내용이 같은 스코프는 서버가 행 자체를 안 내려보내므로 항상 1건 이상이다
-  note_changes?: NoteChange[];
 }
 
 export interface GovernanceDecision {
@@ -3706,71 +3692,6 @@ export function importInterview(body: {
     method: "POST",
     body: JSON.stringify(body),
   });
-}
-
-export interface MapNote {
-  id: number;
-  kind: string; // exception | voc | rule_basis | ...
-  title: string | null;
-  text: string;
-  node_id: string | null;
-  source: string; // consultant-import | user
-  delivery_label?: string | null;
-  created_at: string;
-  // 사람이 고친 시각 — 임포트 노트는 source 유지 + edited_at (design 2026-09-03 followups §3)
-  edited_at?: string | null;
-}
-
-export interface MapNoteBody {
-  kind: string;
-  title?: string | null;
-  text: string;
-}
-
-export interface CategoryNotes {
-  can_edit: boolean;
-  notes: MapNote[];
-}
-
-// 맵 노트 — 열람은 viewer 이상, 쓰기는 오너 (design 2026-08-18 §5, 2026-09-03 followups §3).
-export function getMapNotes(mapId: number): Promise<MapNote[]> {
-  return request<MapNote[]>(`/maps/${mapId}/notes`);
-}
-
-export function createMapNote(mapId: number, body: MapNoteBody): Promise<MapNote> {
-  return request<MapNote>(`/maps/${mapId}/notes`, { method: "POST", body: JSON.stringify(body) });
-}
-
-export function updateMapNote(mapId: number, noteId: number, body: Partial<MapNoteBody>): Promise<MapNote> {
-  return request<MapNote>(`/maps/${mapId}/notes/${noteId}`, { method: "PATCH", body: JSON.stringify(body) });
-}
-
-export function deleteMapNote(mapId: number, noteId: number): Promise<void> {
-  return request<void>(`/maps/${mapId}/notes/${noteId}`, { method: "DELETE" });
-}
-
-// L5 스코프 노트 — 열람 전원, 쓰기는 체인 권한자/sysadmin(can_edit) (design 2026-09-03 followups §3).
-export function getCategoryNotes(categoryId: number): Promise<CategoryNotes> {
-  return request<CategoryNotes>(`/categories/${categoryId}/notes`);
-}
-
-export function createCategoryNote(categoryId: number, body: MapNoteBody): Promise<MapNote> {
-  return request<MapNote>(`/categories/${categoryId}/notes`, { method: "POST", body: JSON.stringify(body) });
-}
-
-export function updateCategoryNote(
-  categoryId: number,
-  noteId: number,
-  body: Partial<MapNoteBody>,
-): Promise<MapNote> {
-  return request<MapNote>(`/categories/${categoryId}/notes/${noteId}`, {
-    method: "PATCH",
-    body: JSON.stringify(body),
-  });
-}
-
-export function deleteCategoryNote(categoryId: number, noteId: number): Promise<void> {
-  return request<void>(`/categories/${categoryId}/notes/${noteId}`, { method: "DELETE" });
 }
 
 // ---- 실행 체크(Run) — 게시본 위에서 단계를 체크하며 진행하는 실행 (design 2026-11-04 run-check) ----

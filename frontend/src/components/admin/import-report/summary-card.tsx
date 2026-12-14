@@ -1,6 +1,6 @@
 "use client";
 
-// 요약 카드 — 리포트 좌상단 강조 섹션(액센트 틴트 그라데이션). 생성/경고/노트/연계/외부 L6/거버넌스 6셀로 하단 집계를 흡수한다.
+// 요약 카드 — 리포트 좌상단 강조 섹션(액센트 틴트 그라데이션). 생성/경고/연계/외부 L6/거버넌스 5셀(윗줄 3·아랫줄 2)로 하단 집계를 흡수한다.
 
 import { ClipboardList } from "lucide-react";
 import type { ReactNode } from "react";
@@ -53,7 +53,6 @@ export function ImportSummaryCard({
       }),
       tone: errors > 0 ? "text-error" : warnings > 0 ? "text-changed" : "",
     },
-    { key: "notes", label: t("framework.interviewNotes"), value: n("notes"), sub: t("framework.report.cellNotesSub") },
     {
       key: "linkage",
       label: t("framework.interviewLinkage"),
@@ -100,13 +99,14 @@ export function ImportSummaryCard({
         </span>
         <InfoTip text={t("framework.report.summaryTip")} dataId="interview-report-summary-info" />
       </header>
-      <div className="grid grid-cols-3">
+      {/* 6칸 격자에 윗줄 3셀(2칸씩)·아랫줄 2셀(3칸씩) — 셀 5개가 빈 칸 없이 두 줄을 채운다 */}
+      <div className="grid grid-cols-6">
         {cells.map((cell, i) => (
           <div
             key={cell.key}
             data-id={`interview-summary-${cell.key}`}
-            className={`flex flex-col gap-0.5 px-2.5 py-2 ${i % 3 !== 2 ? "border-r border-accent/15" : ""} ${
-              i >= 3 ? "border-t border-accent/15" : ""
+            className={`flex flex-col gap-0.5 px-2.5 py-2 ${i < 3 ? "col-span-2" : "col-span-3 border-t border-accent/15"} ${
+              i === 2 || i === cells.length - 1 ? "" : "border-r border-accent/15"
             }`}
           >
             <span className="text-fine text-ink-tertiary">{cell.label}</span>

@@ -338,7 +338,7 @@ export function ImportFileCard({
           </Tooltip>
         </div>
         <span className="col-span-2 text-fine text-ink-tertiary">
-          {t("framework.report.fileCounts", { maps: file.map_count, notes: file.note_count })}
+          {t("framework.report.fileCounts", { maps: file.map_count })}
         </span>
       </div>
 

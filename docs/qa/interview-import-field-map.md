@@ -19,11 +19,11 @@
 | `framework.categories[]` | `process_categories` 업서트(code 기준 멱등, 개명 안전) |
 | `l5.nodeCode` | 이번 파일 전체 맵의 소속 카테고리. categories에 없으면 **파일 error** |
 | `l5.label` | 미사용 — 카테고리 이름은 `framework.categories`가 진실 |
-| `relations.entry` | L5 스코프 노트(kind=`entry`, title=`Entry (triggerType)`, 본문=`label`) + 진입 L6를 연계 캔버스 **첫 자리**로 |
+| `relations.entry` | 진입 L6를 연계 캔버스 **첫 자리**로. `triggerType`·`label`은 검증만 하고 싣지 않는다(착지면이던 L5 노트는 2026-12-14 제거) |
 | `relations.edges[]` | **L5 연계 캔버스 엣지**(SP 노드 사이). `label`+`condition`이 엣지 라벨 |
 | `relations.nodes[]` (0.5 선택, 2026-11-12) | **L5 연계 캔버스의 판단·끝 노드** — `kind`=`decision`\|`end`, `label`=제목, 계보키 `make_node_id(홈L5, "__node__"+id)`(재전달 무중복). 엣지 끝점이 `id`로 가리키고, 선언 판단의 출구는 자동 분기 노드 없이 그 노드에서 바로 나간다. 끝은 캔버스에 끝이 없었을 때 선언 순서 첫 노드가 대표 끝. 엣지가 가리키지 않는 선언은 만들지 않는다. 계약: `docs/samples/interview-json-0.5.md` §2-4 |
 | `rows[]` | 맵 1건씩 — `consultant_code=taskId`, `name=l6`, `category=l5.nodeCode` |
-| `externalTasks[]` (0.5) | 타 L5의 L6 참조 레지스트리 — 엣지 끝점이 `refId`면 **L5 연계 캔버스 플레이스홀더 SP 노드**(`title=l6`∥`(L6 unspecified) L5명`, `placeholder_category_id=l5.nodeCode의 카테고리`, 계보키 `__ext__|홈L5|refId`). 그 L5에 정규화 이름 정확 일치 라이브 맵이 1개면 실 노드로 직결. `note`는 홈 L5 노트(kind=`external`). 계약: `docs/samples/interview-json-0.5.md` |
+| `externalTasks[]` (0.5) | 타 L5의 L6 참조 레지스트리 — 엣지 끝점이 `refId`면 **L5 연계 캔버스 플레이스홀더 SP 노드**(`title=l6`∥`(L6 unspecified) L5명`, `placeholder_category_id=l5.nodeCode의 카테고리`, 계보키 `__ext__|홈L5|refId`). 그 L5에 정규화 이름 정확 일치 라이브 맵이 1개면 실 노드로 직결. `note`는 받기만 하고 버린다(L5 노트 2026-12-14 제거). 계약: `docs/samples/interview-json-0.5.md` |
 | `framework.categories[]` 중 홈 체인 밖 (0.5) | 외부 계보 — **없을 때만 생성**(있으면 name/level/parent/sort 불변). 부모가 파일에 없으면 경고 후 제외 |
 | (후차 해소 알림, 0.5) | 자리표가 자동 연결되면 `fw_external_linked` 알림 — 캔버스 L5 직속·조상 관리자 ∪ 연결된 맵 L5 직속·조상 관리자(그룹은 멤버 확장), 실행자 제외. payload `map_name`(캔버스)·`from_name`(전달 L5)·`to_name`(연결 L6들)·`count`. 인박스 카테고리=subprocess. 같은 트랜잭션에 캔버스 draft `VersionEvent(external_linked, note=연결 제목들)`. dry-run은 rollback으로 미생성 |
 
@@ -151,7 +151,7 @@ dry-run 경고를 반드시 읽어야 하는 지점.
 | 같은 `src→dst` 엣지가 두 번 | 뒤 엣지가 버려진다(라벨도 함께) | `duplicate edge ... dropped` |
 | **맵 이름이 기존 맵과 중복** | 차단하지 않는다 — 양쪽 다 살아남는다 | `duplicate map name ...` |
 | **휴지통에 있는 맵과 같은 taskId** | 파일 error — 되살리지 않는다 | `map is in trash` |
-| **기존 맵에 새 department · 바뀐 임포트 노트** | **자동 적용되지 않는다** — 리포트 "Governance changes" 섹션에서 교체(Replace)로 고른 것만 교체, 유지(Keep)는 현재값 유지(2026-09-03; 2026-09-08부터 체크박스 대신 드롭다운, 굵은 값 = 적용 뒤 값. 오너·승인자 행은 2026-12-14 폐지) | governance 차이 행 + 교체 선택 시 `governance` 리포트 행 |
+| **기존 맵에 새 department** | **자동 적용되지 않는다** — 리포트 "Governance changes" 섹션에서 교체(Replace)로 고른 것만 교체, 유지(Keep)는 현재값 유지(2026-09-03; 2026-09-08부터 체크박스 대신 드롭다운, 굵은 값 = 적용 뒤 값. 오너·승인자·임포트 노트 행은 2026-12-14 폐지) | governance 차이 행 + 교체 선택 시 `governance` 리포트 행 |
 | **`sp_gmp`(검토 선정값)** | 재전달이 절대 못 덮는다 — `gmp`는 fallback 컬럼에만 | 없음(설계 의도) |
 | **내용이 같은 재임포트** | `unchanged`로 끝나 **좌표·엣지 변이 갱신되지 않는다**(레이아웃은 시그니처 밖) | 없음 — 재정렬하려면 내용이 바뀌거나 에디터 "자동 정렬" |
 | **동명 IO 항목이 여러 상류에 있음** | 최근접 상류 **하나만** 연결된다(한 항목=링크 1개) | 없음 |

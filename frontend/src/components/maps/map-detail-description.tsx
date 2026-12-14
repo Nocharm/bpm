@@ -1,7 +1,6 @@
 "use client";
 
-// 홈 맵 상세 — 설명 섹션. 헤더(아이콘·제목) + 고정 높이 클립(넘치면 페이드·펼치기). 상단 3:2 행에서 노트 섹션과
-// 나란히 놓이며 같은 접힘 높이를 쓴다 (사용자 결정 2026-09-09, 목업 v5).
+// 홈 맵 상세 — 설명 섹션. 헤더(아이콘·제목) + 고정 높이 클립(넘치면 페이드·펼치기). 상단 전체 폭 (목업 v5, 옆 노트 섹션은 2026-12-14 제거).
 
 import { AlignLeft } from "lucide-react";
 import { useState } from "react";
@@ -10,12 +9,12 @@ import { ClipBody, ClipToggle, useClipOverflow } from "@/components/clip-body";
 import { SectionHeader } from "@/components/section-header";
 import { useI18n } from "@/lib/i18n";
 
-// 접힘 본문 높이(px) — 노트 카드 한 장 반쯤(사용자 지시 2026-09-09: 처음 안의 절반). 설명·노트 두 섹션이 공유해 3:2 행의 키가 맞는다
+// 접힘 본문 높이(px) — 처음 안의 절반(사용자 지시 2026-09-09). 바꾸면 홈 상세에서 서브프로세스 정보가 시작하는 높이가 달라진다
 export const DETAIL_CLIP_HEIGHT_PX = 136;
 
 interface MapDetailDescriptionProps {
   description: string | null | undefined;
-  // 접힘은 부모가 통제 — 이 헤더의 체브론이 옆 노트 섹션까지 같이 접는다 (사용자 지시 2026-09-09)
+  // 접힘은 부모(map-detail-card)가 통제
   collapsed: boolean;
   onToggle: () => void;
 }

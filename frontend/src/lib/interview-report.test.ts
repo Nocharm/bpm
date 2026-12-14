@@ -216,13 +216,13 @@ describe("groupGovernanceDiffs", () => {
     code, name, field, current: "x", delivered: "y", applied: false,
   });
 
-  it("groups by map in first-seen order and orders fields department→notes", () => {
+  it("groups by map in first-seen order", () => {
     const groups = groupGovernanceDiffs([
-      diff("t2", "notes"), diff("t1", "department"), diff("t2", "department"),
+      diff("t2", "department", "map t2"), diff("t1", "department"),
     ]);
     expect(groups.map((g) => g.code)).toEqual(["t2", "t1"]);
     expect(groups[0].name).toBe("map t2");
-    expect(groups[0].diffs.map((d) => d.field)).toEqual(["department", "notes"]);
+    expect(groups[0].diffs.map((d) => d.field)).toEqual(["department"]);
     expect(groups[1].diffs.map((d) => d.field)).toEqual(["department"]);
   });
 
