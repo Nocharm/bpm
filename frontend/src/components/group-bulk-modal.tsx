@@ -29,10 +29,10 @@ import { PARAM_ICON } from "@/components/param-icons";
 import { ParamInput } from "@/components/param-input";
 import { SearchSelect } from "@/components/search-select";
 import { SuggestInput } from "@/components/suggest-input";
-import { getEligibleAssignees, type EligibleAssignees } from "@/lib/api";
+import { getEligibleAssignees, type Catalogs, type EligibleAssignees } from "@/lib/api";
 import { addAssignee, formatAssignees, parseAssignees } from "@/lib/assignee";
 import { canBulkEditField, isBulkParamField, isSingleValuedBulkField, type BulkDetailField } from "@/lib/bulk-params";
-import { useCatalogs } from "@/lib/catalogs";
+import { commitRole, commitSystem, useCatalogs } from "@/lib/catalogs";
 import { useI18n } from "@/lib/i18n";
 import { buildAssigneeOptions, buildDepartmentOptions } from "@/lib/korean-dept";
 import { formatParamValue, PARAM_FIELDS, PARAM_LABEL_KEY, type ParamField } from "@/lib/params";
@@ -111,6 +111,14 @@ const POLICY_META: { key: BulkPolicy; icon: LucideIcon }[] = [
 // system은 원문 그대로. 편집 입력은 ParamInput이 담당.
 const displayAttrValue = (field: BulkAttrField, raw: string): string =>
   isBulkParamField(field) ? formatParamValue(field, raw) || raw : raw;
+
+// 시스템·역할은 인스펙터와 같은 카탈로그 커밋 규칙(별칭·대소문자 → 정식 표기, 목록 밖 → trim한 입력값)을 거쳐 쓴다.
+// 덧붙이기는 새 값만 커밋한 뒤 잇는다(이어 붙인 전체를 커밋하면 목록 일치를 놓친다)
+const commitAttrValue = (field: BulkAttrField, raw: string, catalogs: Catalogs): string => {
+  if (field === "system") return commitSystem(raw, catalogs.systems);
+  if (field === "assignee_role") return commitRole(raw, catalogs.assignee_roles);
+  return raw;
+};
 
 export interface BulkMember {
   id: string;
@@ -459,25 +467,26 @@ export function GroupBulkModal({
       finish(members.map((m) => ({ id: m.id, value: "" })));
       return;
     }
+    const committed = commitAttrValue(attrField, value, catalogs);
     if (!hasConflict) {
-      finish(members.map((m) => ({ id: m.id, value })));
+      finish(members.map((m) => ({ id: m.id, value: committed })));
       return;
     }
     if (effectivePolicy === null) return;
     if (effectivePolicy === "individual") {
       const base = members
         .filter((m) => getExistingAttrRaw(m, attrField).trim() === "")
-        .map((m) => ({ id: m.id, value }));
+        .map((m) => ({ id: m.id, value: committed }));
       setWizard({ step: 0, resolved: base });
       return;
     }
     const updates = members.flatMap<Update>((m) => {
       const existing = getExistingAttrRaw(m, attrField).trim();
-      if (existing === "") return [{ id: m.id, value }];
-      if (m[attrField].trim() === value.trim()) return []; // 동일 값(비용은 같은 통화) — 자동 스킵
-      if (effectivePolicy === "replace") return [{ id: m.id, value }];
+      if (existing === "") return [{ id: m.id, value: committed }];
+      if (m[attrField].trim() === committed.trim()) return []; // 동일 값(비용은 같은 통화) — 자동 스킵
+      if (effectivePolicy === "replace") return [{ id: m.id, value: committed }];
       if (effectivePolicy === "append")
-        return [{ id: m.id, value: appendAttrValue(attrField, m[attrField], value) }];
+        return [{ id: m.id, value: appendAttrValue(attrField, m[attrField], committed) }];
       return []; // skip
     });
     finish(updates);
@@ -485,11 +494,12 @@ export function GroupBulkModal({
 
   const resolveStep = (choice: "replace" | "append" | "skip") => {
     if (!wizard || !attrField) return;
+    const committed = commitAttrValue(attrField, value, catalogs);
     const member = attrConflicts[wizard.step];
     const resolved = [...wizard.resolved];
-    if (choice === "replace") resolved.push({ id: member.id, value });
+    if (choice === "replace") resolved.push({ id: member.id, value: committed });
     else if (choice === "append")
-      resolved.push({ id: member.id, value: appendAttrValue(attrField, member[attrField], value) });
+      resolved.push({ id: member.id, value: appendAttrValue(attrField, member[attrField], committed) });
     // skip → 추가 안 함
     const next = wizard.step + 1;
     if (next >= attrConflicts.length) {
