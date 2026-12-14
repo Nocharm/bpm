@@ -3627,7 +3627,8 @@ const en = {
   "apiError.spDesignationPending": "A registration request is already pending for this map.",
   "apiError.backupRequestBlocked": "The backup request could not be written. Recreate the db-backup service on the server (docker compose up -d --force-recreate db-backup).",
   "apiError.choosePrimaryEnd": "This map has several end nodes. Turn on Primary end for one of them before requesting approval.",
-  "apiError.valuesStandardized": "An administrator standardized values in this version after you opened it. Reload the page to keep editing.",
+  "apiError.valuesStandardized": "An administrator standardized values in this version after you opened it. Save again to apply the standard values and keep your edits.",
+  "editor.valuesStandardizedRebased": "An administrator standardized values in this version. Applied {count} standard value(s) and saved your edits.",
   "apiError.requestFailed": "Request failed (HTTP {status})",
 } as const;
 
@@ -7252,7 +7253,8 @@ const ko: Record<MessageKey, string> = {
   "apiError.spDesignationPending": "이미 이 맵의 등록 요청이 승인 대기 중입니다.",
   "apiError.backupRequestBlocked": "백업 요청을 쓰지 못했습니다. 서버에서 db-backup 서비스를 다시 만들어 주세요(docker compose up -d --force-recreate db-backup).",
   "apiError.choosePrimaryEnd": "끝 노드가 여러 개입니다. 승인을 요청하기 전에 그중 하나의 대표 끝을 켜 주세요.",
-  "apiError.valuesStandardized": "연 뒤에 관리자가 이 버전의 값을 표준화했습니다. 페이지를 새로고침한 뒤 이어서 편집하세요.",
+  "apiError.valuesStandardized": "연 뒤에 관리자가 이 버전의 값을 표준화했습니다. 다시 저장하면 표준값을 반영하고 편집 내용을 저장합니다.",
+  "editor.valuesStandardizedRebased": "관리자가 이 버전의 값을 표준화해 표준값 {count}개를 반영하고 편집 내용을 저장했습니다.",
   "apiError.requestFailed": "요청이 실패했습니다 (HTTP {status})",
 };
 

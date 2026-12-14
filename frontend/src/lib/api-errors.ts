@@ -25,6 +25,14 @@ export function isCanvasRepointedError(err: unknown): boolean {
 // 실제 응답을 못 받고 재시도할 때, 직전 시도가 서버엔 이미 반영됐을 가능성을 "이미 처리됨"으로 구분한다.
 export const SLOT_CHANGE_PENDING_DETAIL_PREFIX = "a slot change is already pending";
 
+// 그래프 PUT 409 — 읽은 뒤 관리자가 카탈로그 값을 표준화함(backend app/routers/graph.py replace_graph).
+// 에디터 저장이 이 409면 서버 값을 다시 읽어 맞춘 뒤 한 번 더 저장한다(lib/standardized-rebase.ts)
+export const VALUES_STANDARDIZED_DETAIL_PREFIX = "values were standardized";
+
+export function isValuesStandardizedError(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 409 && getApiErrorDetail(err).startsWith(VALUES_STANDARDIZED_DETAIL_PREFIX);
+}
+
 export function isSlotChangePendingError(err: unknown): boolean {
   return err instanceof ApiError && err.status === 409 && getApiErrorDetail(err).startsWith(SLOT_CHANGE_PENDING_DETAIL_PREFIX);
 }
@@ -46,8 +54,7 @@ const DETAIL_PREFIX_MAP: [string, MessageKey][] = [
   ["a designation request is already pending", "apiError.spDesignationPending"],
   ["backup request could not be written", "apiError.backupRequestBlocked"],
   ["choose a primary end", "apiError.choosePrimaryEnd"],
-  // 그래프 PUT 409 — 읽은 뒤 관리자가 카탈로그 값을 표준화함(backend app/routers/graph.py replace_graph)
-  ["values were standardized", "apiError.valuesStandardized"],
+  [VALUES_STANDARDIZED_DETAIL_PREFIX, "apiError.valuesStandardized"],
 ];
 
 export function humanizeApiError(err: unknown, t: TFunc): string {

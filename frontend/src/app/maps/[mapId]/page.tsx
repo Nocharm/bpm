@@ -307,7 +307,8 @@ import {
   type WorkflowState,
 } from "@/lib/api";
 import type { MessageKey } from "@/lib/i18n-messages";
-import { humanizeApiError, isCanvasRepointedError, PERMISSION_PENDING_DETAIL_PREFIX } from "@/lib/api-errors";
+import { humanizeApiError, isCanvasRepointedError, isValuesStandardizedError, PERMISSION_PENDING_DETAIL_PREFIX } from "@/lib/api-errors";
+import { buildStandardizedBaseline, rebaseStandardizedValues, type StandardizedBaseline } from "@/lib/standardized-rebase";
 import { buildDownloadName } from "@/lib/download-name";
 import {
   exportCanvasPng,
@@ -2244,6 +2245,8 @@ function MapEditor({ mapId }: { mapId: number }) {
   // 루트 그래프를 읽을 때 받은 값 표준화 rev — 저장 때 돌려보내 관리자 일괄 표준화 뒤의 낡은 되쓰기를 409로 막는다.
   // 버전 id와 함께 들어 다른 버전의 rev를 보내지 않는다 (design 2026-12-14 §E)
   const standardizedRevRef = useRef<StandardizedRev | null>(null);
+  // 마지막으로 서버와 맞춘 시스템·역할 값 — 표준화 409 때 사용자가 손대지 않은 값만 서버 값으로 덮는 기준
+  const standardizedBaselineRef = useRef<StandardizedBaseline>(new Map());
 
   // ── 저장 ──────────────────────────────────────────────
 
@@ -2261,13 +2264,32 @@ function MapEditor({ mapId }: { mapId: number }) {
       autoSaveTimerRef.current = null;
     }
     setSaveState("saving");
+    const putGraph = () => saveGraph(
+      versionId,
+      buildGraph(nodesRef.current, edgesRef.current, groupsRef.current),
+      pickBaseStandardizedRev(standardizedRevRef.current, versionId),
+    );
     try {
-      const saved = await saveGraph(
-        versionId,
-        buildGraph(nodesRef.current, edgesRef.current, groupsRef.current),
-        pickBaseStandardizedRev(standardizedRevRef.current, versionId),
-      );
+      let saved: Graph;
+      try {
+        saved = await putGraph();
+      } catch (err) {
+        if (!isValuesStandardizedError(err)) throw err;
+        // 연 뒤 관리자가 값을 표준화함 — 새로고침 없이 회복한다. 서버 그래프를 다시 읽어 사용자가 손대지 않은
+        // 시스템·역할만 표준값으로 덮고 새 rev로 한 번 더 저장한다(다른 편집은 유지). 또 409면 아래 배너로.
+        const latest = await getGraph(versionId);
+        const { nodes: rebased, changed } = rebaseStandardizedValues(
+          nodesRef.current, standardizedBaselineRef.current, latest.nodes,
+        );
+        nodesRef.current = rebased; // 다음 PUT이 바로 읽는다 — 미러 effect는 렌더 뒤라 기다리지 않는다
+        setNodes(rebased);
+        standardizedRevRef.current = { versionId, rev: latest.standardized_rev ?? 0 };
+        standardizedBaselineRef.current = buildStandardizedBaseline(latest.nodes);
+        saved = await putGraph();
+        showToast(t("editor.valuesStandardizedRebased", { count: changed }));
+      }
       standardizedRevRef.current = { versionId, rev: saved.standardized_rev ?? 0 };
+      standardizedBaselineRef.current = buildStandardizedBaseline(saved.nodes);
       dirtyRef.current = false;
       setSaveState("saved");
       setSaveErrorDetail(null); // 저장 성공 — 실패 상세 배너 해제
@@ -2284,7 +2306,7 @@ function MapEditor({ mapId }: { mapId: number }) {
       }
       throw err;
     }
-  }, [versionId, readOnly, refreshFullGraph, showToast, t]);
+  }, [versionId, readOnly, refreshFullGraph, setNodes, showToast, t]);
 
   const scheduleAutoSave = useCallback(() => {
     // 미리보기 중에는 자동 저장 생략 — Apply 전 자동 영속화 방지
@@ -2552,6 +2574,7 @@ function MapEditor({ mapId }: { mapId: number }) {
     try {
       const saved = await saveGraph(versionId, payload, pickBaseStandardizedRev(standardizedRevRef.current, versionId));
       standardizedRevRef.current = { versionId, rev: saved.standardized_rev ?? 0 };
+      standardizedBaselineRef.current = buildStandardizedBaseline(saved.nodes);
       previewRef.current = null;
       setPreviewSource(null);
       setImportOrigin(null);
@@ -3127,6 +3150,7 @@ function MapEditor({ mapId }: { mapId: number }) {
             return;
           }
           standardizedRevRef.current = { versionId, rev: graph.standardized_rev ?? 0 };
+          standardizedBaselineRef.current = buildStandardizedBaseline(graph.nodes);
           // 로드 정합화 — 원본 소실 링크 해산·드리프트한 미러 텍스트 치유 (io-linking §5).
           // 읽기전용이면 scheduleAutoSave가 자체 게이트로 무시하므로 메모리 치유만 남는다.
           const { nodes: reconciled, changed } = propagateIoLinks(
