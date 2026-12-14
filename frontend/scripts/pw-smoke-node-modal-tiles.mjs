@@ -106,7 +106,7 @@ try {
   const modalWidth = (await page.locator('[data-id="node-summary-body"]').boundingBox())?.width ?? 0;
   // 바디는 카드 안쪽(보더 1px×2 제외) — 512 카드면 510
   check("modal width matches the 512px designation modal", Math.abs(modalWidth - 510) <= 2, `w=${modalWidth}`);
-  // 편집 타일은 role=button div — 안에 부서 필·원문 메모 버튼이 중첩된다
+  // 편집 타일은 role=button div — 안에 부서 필 버튼이 중첩된다
   const deptTag = await page.locator('[data-id="summary-tile-department"]').evaluate((el) => `${el.tagName}:${el.getAttribute("role")}:${getComputedStyle(el).gridColumn}`);
   check("department is a clickable wide tile", deptTag.startsWith("DIV:button") && /span 2/.test(deptTag), deptTag);
   await shot(page, "edit-modal-tiles");
@@ -135,36 +135,6 @@ try {
   await page.waitForTimeout(150);
   const sysTile = await page.locator('[data-id="summary-tile-system"]').textContent();
   check("inspector edit shows up in the modal tile right away", (sysTile ?? "").includes(sysText), sysTile ?? "");
-  // 시스템 타일 호버 → 원문 메모 아이콘 → 메모 입력(노드 system_fallback)
-  await page.locator('[data-id="summary-tile-system"]').hover();
-  await page.locator('[data-id="summary-tile-note-icon-system"]').click();
-  const notePopover = await page.locator('[data-id="summary-tile-note-icon-system-popover"]').waitFor({ state: "visible", timeout: 5000 }).then(() => true).catch(() => false);
-  // 임포트된 노드는 원문이 이미 있어 보기 모드로 열린다 — 그땐 '노트 수정'으로 편집 모드 진입
-  const noteEditBtn = page.locator('[data-id="summary-tile-note-icon-system-edit-btn"]');
-  if ((await noteEditBtn.count()) > 0) await noteEditBtn.click();
-  const noteEdit = page.locator('[data-id="summary-tile-note-icon-system-edit"]');
-  const noteOpened = await noteEdit.waitFor({ state: "visible", timeout: 5000 }).then(() => true).catch(() => false);
-  check("hovering the system tile swaps to a note icon that opens the note editor", notePopover && noteOpened);
-  await noteEdit.fill(`note-${stamp}`);
-  await page.locator('[data-id="summary-tile-note-icon-system-commit"]').click();
-  await page.waitForSelector('[data-id="summary-tile-note-icon-system-popover"]', { state: "detached", timeout: 5000 });
-  check("saving the note keeps the node modal open (no tile popover opened)", (await page.locator('[data-id="summary-tile-popover-system"]').count()) === 0);
-  await page.mouse.move(10, 10); // 호버 해제 — 점은 호버 전에도 보여야 한다
-  check("a tile with a note shows a small dot before hover", (await page.locator('[data-id="summary-tile-note-icon-system-dot"]').count()) === 1);
-  await page.locator('[data-id="summary-tile-system"]').hover();
-  await page.waitForTimeout(250);
-  const dotOpacity = await page.locator('[data-id="summary-tile-note-icon-system-dot"]').evaluate((el) => getComputedStyle(el).opacity);
-  const hoveredTileBg = await page.locator('[data-id="summary-tile-system"]').evaluate((el) => getComputedStyle(el).backgroundColor);
-  check("note dot fades and the tile turns white while hovered", Number(dotOpacity) < 0.5 && /255,\s*255,\s*255/.test(hoveredTileBg), `${dotOpacity} ${hoveredTileBg}`);
-  await page.mouse.move(10, 10);
-  // 시스템 팝오버 안에도 메모 칸
-  await page.locator('[data-id="summary-tile-system"]').click();
-  await page.waitForSelector('[data-id="summary-tile-popover-system"]', { timeout: 5000 });
-  const noteInPopover = await page.locator('[data-id="summary-tile-note-system"]').inputValue().catch(() => null);
-  check("system popover carries the interview note field", noteInPopover === `note-${stamp}`, noteInPopover ?? "none");
-  await shot(page, "popover-system-note");
-  await page.locator('[data-id="summary-tile-popover-system-cancel"]').click();
-
   await page.locator('[data-id="summary-tile-cost"]').click();
   await page.waitForSelector('[data-id="summary-tile-popover-cost"]', { timeout: 5000 });
   await page.locator('[data-id="summary-tile-cost-unit-usd"]').click();
@@ -250,13 +220,13 @@ try {
   const saved = await api(`/versions/${draft.id}/graph`);
   const savedNode = saved.nodes.find((n) => n.id === processNode.id);
   check(
-    "live edits persisted duration/cost_usd/department/assignee/input/system/note",
-    savedNode?.duration === durInput && savedNode?.cost_usd === String(costVal) && savedNode?.cost_krw === "" && savedNode?.department === me.department && (savedNode?.assignee ?? "") !== "" && (savedNode?.input ?? "").includes("타일 스모크 인풋") && savedNode?.system === sysText && savedNode?.system_fallback === `note-${stamp}`,
-    `${savedNode?.duration}/${savedNode?.cost_usd}/${savedNode?.department}/${savedNode?.assignee}/${savedNode?.system}/${savedNode?.system_fallback}`,
+    "live edits persisted duration/cost_usd/department/assignee/input/system",
+    savedNode?.duration === durInput && savedNode?.cost_usd === String(costVal) && savedNode?.cost_krw === "" && savedNode?.department === me.department && (savedNode?.assignee ?? "") !== "" && (savedNode?.input ?? "").includes("타일 스모크 인풋") && savedNode?.system === sysText,
+    `${savedNode?.duration}/${savedNode?.cost_usd}/${savedNode?.department}/${savedNode?.assignee}/${savedNode?.system}`,
   );
-  // 인스펙터 BPM 속성 행 — 아이콘+라벨 문법, 시스템 행머리는 원문 메모 트리거
+  // 인스펙터 BPM 속성 행 — 아이콘+라벨 문법
   const attrIcons = await page.locator('[data-id="inspector-attrs-toggle"]').locator("xpath=..").locator("svg").count();
-  check("inspector attribute rows carry row-head icons", attrIcons >= 5 && (await page.locator('[data-id="inspector-system-hint"]').count()) === 1, `icons=${attrIcons}`);
+  check("inspector attribute rows carry row-head icons", attrIcons >= 5, `icons=${attrIcons}`);
 
   // ── 1b) Subprocess 탭(draft 열림) — 게시본이 아니라는 워터마크 + 게시본으로 이동(수정 자리) ────
   await page.locator('button[aria-label="Subprocess"]').first().click();
@@ -347,33 +317,10 @@ try {
   check("Subprocess tab lists designation value tiles", usageTiles >= 3, `tiles=${usageTiles}`);
   const usageLayout = await page.locator('[data-id="sp-usage-param-tiles"]').evaluate((el) => getComputedStyle(el).flexDirection);
   check("Subprocess tab tiles stack in one column", usageLayout === "column", usageLayout);
-  const beforeSp = await api(`/maps/${target.id}`);
-  // 빈 값도 "미입력" 타일로 남고, 대표값 없이 원문만 있는 필드는 원문을 임시값 스타일로 보여준다
+  // 빈 값도 "미입력" 타일로 남는다
   const emptyTiles = await page.locator('[data-id^="sp-usage-tile-"][data-filled="false"]').count();
   const emptyText = await page.locator('[data-id^="sp-usage-tile-"][data-filled="false"]').first().textContent().catch(() => "");
-  const expectedFallback = [
-    [beforeSp.sp_duration, beforeSp.sp_total_time_fallback],
-    [beforeSp.sp_touch_time, beforeSp.sp_touch_time_fallback],
-    [beforeSp.sp_system, beforeSp.sp_system_fallback],
-    [beforeSp.sp_annual_count, beforeSp.sp_frequency_fallback],
-  ].filter(([v, n]) => !(v ?? "").trim() && (n ?? "").trim()).length;
-  const fallbackTiles = await page.locator('[data-id^="sp-usage-tile-"][data-filled="fallback"]').count();
   check("Subprocess tab keeps unset values as grey 'Not set' tiles", emptyTiles >= 1 && /not set/i.test(emptyText ?? ""), `empty=${emptyTiles} "${emptyText}"`);
-  check("note-only fields show the interview note as a provisional value", fallbackTiles === expectedFallback, `fallback=${fallbackTiles} expected=${expectedFallback}`);
-  if ((beforeSp.sp_total_time_fallback ?? "") !== "" || (beforeSp.sp_frequency_fallback ?? "") !== "") {
-    const noteField = (beforeSp.sp_total_time_fallback ?? "") !== "" ? "duration" : "annual_count";
-    check("note tile shows the note dot before hover", (await page.locator(`[data-id="sp-usage-note-${noteField}-dot"]`).count()) === 1);
-    await page.locator(`[data-id="sp-usage-tile-${noteField}"]`).hover();
-    await page.locator(`[data-id="sp-usage-note-${noteField}"]`).click();
-    const notePop = await page.locator(`[data-id="sp-usage-note-${noteField}-popover"]`).waitFor({ state: "visible", timeout: 5000 }).then(() => true).catch(() => false);
-    check("hovering a tile with an interview note swaps the icon and opens the note", notePop, noteField);
-    await shot(page, "sp-usage-note");
-    // 원문 팝오버는 포커스를 잡지 않는다 — 바깥(오버레이) 클릭으로 닫는다
-    await page.mouse.click(400, 500);
-    await page.waitForSelector(`[data-id="sp-usage-note-${noteField}-popover"]`, { state: "detached", timeout: 5000 });
-  } else {
-    check("interview note icons (no fallback text in this delivery - skipped)", true);
-  }
   const usageOrder = await page.evaluate(() => {
     const linked = document.querySelector('[data-id="sp-usage-row"]')?.getBoundingClientRect().top ?? 0;
     const params = document.querySelector('[data-id="sp-usage-params"]')?.getBoundingClientRect().top ?? 0;
@@ -386,9 +333,6 @@ try {
   await expandSections(page, ["sp-designation-attrs-toggle", "sp-designation-params-toggle", "sp-designation-details-toggle"]);
   const spDeptWide = await page.locator('[data-id="sp-tile-department"]').evaluate((el) => getComputedStyle(el).gridColumn);
   check("designation modal has wide department tile", /span 2/.test(spDeptWide), spDeptWide);
-  // 원문 메모 필드 타일(시간·실작업·시스템·연간)엔 호버 메모 아이콘 — 값이 없어도 편집 모드라 추가 아이콘이 있다
-  const spNoteIcons = await page.locator('[data-id^="sp-tile-note-icon-"]:not([data-id$="-dot"])').count();
-  check("designation tiles with interview notes expose the hover note icon", spNoteIcons === 4, `icons=${spNoteIcons}`);
   const condTiles = await page.locator('[data-id="sp-tile-start_condition"], [data-id="sp-tile-end_condition"]').count();
   check("designation modal has start/end condition tiles", condTiles === 2, `tiles=${condTiles}`);
   await page.locator('[data-id="sp-tile-start_condition"]').click();

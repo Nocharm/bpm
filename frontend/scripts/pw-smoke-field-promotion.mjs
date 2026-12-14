@@ -1,9 +1,10 @@
-// 필드 승격 스모크 — QA 문서(docs/qa/2026-08-20-field-promotion-qa.md) 항목 1~22 자동 체크.
+// 필드 승격 스모크 — QA 문서(docs/qa/2026-08-20-field-promotion-qa.md) 항목 1~22 자동 체크([7] 노트·[9] 원문 폴백·[19]·[21]은 기능 제거로 삭제).
 // 실행(frontend/ 에서): BASE_URL=http://localhost:3000 node scripts/pw-smoke-field-promotion.mjs
 // 전제: backend(8000, DEV_ENFORCE_PERMISSIONS=true BPM_SYSADMINS=admin.sys)+frontend(3000) 기동,
-// reset_db 시드만(임포트는 이 스크립트가 UI로 수행). docs/lessons/browser-verification.md 준수.
+// reset_db 시드만(임포트는 이 스크립트가 API로 수행). docs/lessons/browser-verification.md 준수.
 import { chromium } from "playwright-core";
 import path from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -34,9 +35,6 @@ const api = async (p, init = {}) => {
   return res.json();
 };
 
-const chip = (page, label, count) =>
-  page.locator('[data-id="interview-import-host"]').getByText(new RegExp(`${label}\\s*${count}`)).first();
-
 // 홈 드릴다운 행(하위 열 L1~L4)·형제 열은 이름 텍스트로 고른다 — 한 레벨만 렌더되므로 오매칭이 없다
 const rowByName = (page, name) => page.locator('[data-id^="framework-row-"]').filter({ hasText: name });
 const sibByName = (page, name) => page.locator('[data-id^="framework-sib-"]').filter({ hasText: name });
@@ -48,19 +46,19 @@ async function addIoRow(page, side) {
     .click({ timeout: 3000 }).catch(() => {});
 }
 
-async function runDryRun(page) {
-  await page.goto(`${BASE}/settings`, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Categories & import" }).first().click();
-  await page.locator('[data-id="interview-import-pick"]').waitFor({ state: "visible", timeout: 10000 });
-  await page.locator('[data-id="interview-import-files"]').setInputFiles([
-    path.join(SAMPLE_DIR, "calibration-l5.json"),
-    path.join(SAMPLE_DIR, "utility-l5.json"),
-  ]);
-  await page.locator('[data-id="interview-import-file-1"]')
-    .waitFor({ state: "visible", timeout: 5000 });
-  await page.locator('[data-id="interview-import-dryrun"]').click();
-  await page.waitForSelector('[data-id="interview-import-report"]', { timeout: 20000 });
+// 설정 화면 업로드 UI는 PwC 다이어트(2026-12-14)로 제거 — 임포트는 API(apply=false가 dry-run)로 수행한다.
+async function importApi(apply) {
+  return api("/categories/import-interview", {
+    method: "POST",
+    body: JSON.stringify({
+      files: ["calibration-l5.json", "utility-l5.json"].map((n) => ({
+        name: n, content: JSON.parse(readFileSync(path.join(SAMPLE_DIR, n), "utf8")),
+      })),
+      apply,
+    }),
+  });
 }
+const countRows = (res, action) => res.rows.filter((r) => r.action === action).length;
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
 const consoleErrors = [];
@@ -78,23 +76,15 @@ try {
   page.on("pageerror", (e) => consoleErrors.push(`pageerror: ${e.message}`));
 
   // ── [1][2] 임포트: dry-run → apply → 재dry-run 멱등 ─────────────────────
-  await runDryRun(page);
-  // 2열 리포트(2026-09-08) — 파일 상태는 Lv5 필 색(data-state)으로 읽는다
-  const okBadges = await page
-    .locator('[data-id="interview-import-file-reports"] [data-id^="interview-file-lv5-"][data-state="ok"]').count();
-  // 0.5 샘플 기준(2026-09-07) — calibration 5 + utility 4 = 9맵, 노트 41건
-  const dryCreated = await chip(page, "Created", 9).isVisible().catch(() => false);
-  check("[1] dry-run: 2 files OK + Created 9", okBadges === 2 && dryCreated, `ok=${okBadges}`);
-  const dryNotes = await chip(page, "Notes", 41).isVisible().catch(() => false);
-  check("[1b] dry-run: Notes 41 (open_item/task_note/external 포함)", dryNotes);
-  await page.locator('[data-id="interview-import-apply"]').click();
-  // 적용 바의 확인 다이얼로그는 폐지됨(e3c57c1f) — 남아 있는 빌드에서만 누르고, 없으면 그대로 진행
-  await page.locator('[data-id="confirm-dialog-confirm"]').click({ timeout: 3000 }).catch(() => {});
-  await page.waitForSelector('[data-id="interview-import-report"]', { timeout: 25000 });
-  await page.locator('[data-id="interview-import-dryrun"]').click();
-  const idempotent = await chip(page, "Unchanged", 9).waitFor({ state: "visible", timeout: 15000 })
-    .then(() => true).catch(() => false);
-  check("[2] re-dry-run Unchanged 9 (idempotent)", idempotent);
+  // 0.5 샘플 기준 — calibration 5 + utility 4 = 9맵
+  const dry = await importApi(false);
+  check("[1] dry-run: 2 files OK + Created 9",
+    dry.files.length === 2 && dry.files.every((f) => f.ok) && countRows(dry, "created") === 9,
+    `ok=${dry.files.filter((f) => f.ok).length} created=${countRows(dry, "created")}`);
+  const applied = await importApi(true);
+  check("[1b] apply succeeded", applied.applied === true);
+  const again = await importApi(false);
+  check("[2] re-dry-run Unchanged 9 (idempotent)", countRows(again, "unchanged") === 9, `unchanged=${countRows(again, "unchanged")}`);
 
   // ── 임포트 결과 API 대조 — 맵/버전/그래프 ────────────────────────────────
   const maps = await api("/maps");
@@ -106,25 +96,23 @@ try {
   const calGraph = await api(`/versions/${publishedId}/graph`);
   const a01 = calGraph.nodes.find((n) => n.title === "작업지시 확인");
   // dataForm은 유일한 산출물의 자료 형식(output_forms)으로 착지 — 노드 레벨 data_form 폐기 (2026-09-03).
-  // 시스템은 카탈로그 커밋(2026-09-14) — 목록에 없는 "EAM"은 Other로 착지하고 원문은 폴백에 남는다.
-  check("[3] node landing: input/output/output_forms/system_fallback",
+  // 시스템은 카탈로그 커밋 — 목록 밖 값은 적은 그대로 저장된다(Other+원문 폴백 폐기, 2026-12-14).
+  check("[3] node landing: input/output/output_forms/system as typed",
     a01?.input === "그 주 작업지시" && a01?.output === "대상 계측기와 측정 범위"
-      && a01?.output_forms === "structured" && a01?.data_form === undefined && a01?.system === "Other" && a01?.system_fallback === "EAM");
-  const descOk = a01?.description.includes("Quote:")
-    && !/Input:|Output:|System:|Data form:/.test(a01?.description ?? "");
-  check("[4] node description KV shrunk (Quote only)", descOk, (a01?.description ?? "").slice(0, 60));
+      && a01?.output_forms === "structured" && a01?.data_form === undefined && a01?.system === "EAM");
+  // Quote 줄은 어댑터 키 제거로 더는 생기지 않는다 — 구조화된 필드가 설명에 KV로 새지 않는지만 본다
+  const descOk = !/Input:|Output:|System:|Data form:|Quote:/.test(a01?.description ?? "");
+  check("[4] node description has no KV lines", descOk, (a01?.description ?? "").slice(0, 60));
   // artifact_role 잔류 복원 (점검 2026-08-24) — 기록성 키 2종만 [Interview]에 남는다
   check("[5] map [Interview] = Owner role + Artifact role",
     calDetail.description === "[Interview]\nOwner role: 교정 담당자\nArtifact role: deliverable",
     calDetail.description);
-  check("[landing] map fields: conditions/touch/gmp fallback",
+  check("[landing] map fields: conditions/touch/system",
     calDetail.sp_start_condition?.startsWith("교정 주기 도래")
       && calDetail.sp_end_condition === "준비 목록 나오면 끝"
       && calDetail.sp_touch_time === "1"  // 60분 → 1.00 → 응답 경계 정규화가 "1"로 표준화
       && calDetail.sp_gmp === null
-      && (calDetail.sp_gmp_fallback ?? "").includes("GMP 문서")
-      && calDetail.sp_frequency_fallback === "주 1회"
-      && calDetail.sp_system_fallback === "EAM");
+      && calDetail.sp_system === "EAM");
 
   // ── [17][18][19] 설정 서브프로세스 섹션 타일(종전 Conditions & GMP 카드, 2026-10-01 통합) ──────
   await page.goto(`${BASE}/maps/${calMap.id}/settings`, { waitUntil: "networkidle" });
@@ -134,11 +122,6 @@ try {
   check("[17] settings tiles render with imported prefill",
     cardVisible && startPrefill.includes("교정 주기 도래"), startPrefill.slice(0, 40));
   await page.locator('[data-id="sp-tile-gmp"]').hover();
-  await page.locator('[data-id="sp-note-gmp"]').click();
-  const gmpHintText = (await page.locator('[data-id="sp-note-gmp-popover"]').textContent()) ?? "";
-  check("[19] gmp fallback popover shows raw text", gmpHintText.includes("GMP 문서 맞음"));
-  await page.keyboard.press("Escape");
-  await page.mouse.click(5, 5);
   await page.locator('[data-id="sp-tile-gmp"]').click();
   await page.locator('[data-id="sp-gmp-option-direct"]').click();
   await page.keyboard.press("Enter");
@@ -168,22 +151,7 @@ try {
     ioText.includes("Start condition") && ioText.includes("준비 목록 나오면 끝") && ioText.includes("1h"));
   check("[18b] detail card GMP badge", ioText.includes("GMP Direct"));
 
-  // ── [7] Notes — task_note 포함 4행 ──────────────────────────────────────
-  await page.locator('[data-id="map-notes-section"]:visible').first()
-    .waitFor({ state: "visible", timeout: 10000 });
-  // 노트는 기본 접힘 아코디언(2026-08-20) — 행 단언 전에 펼침
-  await page.locator('[data-id="map-notes-section"]:visible [data-id="map-notes-toggle"]').first()
-    .click({ timeout: 10000 }).catch(() => {});
-  // 행은 li만 센다 — 노트 CRUD(9f8bcfea) 이후 행마다 map-note-edit-/map-note-delete- 버튼이 붙어 접두 매칭이 3배로 부푼다
-  await page.locator('[data-id="map-notes-section"]:visible li[data-id^="map-note-"]').first()
-    .waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
-  const noteRows = await page.locator('[data-id="map-notes-section"]:visible li[data-id^="map-note-"]').count();
-  const notesText = (await page.locator('[data-id="map-notes-section"]:visible').first().textContent()) ?? "";
-  // 0.5 샘플 기준 7행 — flow 3 + exception 1 + task_note 1 + voc 2 (교정 준비 맵)
-  check("[7] notes rows include task_note (7 rows)",
-    noteRows === 7 && notesText.includes("표준기 관리대장은 아직 엑셀"), `rows=${noteRows}`);
-
-  // ── [8][9][10] 에디터(published 읽기) — Details·배지·힌트·파라미터 7행 ────
+  // ── [8][10] 에디터(published 읽기) — Details·배지·힌트·파라미터 7행 ────
   await page.goto(`${BASE}/maps/${calMap.id}`, { waitUntil: "networkidle" });
   await page.locator(".react-flow__node", { hasText: "작업지시 확인" }).first().click();
   const details = page.locator('[data-id="inspector-details"]');
@@ -192,10 +160,6 @@ try {
   // 산출물 항목의 자료 형식은 IO 행의 폼 필로 보인다(노드 레벨 data_form 행 폐기, 2026-09-03)
   check("[8] inspector Details shows imported IO + output form pill",
     detailsText.includes("그 주 작업지시") && detailsText.includes("structured"));
-  await page.locator('[data-id="inspector-system-hint"]').click();
-  const hintText = (await page.locator('[data-id="inspector-system-hint-popover"]').textContent().catch(() => "")) ?? "";
-  check("[9] system fallback popover shows raw text", hintText.includes("EAM"));
-  await page.mouse.click(5, 5); // 오버레이 클릭으로 팝오버 닫기
   const touchRow = await page.locator('[data-id="inspector-param-touch_time"]').count();
   check("[10] Parameters exposes touch_time row", touchRow > 0, `count=${touchRow}`);
 
@@ -211,7 +175,7 @@ try {
     id: "fp-node-1", title: "작업 단계", description: "", node_type: "process", color: "",
     assignee: "", department: "", system: "", duration: "", cost_krw: "", cost_usd: "",
     headcount: "", annual_count: "", fte: "", touch_time: "", input: "", output: "",
-    start_condition: "", end_condition: "", system_fallback: "EAM(스모크 원문)",
+    start_condition: "", end_condition: "",
     url: "", url_label: "", pos_x: 380, pos_y: 220, sort_order: 1,
     group_ids: [], linked_map_id: null, follow_latest: true, linked_version_id: null,
     is_primary_end: false,
@@ -279,15 +243,19 @@ try {
   g = await api(`/versions/${draftId}/graph`);
   node = g.nodes.find((n) => n.id === "fp-node-1");
   check("[14] touch_time 1.75 → 2.15 (H.MM carry)", node?.touch_time === "2.15", JSON.stringify(node?.touch_time));
-  // [15] system 폴백 Apply
-  await page.locator('[data-id="inspector-system-hint"]').click();
-  await page.locator('[data-id="inspector-system-hint-apply"]').click();
+  // [15] 시스템 Other 선택 → 직접 입력칸이 열리고 적은 글이 값이 된다(원문 폴백 폐기, 2026-12-14)
+  const systemInput = page.locator('[data-id="inspector-field-system"]');
+  await systemInput.click();
+  await systemInput.fill("Other");
+  await page.keyboard.press("Enter");
+  const otherInput = page.locator('[data-id="inspector-field-system-other"]');
+  await otherInput.waitFor({ state: "visible", timeout: 5000 });
+  await otherInput.fill("EAM(스모크 직접입력)");
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(2600);
   g = await api(`/versions/${draftId}/graph`);
   node = g.nodes.find((n) => n.id === "fp-node-1");
-  // 카탈로그 커밋(2026-09-14) — 목록에 없는 원문은 system=Other로 커밋되고 원문은 폴백에 남는다
-  check("[15] fallback Apply → system set", node?.system === "Other" && node?.system_fallback === "EAM(스모크 원문)",
-    JSON.stringify([node?.system, node?.system_fallback]));
+  check("[15] Other input → typed system stored", node?.system === "EAM(스모크 직접입력)", JSON.stringify(node?.system));
 
   // ── [16] SP 노드 — Details read-only 상속 ────────────────────────────────
   let spChecked = false;
@@ -317,20 +285,12 @@ try {
   }
   if (!spChecked) check("[16] SP node Details renders read-only inherited card", false, "no subprocess node in seed");
 
-  // ── [20][21] 거버넌스 — gmp 선정 보존·폴백은 전달분이 진실 ────────────────
-  await runDryRun(page);
-  // 0.5 샘플 기준 9맵([2]와 같은 수) — 구 샘플(4맵) 잔재였다
-  const stillUnchanged = await chip(page, "Unchanged", 9).waitFor({ state: "visible", timeout: 15000 })
-    .then(() => true).catch(() => false);
+  // ── [20] 재임포트 — gmp 선정 보존 ─────────────────────────────────────────
+  const reDry = await importApi(false);
+  const stillUnchanged = countRows(reDry, "unchanged") === 9; // 0.5 샘플 기준 9맵([2]와 같은 수)
   const gmpKept = (await api(`/maps/${calMap.id}`)).sp_gmp === "direct";
   check("[20] gmp selection survives re-dry-run as Unchanged", stillUnchanged && gmpKept);
-  await api(`/maps/${calMap.id}/process-fields`, {
-    method: "PATCH", body: JSON.stringify({ gmp_fallback: "검토자가 고친 원문" }),
-  });
-  await runDryRun(page);
-  const updatedOne = await chip(page, "Updated", 1).waitFor({ state: "visible", timeout: 15000 })
-    .then(() => true).catch(() => false);
-  check("[21] edited fallback re-detected as Updated (delivery is truth)", updatedOne);
+  // [21] gmp_fallback 수정 후 Updated 재감지는 원문 폴백 폐기(2026-12-14)로 삭제
 
   const errFree = consoleErrors.length === 0;
   check("[22] no page errors", errFree, errFree ? "" : consoleErrors.join(" | "));

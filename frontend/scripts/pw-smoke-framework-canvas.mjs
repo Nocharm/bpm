@@ -1,18 +1,19 @@
 // L5 연계 캔버스 스모크 — 홈 드릴다운 L5 카드 Linkage 버튼→캔버스 생성·소속 L6 시드(Start 없음)→
 // FrameworkChip(캔버스 소스)→S 단축키 트리 피커→확정 게이트 체크리스트(통과/위반)→확정(v1.0) 반영.
 // 확정 요청 워크플로(kind=fw_confirm)는 BE 10케이스가 커버 — 여기는 게이트 체크리스트·버튼 상태 중심(task-9 결정).
-// 시드는 pw-smoke-framework.mjs와 동일(인터뷰 샘플 웹 임포트, 멱등).
+// 시드는 pw-smoke-framework.mjs와 동일(인터뷰 샘플 API 임포트, 멱등).
 // 실행(frontend/ 에서): BASE_URL=http://localhost:3000 SHOT_DIR=/tmp/shots node scripts/pw-smoke-framework-canvas.mjs
 // 전제: backend(8000)+frontend(3000) 네이티브 기동, reset_db 시드만.
 // docs/lessons/browser-verification.md 준수(시스템 Chrome·playwright-core, node는 frontend/ cwd).
 import { chromium } from "playwright-core";
 import path from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const ADMIN = "admin.sys";
-// 스크린샷 저장 위치 — 저장소에 떨구지 않도록 기본값도 저장소 밖 (interview-import SHOT_DIR 선례)
+// 스크린샷 저장 위치 — 저장소에 떨구지 않도록 기본값도 저장소 밖
 const SHOT_DIR = process.env.SHOT_DIR ?? "/tmp/bpm-canvas-smoke";
 const SAMPLE_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -65,25 +66,19 @@ try {
       { path, opts, user: ADMIN },
     );
 
-  // ── 0) 시드 — 인터뷰 샘플 웹 임포트(멱등) ─────────────────────────────────
-  await page.goto(`${BASE}/settings`, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Categories & import" }).first().click();
-  await page.locator('[data-id="interview-import-files"]').setInputFiles([
-    path.join(SAMPLE_DIR, "calibration-l5.json"),
-    path.join(SAMPLE_DIR, "utility-l5.json"),
-  ]);
-  await page.locator('[data-id="interview-import-file-1"]')
-    .waitFor({ state: "visible", timeout: 5000 });
-  await page.locator('[data-id="interview-import-dryrun"]').click();
-  await page.waitForSelector('[data-id="interview-import-report"]', { timeout: 15000 });
-  // 실측(2026-09-03 임포트 패널 리팩터 이후): apply는 확인 다이얼로그 없이 바로 적용된다 — 응답을 기다린다.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().includes("/categories/import-interview") && r.request().method() === "POST", { timeout: 20000 }),
-    page.locator('[data-id="interview-import-apply"]').click(),
-  ]);
-  const seeded = await page.waitForSelector('[data-id="interview-import-report"]', { timeout: 20000 })
-    .then(() => true).catch(() => false);
-  check("seeded via interview web import", seeded);
+  // ── 0) 시드 — 인터뷰 샘플 API 임포트(멱등) ─────────────────────────────────
+  // 설정 화면의 파일 업로드는 PwC 다이어트(2026-12-14)로 제거돼 API로 직접 적재한다(멱등).
+  const seedRes = await fetch(`${BASE}/api/categories/import-interview`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Dev-User": ADMIN },
+    body: JSON.stringify({
+      files: ["calibration-l5.json", "utility-l5.json"].map((n) => ({
+        name: n, content: JSON.parse(readFileSync(path.join(SAMPLE_DIR, n), "utf8")),
+      })),
+      apply: true,
+    }),
+  });
+  check("seeded via interview import API", seedRes.ok, `status=${seedRes.status}`);
 
   // ── 1) 홈 업무 체계 뷰 — L5 카드 안의 Linkage 버튼(캔버스 만들기) ──────────
   await page.goto(BASE, { waitUntil: "networkidle" });

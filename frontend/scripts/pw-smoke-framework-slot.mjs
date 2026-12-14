@@ -1,10 +1,11 @@
 // Framework 슬롯 거버넌스 스모크 — 비관리자 owner 요청 → L5 관리자 승인 → 캔버스 재지정·배지·호버 패널 → 해제 요청 → 미싱 룩.
-// 시드는 pw-smoke-framework-canvas.mjs와 동일(인터뷰 샘플 웹 임포트, 멱등). 계정 전환은 localStorage bpm.devUser + API는 X-Dev-User.
+// 시드는 pw-smoke-framework-canvas.mjs와 동일(인터뷰 샘플 API 임포트, 멱등). 계정 전환은 localStorage bpm.devUser + API는 X-Dev-User.
 // 실행(frontend/ 에서): BASE_URL=http://localhost:3000 SHOT_DIR=/tmp/bpm-slot-smoke node scripts/pw-smoke-framework-slot.mjs
 // 전제: backend(8000, DEV_ENFORCE_PERMISSIONS=true BPM_SYSADMINS=admin.sys AI_ENABLED=false)+frontend(3000), reset_db 직후.
 // docs/lessons/browser-verification.md 준수(시스템 Chrome·playwright-core, node는 frontend/ cwd).
 import { chromium } from "playwright-core";
 import path from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -52,26 +53,20 @@ async function pickSearchSelect(page, scopeSelector, query, optionText) {
 }
 
 try {
-  // ── 0) 시드: 인터뷰 샘플 임포트(sysadmin) + L5 관리자 임명 + 비관리자 owner 맵 A ─────────
+  // ── 0) 시드: 인터뷰 샘플 API 임포트(sysadmin) + L5 관리자 임명 + 비관리자 owner 맵 A ─────────
   const admin = await newSession(ADMIN);
-  await admin.page.goto(`${BASE}/settings`, { waitUntil: "networkidle" });
-  await admin.page.getByRole("button", { name: "Categories & import" }).first().click();
-  await admin.page.locator('[data-id="interview-import-files"]').setInputFiles([
-    path.join(SAMPLE_DIR, "calibration-l5.json"), path.join(SAMPLE_DIR, "utility-l5.json"),
-  ]);
-  await admin.page.locator('[data-id="interview-import-file-1"]')
-    .waitFor({ state: "visible", timeout: 5000 });
-  await admin.page.locator('[data-id="interview-import-dryrun"]').click();
-  await admin.page.waitForSelector('[data-id="interview-import-report"]', { timeout: 15000 });
-  // 실측: handleInterviewApply는 확인 다이얼로그 없이 바로 적용된다(framework-panel.tsx에 이 흐름의
-  // ConfirmDialog가 없음, 브리프의 confirm-dialog-confirm 클릭은 실존하지 않아 제거) —
-  // interviewBusy가 클릭 즉시 버튼을 disabled로 만들어 그 상태만으론 완료를 못 가른다. 실제 apply
-  // 응답(import-interview POST)을 기다린다.
-  const [applyResp] = await Promise.all([
-    admin.page.waitForResponse((r) => r.url().includes("/categories/import-interview") && r.request().method() === "POST", { timeout: 20000 }),
-    admin.page.locator('[data-id="interview-import-apply"]').click(),
-  ]);
-  check("import apply request succeeded", applyResp.ok(), `status=${applyResp.status()}`);
+  // 설정 화면의 파일 업로드는 PwC 다이어트(2026-12-14)로 제거돼 API로 직접 적재한다(멱등).
+  const seedRes = await fetch(`${BASE}/api/categories/import-interview`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Dev-User": ADMIN },
+    body: JSON.stringify({
+      files: ["calibration-l5.json", "utility-l5.json"].map((n) => ({
+        name: n, content: JSON.parse(readFileSync(path.join(SAMPLE_DIR, n), "utf8")),
+      })),
+      apply: true,
+    }),
+  });
+  check("seeded via interview import API", seedRes.ok, `status=${seedRes.status}`);
 
   const search = await admin.api(`/categories/search?q=${encodeURIComponent("Calibration 수행")}`);
   const l5 = search.body.categories.find((c) => c.level === 5) ?? search.body.categories[0];

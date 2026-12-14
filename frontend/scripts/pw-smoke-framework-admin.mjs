@@ -1,10 +1,10 @@
-// 설정 Framework 탭 스모크 — 인터뷰 임포트로 시드 후 카테고리 CRUD(추가/개명/삭제·삭제 거부).
-// 임포트 자체(파일 리포트·멱등)의 정밀 검증은 pw-smoke-interview-import.mjs가 담당한다.
+// 설정 Framework 탭 스모크 — 인터뷰 임포트(API)로 시드 후 카테고리 CRUD(추가/개명/삭제·삭제 거부).
 // 실행(frontend/ 에서): BASE_URL=http://localhost:3000 node scripts/pw-smoke-framework-admin.mjs
-// 전제: backend(8000)+frontend(3000) 네이티브 기동, reset_db 시드만(임포트는 이 스크립트가 UI로 수행).
+// 전제: backend(8000)+frontend(3000) 네이티브 기동, reset_db 시드만(임포트는 이 스크립트가 API로 수행).
 // docs/lessons/browser-verification.md 준수(시스템 Chrome·playwright-core, node는 frontend/ cwd).
 import { chromium } from "playwright-core";
 import path from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -51,23 +51,25 @@ try {
   await tabBtn.click();
   await page.waitForSelector('[data-id="framework-admin-tree"]', { timeout: 8000 });
 
-  // ── 2) 인터뷰 임포트로 시드 — dry-run 후 apply(멱등이라 기적재 상태여도 안전) ──
-  await page.locator('[data-id="interview-import-files"]').setInputFiles([
-    path.join(SAMPLE_DIR, "calibration-l5.json"),
-    path.join(SAMPLE_DIR, "utility-l5.json"),
-  ]);
-  await page.locator('[data-id="interview-import-file-1"]')
-    .waitFor({ state: "visible", timeout: 5000 });
-  await page.locator('[data-id="interview-import-dryrun"]').click();
-  await page.waitForSelector('[data-id="interview-import-report"]', { timeout: 15000 });
-  // 실측(2026-09-03 임포트 패널 리팩터 이후): apply는 확인 다이얼로그 없이 바로 적용된다 — 응답을 기다린다.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().includes("/categories/import-interview") && r.request().method() === "POST", { timeout: 20000 }),
-    page.locator('[data-id="interview-import-apply"]').click(),
-  ]);
+  // ── 2) 인터뷰 임포트로 시드(멱등이라 기적재 상태여도 안전) ──
+  // 설정 화면의 파일 업로드는 PwC 다이어트(2026-12-14)로 제거돼 API로 직접 적재한다(멱등).
+  const seedRes = await fetch(`${BASE}/api/categories/import-interview`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Dev-User": ADMIN },
+    body: JSON.stringify({
+      files: ["calibration-l5.json", "utility-l5.json"].map((n) => ({
+        name: n, content: JSON.parse(readFileSync(path.join(SAMPLE_DIR, n), "utf8")),
+      })),
+      apply: true,
+    }),
+  });
+  check("seeded via interview import API", seedRes.ok, `status=${seedRes.status}`);
+  await page.reload({ waitUntil: "networkidle" });
+  await tabBtn.click();
+  await page.waitForSelector('[data-id="framework-admin-tree"]', { timeout: 8000 });
   const rootAfterApply = await adminNode(page, "EPCV").waitFor({ state: "visible", timeout: 15000 })
     .then(() => true).catch(() => false);
-  check("interview apply populates admin category tree (EPCV visible)", rootAfterApply);
+  check("interview import populates admin category tree (EPCV visible)", rootAfterApply);
 
   // ── 3) 카테고리 CRUD — 추가/개명/삭제 ──────────────────────────────────
   await page.locator('[data-id="framework-admin-add-root"]').click();

@@ -1,11 +1,12 @@
 // 홈 Framework 뷰 스모크 — 세그먼트 토글·캐스케이드 원클릭 펼침·공용 검색/가시성 필터·펼침 상태 영속
 // (localStorage 복원)·상세 카드 경로뱃지/IO·Departments 회귀·새로고침 뷰 유지.
-// 시드는 스크립트가 인터뷰 샘플(docs/samples/consultant-interview-sample)을 웹 임포트로 직접 수행(멱등).
+// 시드는 스크립트가 인터뷰 샘플(docs/samples/consultant-interview-sample)을 API 임포트로 직접 수행(멱등).
 // 실행(frontend/ 에서): BASE_URL=http://localhost:3000 node scripts/pw-smoke-framework.mjs
 // 전제: backend(8000)+frontend(3000) 네이티브 기동, reset_db 시드만.
 // docs/lessons/browser-verification.md 준수(시스템 Chrome·playwright-core, node는 frontend/ cwd).
 import { chromium } from "playwright-core";
 import path from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -48,25 +49,19 @@ try {
   const page = await ctx.newPage();
   page.on("pageerror", (e) => consoleErrors.push(`pageerror: ${e.message}`));
 
-  // ── 0) 시드 — 인터뷰 샘플 웹 임포트(멱등: 기적재 상태면 unchanged로 끝) ─────
-  await page.goto(`${BASE}/settings`, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Categories & import" }).first().click();
-  await page.locator('[data-id="interview-import-files"]').setInputFiles([
-    path.join(SAMPLE_DIR, "calibration-l5.json"),
-    path.join(SAMPLE_DIR, "utility-l5.json"),
-  ]);
-  await page.locator('[data-id="interview-import-file-1"]')
-    .waitFor({ state: "visible", timeout: 5000 });
-  await page.locator('[data-id="interview-import-dryrun"]').click();
-  await page.waitForSelector('[data-id="interview-import-report"]', { timeout: 15000 });
-  // 실측(2026-09-03 임포트 패널 리팩터 이후): apply는 확인 다이얼로그 없이 바로 적용된다 — 응답을 기다린다.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().includes("/categories/import-interview") && r.request().method() === "POST", { timeout: 20000 }),
-    page.locator('[data-id="interview-import-apply"]').click(),
-  ]);
-  const seeded = await page.waitForSelector('[data-id="interview-import-report"]', { timeout: 20000 })
-    .then(() => true).catch(() => false);
-  check("seeded via interview web import", seeded);
+  // ── 0) 시드 — 인터뷰 샘플 API 임포트(멱등: 기적재 상태면 unchanged로 끝) ─────
+  // 설정 화면의 파일 업로드는 PwC 다이어트(2026-12-14)로 제거돼 API로 직접 적재한다(멱등).
+  const seedRes = await fetch(`${BASE}/api/categories/import-interview`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Dev-User": ADMIN },
+    body: JSON.stringify({
+      files: ["calibration-l5.json", "utility-l5.json"].map((n) => ({
+        name: n, content: JSON.parse(readFileSync(path.join(SAMPLE_DIR, n), "utf8")),
+      })),
+      apply: true,
+    }),
+  });
+  check("seeded via interview import API", seedRes.ok, `status=${seedRes.status}`);
 
   // ── 1) 홈 진입 — 뷰 토글 노출 ────────────────────────────────────────────
   await page.goto(BASE, { waitUntil: "networkidle" });

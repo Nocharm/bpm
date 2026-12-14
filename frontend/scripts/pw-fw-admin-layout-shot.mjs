@@ -1,11 +1,9 @@
-// Categories & import 레이아웃 검증 + 캡처 3장 — (1) 휴지 상태(선택 없음, 액션 전부 비활성)
-// (2) L5 선택(정보 줄·활성 버튼) (3) 임포트 버튼 → 파일 스트립 → dry run 리포트.
+// Categories & import 레이아웃 검증 + 캡처 2장 — (1) 휴지 상태(선택 없음, 액션 전부 비활성)
+// (2) L5 선택(정보 줄·활성 버튼). (임포트 업로드 스트립은 PwC 다이어트 2026-12-14로 제거됨)
 // 2026-09-22 설계의 좌 트리 : 우 상세 패널 구조를 밟는다(아코디언 섹션 3종은 폐기).
 // 실행(frontend/ 에서): BASE_URL=http://localhost:3047 BACKEND_URL=http://localhost:8048 node scripts/pw-fw-admin-layout-shot.mjs
-// 전제: backend + frontend 기동(가짜 AI 불필요). 샘플: docs/samples/consultant-interview-sample/utility-l5.json(멱등).
+// 전제: backend + frontend 기동(가짜 AI 불필요).
 import { chromium } from "playwright-core";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
@@ -13,8 +11,6 @@ const BACKEND = process.env.BACKEND_URL ?? "http://localhost:8000";
 const ADMIN = "admin.sys";
 const LANG = process.env.PW_LANG ?? "en"; // 캡처 언어(매뉴얼 ko/en 덱)
 const H = { "X-Dev-User": ADMIN, "Content-Type": "application/json" };
-const here = path.dirname(fileURLToPath(import.meta.url));
-const sample = path.resolve(here, "../../docs/samples/consultant-interview-sample/utility-l5.json");
 
 const results = [];
 const check = (name, ok, detail = "") => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` - ${detail}` : ""}`); };
@@ -71,23 +67,6 @@ check("selected: add child disabled at L5 (max depth)", await page.locator('[dat
 check("selected: L5 shows the work-with-AI or resume tile", (await page.locator('[data-id="fw-level-start"], [data-id="fw-level-resume"]').count()) === 1);
 await page.waitForTimeout(400);
 await page.screenshot({ path: "../.shots/framework-admin-selected.png" });
-
-// ── 3) 임포트 — 버튼이 파일 탐색기를 열고, 고른 파일은 전폭 스트립에 필로 ────
-const [chooser] = await Promise.all([
-  page.waitForEvent("filechooser", { timeout: 10000 }),
-  page.locator('[data-id="interview-import-pick"]').click(),
-]);
-await chooser.setFiles(sample);
-await page.locator('[data-id="interview-import-strip"]').waitFor({ timeout: 10000 });
-await page.locator('[data-id="interview-import-file-0"]').waitFor();
-const countText = (await page.locator('[data-id="interview-import-file-count"]').textContent()) ?? "";
-check("import strip shows the picked file and its count", countText.includes("1"), countText.trim());
-await page.locator('[data-id="interview-import-dryrun"]').click();
-await page.locator('[data-id="interview-import-report"]').first().waitFor({ timeout: 30000 });
-check("dry run report rendered under the strip", true);
-await page.locator('[data-id="interview-import-strip"]').scrollIntoViewIfNeeded();
-await page.waitForTimeout(400);
-await page.screenshot({ path: "../.shots/framework-import-section.png" });
 
 await browser.close();
 const failed = results.filter((ok) => !ok).length;

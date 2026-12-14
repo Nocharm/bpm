@@ -1,5 +1,4 @@
-// 관리 패널 레벨별 타일 — L1~3 하위 타일 드릴(트리 싱크), L4 새 L5 모달+중복 차단, L5 AI로 작업/이어서, 세션 배지 롤업,
-// 인터뷰 JSON 섹션 분리 + 프롬프트 복사 토스트.
+// 관리 패널 레벨별 타일 — L1~3 하위 타일 드릴(트리 싱크), L4 새 L5 모달+중복 차단, L5 AI로 작업/이어서, 세션 배지 롤업.
 // 실행(frontend/ 에서): BASE_URL=http://localhost:3047 BACKEND_URL=http://localhost:8048 node scripts/pw-fw-level-actions.mjs
 // 전제: backend(AI_ENABLED=true) + frontend 기동(가짜 AI는 세션 생성에는 불필요).
 import { chromium } from "playwright-core";
@@ -79,12 +78,6 @@ await page.locator(`[data-id="framework-admin-search-result-${existingL5.id}"]`)
 await page.locator('[data-id="fw-level-resume"]').waitFor({ timeout: 10000 });
 check("L5 with a live session shows the resume tile", true);
 await page.screenshot({ path: "../.shots/framework-admin-selected.png" });
-
-// 임포트 섹션 + 프롬프트 복사 토스트
-check("interview import section is its own card", await page.locator('[data-id="interview-import-section"] [data-id="interview-import-pick"]').isVisible());
-await page.locator('[data-id="interview-import-section"] [data-id="fw-consult-copy-prompt"]').click();
-// isVisible()은 기다리지 않는다 — 토스트는 다음 틱에 마운트되므로 waitFor로 본다
-check("prompt copy raises a toast", await page.getByText("copied to clipboard").waitFor({ timeout: 3000 }).then(() => true).catch(() => false));
 
 await browser.close();
 console.log(`${results.filter(Boolean).length}/${results.length}`);

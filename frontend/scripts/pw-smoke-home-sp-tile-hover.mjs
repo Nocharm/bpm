@@ -1,8 +1,8 @@
-// 홈 맵 상세 SP 섹션 — 타일 호버 스모크. (1) 섹션 호버는 "모두 펼치기"만 켜고 타일 메모 아이콘은 안 바뀐다,
-// (2) 타일 호버는 그 타일의 메모 아이콘만 스왑한다, (3) 부서 타일은 text-fine + 포인터 커서 (2026-09-10 수정 회귀 가드).
+// 홈 맵 상세 SP 섹션 — 타일 호버 스모크. (1) 섹션 호버는 "모두 펼치기"를 켠다,
+// (2) 부서 타일은 text-fine + 포인터 커서 (2026-09-10 수정 회귀 가드). 타일 메모 아이콘 스왑 검증은 원문 메모 제거(2026-12-14)로 삭제.
 // 실행(frontend/ 에서): BASE_URL=http://localhost:3000 node scripts/pw-smoke-home-sp-tile-hover.mjs
 // 전제: backend(8000)+frontend(3000) 네이티브 기동, reset_db 종합 시드 + 인터뷰 샘플 임포트
-// (맵 16 정제수 일상 점검 수행=시스템·GMP 메모 보유, 맵 1 Order Fulfillment=Brand Part 1 지정).
+// (맵 16 정제수 일상 점검 수행=SP 섹션 보유, 맵 1 Order Fulfillment=Brand Part 1 지정).
 import { chromium } from "playwright-core";
 import path from "node:path";
 
@@ -27,10 +27,6 @@ async function openDetail(page, name) {
   return page.locator('[data-id="map-detail-sp-section"]:visible').first();
 }
 
-// 메모 아이콘 스왑 상태 — 노트 아이콘(.note-swap-note)의 계산된 opacity(0=휴식, 1=스왑됨)
-const noteOpacity = (section, field) =>
-  section.locator(`[data-id="map-detail-sp-note-${field}"] .note-swap-note`).evaluate((el) => getComputedStyle(el).opacity);
-
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
 const pageErrors = [];
 try {
@@ -42,24 +38,15 @@ try {
   const page = await ctx.newPage();
   page.on("pageerror", (e) => pageErrors.push(e.message));
 
-  // ── 1) 메모 있는 맵 — 섹션 호버 vs 타일 호버 ────────────────────────────
+  // ── 1) 섹션 호버 — 모두 펼치기 ────────────────────────────
   const section = await openDetail(page, NOTED);
-  await section.locator('[data-id="map-detail-sp-note-system"]').waitFor({ state: "visible", timeout: 5000 });
   // 섹션 안쪽 여백(타일 밖) — 헤더 우측 상태 필 근처 빈 자리
   const box = await section.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + 6);
   await page.waitForTimeout(300);
   const expandOpacity = await section.locator('[data-id="map-detail-sp-expand-all"]').evaluate((el) => getComputedStyle(el).opacity);
   check("section hover: expand-all button shows", expandOpacity === "1", `opacity=${expandOpacity}`);
-  check("section hover: system note icon stays at rest", (await noteOpacity(section, "system")) === "0");
-  check("section hover: gmp note icon stays at rest", (await noteOpacity(section, "gmp")) === "0");
   await section.screenshot({ path: path.join(SHOT_DIR, "home-sp-tile-hover-section.png") });
-
-  await section.locator('[data-id="map-detail-sp-tile-system"]').hover();
-  await page.waitForTimeout(500);
-  check("tile hover: system note icon swaps", (await noteOpacity(section, "system")) === "1");
-  check("tile hover: gmp note icon (other tile) stays at rest", (await noteOpacity(section, "gmp")) === "0");
-  await section.screenshot({ path: path.join(SHOT_DIR, "home-sp-tile-hover-tile.png") });
 
   // ── 2) 지정 맵 — 부서 타일 글자 크기·포인터 ───────────────────────────────
   const spDesignated = await openDetail(page, DESIGNATED);

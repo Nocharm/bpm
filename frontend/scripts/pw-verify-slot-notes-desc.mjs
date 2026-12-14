@@ -1,4 +1,4 @@
-// 2026-08-31 후속 3종 확인 — [9] 지정 설명=맵 설명 일원화 · [10] SP 상세 모달 노트 섹션 ·
+// 2026-08-31 후속 확인 — [9] 지정 설명=맵 설명 일원화 · ([10] SP 모달 노트 섹션은 노트 기능 제거로 삭제, 2026-12-14) ·
 // [11] 슬롯 해제/변경 파급효과 안내(slot-changes dry-run → ConfirmDialog, 구 게이트 대체 2026-09-06).
 // 전제: backend(8100)+frontend(3100) + pw-smoke-framework-canvas.mjs 시드 완료.
 // 실행(frontend/ 에서): BASE_URL=http://localhost:3100 SHOT_DIR=/tmp/shots node scripts/pw-verify-slot-notes-desc.mjs
@@ -62,49 +62,6 @@ const api = await page.evaluate(async (text) => {
 }, desc);
 check("[9] 지정 설명 저장이 맵 description에 반영", api.description === desc, `status=${api.status} desc=${api.description}`);
 check("[9] 응답에서 sp_description 필드 제거됨", api.hasLegacyField === false, `hasLegacyField=${api.hasLegacyField}`);
-
-// ── [10] SP 더블클릭 상세 모달의 노트 섹션 ──────────────────────────────────
-const canvasId = await page.evaluate(async () => {
-  const list = await (await fetch("/api/maps")).json();
-  const maps = Array.isArray(list) ? list : (list.maps ?? []);
-  return maps.find((m) => m.mode === "framework")?.id ?? null;
-});
-await page.goto(`${BASE}/maps/${canvasId}`, { waitUntil: "networkidle" });
-await page.waitForSelector(".react-flow__node", { timeout: 20000 });
-await page.waitForTimeout(1200);
-
-// 노트가 있는 링크맵을 가리키는 SP 노드를 찾는다
-const body = page.locator('[data-id="node-summary-body"]');
-const closeModal = async () => {
-  if (await body.count()) {
-    await page.keyboard.press("Escape");
-    await body.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
-    await page.waitForTimeout(300);
-  }
-};
-const total = await page.locator(".react-flow__node").count();
-let opened = false;
-for (let i = 0; i < total && !opened; i++) {
-  await closeModal();
-  await page.locator(".react-flow__node").nth(i).dblclick();
-  await body.waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
-  await page.waitForTimeout(900);
-  const notes = page.locator('[data-id="map-notes-section"]');
-  if (await notes.count()) {
-    opened = true;
-    const toggle = page.locator('[data-id="map-notes-toggle"]');
-    const expandedBefore = await toggle.getAttribute("aria-expanded");
-    check("[10] 노트 섹션 기본 접힘", expandedBefore === "false", `aria-expanded=${expandedBefore}`);
-    await shot(page, "10-sp-modal-notes-collapsed");
-    await toggle.click();
-    await page.waitForTimeout(300);
-    const expandedAfter = await toggle.getAttribute("aria-expanded");
-    check("[10] 노트 섹션 펼침 동작", expandedAfter === "true", `aria-expanded=${expandedAfter}`);
-    await shot(page, "10-sp-modal-notes-expanded");
-  }
-}
-if (!opened) check("[10] SP 상세 모달 노트 섹션", false, "노트 있는 링크맵 노드를 못 찾음");
-await closeModal();
 
 // ── [11] 슬롯 해제·변경 안내 모달 ────────────────────────────────────────────
 // 검증 대상은 안내 모달이다 — 대상 맵은 "홈 목록에 실제로 보이는 카드"에서 고른 뒤 API로 L5를 붙인다.

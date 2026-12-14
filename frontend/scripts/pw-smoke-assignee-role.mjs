@@ -1,7 +1,7 @@
 // 역할(assignee_role)·시스템 정규화·별칭 치환·노드 담당자 줄 호버 전환·Catalogs 탭 별칭 편집 스모크.
 // API로 맵/드래프트를 만든 뒤 브라우저에서 (1) 인스펙터 역할 입력(자동완성+별칭)→새로고침→캔버스 칩
 // (2) 담당자 줄 휴식(역할 칩)↔호버/선택 후 NODE_ALT_DELAY_MS 지연 활성(담당자 이름) 전환
-// (3) 시스템 자유값→Other+원문 메모, 별칭→카탈로그 표기 (4) Catalogs 탭(마스터-디테일) 탭 전환·추가·
+// (3) 시스템 자유값→적은 그대로 저장, 별칭→카탈로그 표기 (4) Catalogs 탭(마스터-디테일) 탭 전환·추가·
 // CSV 임포트(2열: value,aliases)·탭 전환 시 초안 유지·행 선택→별칭 편집→적용→저장→/catalogs 반영·저장 후 선택 유지+2차 저장.
 // 실행(frontend/ 에서): BASE_URL=http://localhost:3000 API_URL=http://localhost:8000 node scripts/pw-smoke-assignee-role.mjs
 // 전제: backend(8000)+frontend(3000) 네이티브 기동, dev 인증(admin.sys=sysadmin). 스크린샷은 SHOT_DIR(기본 /tmp).
@@ -103,7 +103,7 @@ try {
   await page.waitForTimeout(300);
   check("leaving returns to the role", (await line.getAttribute("data-alt")) === "false");
 
-  // ── 3) 시스템 자유값 → Other + 원문 메모, 별칭 → 카탈로그 표기 ──────────────────
+  // ── 3) 시스템 자유값 → 적은 그대로 저장, 별칭 → 카탈로그 표기 ──────────────────
   await page.locator(".react-flow__node", { hasText: "Weigh sample" }).first().click();
   if ((await attrsToggle.getAttribute("aria-expanded")) !== "true") await attrsToggle.click();
   const systemInput = page.locator('[data-id="inspector-field-system"]');
@@ -113,8 +113,7 @@ try {
   await page.waitForTimeout(2600);
   graph = await api("GET", `/versions/${versionId}/graph`);
   node = graph.nodes.find((n) => n.id === nodeId);
-  check("free system value stored as Other", node?.system === "Other", `got=${node?.system}`);
-  check("raw system text kept as source note", node?.system_fallback === "Excel macro", `got=${node?.system_fallback}`);
+  check("free system value stored as typed", node?.system === "Excel macro", `got=${node?.system}`);
   await systemInput.click();
   await systemInput.fill("lims");
   await page.keyboard.press("Enter");
@@ -147,7 +146,8 @@ try {
     /Added 1, merged 2/.test((await page.locator('[data-id="catalog-roles-import-note"]').textContent()) ?? ""));
   // 탭 전환 — 두 카드는 항상 마운트(hidden 토글)라 미저장 초안이 살아남아야 한다
   await page.locator('[data-id="catalog-tab-systems"]').click();
-  const rolesHidden = await page.locator('[data-id="catalog-roles"]').evaluate((el) => el.hidden);
+  // hidden은 카드와 비표준 값 구역을 함께 감싼 래퍼에 있다 — 속성 대신 보이는지로 본다
+  const rolesHidden = await page.locator('[data-id="catalog-roles"]').isHidden();
   await page.locator('[data-id="catalog-tab-roles"]').click();
   const operatorRow = page.locator('[data-id="catalog-roles-row"][data-value="Operator"]');
   check("unsaved draft survives a tab switch",
