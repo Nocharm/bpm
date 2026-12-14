@@ -47,6 +47,7 @@ export function CatalogNonstandardSection({ kind, targets, draft, reloadKey, onR
   const [rows, setRows] = useState<CatalogNonstandardValue[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [replacing, setReplacing] = useState<CatalogNonstandardValue | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -62,7 +63,7 @@ export function CatalogNonstandardSection({ kind, targets, draft, reloadKey, onR
     return () => {
       alive = false;
     };
-  }, [kind, reloadKey]);
+  }, [kind, reloadKey, retryKey]);
 
   const dataId = `catalog-nonstandard-${kind}`;
   return (
@@ -75,7 +76,20 @@ export function CatalogNonstandardSection({ kind, targets, draft, reloadKey, onR
         <p className="text-fine text-ink-tertiary">{t("catalog.nonstandard.hint")}</p>
       </div>
       {error !== null ? (
-        <p data-id={`${dataId}-error`} className="text-caption text-error">{humanizeApiError(error, t)}</p>
+        <div className="flex items-center gap-2">
+          <p data-id={`${dataId}-error`} className="text-caption text-error">{humanizeApiError(error, t)}</p>
+          <button
+            type="button"
+            data-id={`${dataId}-retry`}
+            className={ROW_BUTTON}
+            onClick={() => {
+              setError(null);
+              setRetryKey((n) => n + 1);
+            }}
+          >
+            {t("catalog.nonstandard.retry")}
+          </button>
+        </div>
       ) : rows === null ? (
         <p data-id={`${dataId}-loading`} className="text-caption text-ink-tertiary">{t("catalog.nonstandard.loading")}</p>
       ) : rows.length === 0 ? (

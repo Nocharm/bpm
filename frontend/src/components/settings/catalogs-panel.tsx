@@ -5,7 +5,7 @@
 // 저장 API(/admin/app-settings)는 sysadmin 전용 — 비sysadmin은 /catalogs로 읽기 전용 표시 (design 2026-09-11 §5).
 
 import { Plus, Upload } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 import type { CatalogEntry } from "@/lib/api";
 import { getAppSettings, getCatalogs, putAppSettings } from "@/lib/api";
@@ -376,6 +376,12 @@ export function CatalogsPanel({ isSysadmin, onToast }: CatalogsPanelProps) {
   // 목록 재조회(바꾸기 뒤)·카드 저장 횟수 — 비표준 값 구역이 이 값으로 다시 읽는다
   const [listsKey, setListsKey] = useState(0);
   const [savedKey, setSavedKey] = useState(0);
+  // 재조회 실패 — 이미 목록이 있으면(바꾸기 뒤 재조회) 화면을 지우지 않고 토스트로만 알린다(다른 카드의 미저장 초안 보존).
+  // effect event라 lists·t·onToast가 바뀌어도 재조회 effect가 다시 돌지 않는다
+  const reportLoadError = useEffectEvent((err: unknown) => {
+    if (lists !== null) onToast(humanizeApiError(err, t));
+    else setError(err);
+  });
 
   useEffect(() => {
     let alive = true;
@@ -385,7 +391,7 @@ export function CatalogsPanel({ isSysadmin, onToast }: CatalogsPanelProps) {
         if (alive) setLists(next);
       })
       .catch((err) => {
-        if (alive) setError(err);
+        if (alive) reportLoadError(err);
       });
     return () => {
       alive = false;
@@ -405,7 +411,24 @@ export function CatalogsPanel({ isSysadmin, onToast }: CatalogsPanelProps) {
     setListsKey((n) => n + 1);
   };
 
-  if (error !== null) return <p className="text-caption text-error">{humanizeApiError(error, t)}</p>;
+  if (error !== null && lists === null) {
+    return (
+      <div className="flex items-center gap-2" data-id="catalogs-panel-error">
+        <p className="text-caption text-error">{humanizeApiError(error, t)}</p>
+        <button
+          type="button"
+          data-id="catalogs-panel-retry"
+          className={SECONDARY_BUTTON}
+          onClick={() => {
+            setError(null);
+            setListsKey((n) => n + 1);
+          }}
+        >
+          {t("catalog.nonstandard.retry")}
+        </button>
+      </div>
+    );
+  }
   if (lists === null) return <p className="text-caption text-ink-tertiary">{t("catalog.loading")}</p>;
   const activeHint = activeTab === "roles" ? t("catalog.rolesHint") : t("catalog.systemsHint");
   const rolesCount = draftCounts.roles ?? lists.assignee_roles.length;
