@@ -24,12 +24,12 @@ DECK = {
     "lang": "en",
     "html_title": "BPM Administrator Manual",
     "label": "Business Process Map · Administrator Manual",
-    "date": "2026-11-05",
+    "date": "2026-12-15",
     "cover": {
         "eyebrow": "Administrator Manual · English edition",
         "h1": "Business Process Map<br>Administrator Manual",
         "sub": "Consoles, operations and governance for system administrators. Everything in the User Manual applies to you too.",
-        "meta": ["Company process-map system", "As of 2026-11-05"],
+        "meta": ["Company process-map system", "As of 2026-12-15"],
         "hint": "Navigate with <kbd>←</kbd><kbd>→</kbd> or click the screen edges · <kbd>Home</kbd> to restart",
     },
     "toc": {"kicker": "Contents", "sec": "What's inside", "title": "What's inside"},
@@ -63,10 +63,10 @@ DECK = {
             "title": "Admin Console Map", "short": "Consoles",
             "desc": "Every console on the Settings rail, at a glance.",
             "slides": [
-                {"title": "The Settings rail", "shot": True, "pts": [
+                {"title": "The Settings rail", "shot": "manual12/en-settings-rail.jpg", "pts": [
                     ("Content", "Notices · Manual · <b>Knowledge base</b> · AI chat · <b>AI prompts</b> · <b>Runs</b>."),
                     ("Directory", "Employees · Departments · <b>Catalogs</b> · Local Accounts (ldap only)."),
-                    ("Framework", "Categories &amp; import (<b>Manage / Status</b> views). Delegated admins see their subtree."),
+                    ("Framework", "Categories (<b>Manage / Status</b> views) · AI L5 campaigns. Delegated admins see their subtree."),
                     ("Database · Approvals", "Tables · Batch jobs (<b>Back up now</b>) · Approval Queue."),
                     ("More", "Checks (<b>Orphaned refs</b>, everyone) · Groups · Analytics · Trash."),
                 ]},
@@ -135,12 +135,19 @@ DECK = {
                     ("Clean-up", "Stale department and departed-person references go to the <b>Orphaned refs</b> tab."),
                     ("CSV", "Both tables export (BOM, formula-injection guard)."),
                 ]},
-                {"title": "Catalogs (Roles &amp; Systems)", "shot": True, "pts": [
+                {"title": "Catalogs (Roles &amp; Systems)", "shot": "manual12/en-catalog-nonstandard.png", "caption": "Settings › Directory › Catalogs › System", "pts": [
                     ("Autocomplete lists", "For node Role and System. <b>Role | System</b> tabs, item list left, <b>alias</b> editor right."),
                     ("Aliases", "Typing one saves the canonical spelling (<code>sap</code> → SAP ERP). One alias belongs to one item."),
-                    ("CSV import", "Two-column <code>value,aliases</code> (split by <code>|</code>). The System tab promotes values in use."),
                     ("Other", "Reserved in the System list (undeletable, always on top). Editing is sysadmin-only."),
-                    ("Scope", "Editor · CSV · AI assistant · interview · JSON import all normalize against these lists."),
+                    ("CSV · scope", "Two-column <code>value,aliases</code> merge. Editor, CSV, AI and campaign registration share the lists."),
+                    ("Non-standard values", "Unlisted values are stored as typed and shown under the card (beside it on wide screens)."),
+                ]},
+                {"title": "Cleaning up non-standard values", "shot": "manual12/en-replace-dialog.png", "caption": "Non-standard values › Replace", "pts": [
+                    ("What is listed", "Unlisted values, alias or case variants and the system <code>Other</code>, with node and map counts."),
+                    ("Add to list", "Adds it to the card's draft; press <b>Save</b>. Replace stays locked until the card is saved."),
+                    ("Replace", "Pick a list value. Draft, published, expired and confirmed versions change at once."),
+                    ("Approval · history", "No approval, no new Draft. Logged as <b>Value standardized</b>. Alias on by default."),
+                    ("Open editors", "No reload. Next save sets untouched system and role fields to the standard value (toast)."),
                 ]},
                 {"title": "Orphaned reference audit", "shot": True, "pts": [
                     ("Rescan", "12 places on demand. Node departments / assignees, SP designations, owners, collaborators, approvers, groups, admins."),
@@ -160,9 +167,9 @@ DECK = {
         },
         {
             "title": "Framework Management", "short": "Framework",
-            "desc": "Category tree and level delegation, linkage admins, confirmation governance, slot changes, the status board, interview import, filling an L5 with AI.",
+            "desc": "Category tree and level delegation, linkage admins, confirmation governance, slot changes, the status board, the registration report, filling an L5 with AI.",
             "slides": [
-                {"title": "Category management &amp; level delegation", "shot": True, "pts": [
+                {"title": "Category management &amp; level delegation", "shot": "manual12/en-framework-admin.png", "pts": [
                     ("Layout", "Manage / Status toggle. Tree left, detail panel right. Single-child chains open through to the fork."),
                     ("Six actions", "Add child · Rename · Managing dept · Linkage admins · Move · Delete. Blocked ones show a reason."),
                     ("Rules", "Max 5 levels, maps on L5 only. Duplicate siblings 409; level-changing moves over maps 422."),
@@ -196,28 +203,30 @@ DECK = {
                     ("Home link", "The category summary card shows the same verdicts under Subtree confirmation."),
                     ("Delegated scope", "Delegated admins see their own subtree only."),
                 ]},
-                {"title": "Interview import · format, dry run, governance", "shot": True, "pts": [
-                    ("Flow", "<b>Interview JSON</b> section → file-pill strip → <b>Dry run</b> → report → Apply. Sysadmin-only."),
-                    ("Format", "0.4 · 0.5 (<code>externalTasks</code>); 0.3 rejected; idempotent. Files moving categories or maps fail."),
-                    ("Two-column report", "Left: Summary · Needs review · External L6 · admins · governance. Right: files → L5 canvas → maps."),
-                    ("Governance changes", "On re-import, differing owner / department / approvers / notes become rows: <b>Keep ↩ / Replace ⇄</b>."),
-                    ("Owner assignment", "An empty or unknown owner makes the importing sysadmin interim owner (Owner unconfirmed)."),
+                {"title": "Registration report · format, dry run, governance", "shot": False, "pts": [
+                    ("Where", "The <b>Register</b> step of an AI L5 campaign. Validate with Dry run, then Apply. Sysadmin-only."),
+                    ("No file upload", "The consultant JSON upload screen and the external AI prompt copy are gone."),
+                    ("Format", "0.4 · 0.5 (<code>externalTasks</code>). Old consultant-only items warn and are ignored. Idempotent."),
+                    ("Failing documents", "A document that would move a category or map is skipped whole. Move those first."),
+                    ("Two-column report", "Left: Summary · Needs attention · External L6 · Governance. Right: files → canvas → maps."),
+                    ("Governance changes", "Only an existing map's differing <b>owning department</b>. Keep ↩ / Replace ⇄, Keep by default."),
+                    ("Owner assignment", "New maps: the registering sysadmin is interim owner (Owner unconfirmed). Others unchanged."),
                 ]},
-                {"title": "Interview import · landing rules, placeholders, notes", "pts": [
+                {"title": "Registration report · landing rules, placeholders", "pts": [
                     ("Department path", "Exact → leading levels dropped → unique suffix → mirror chain. No match registers the path as-is."),
                     ("Landing", "Activities become nodes, edges connectors. Exclusive → decision, parallel → parallel exit."),
                     ("Auto branches", "Self-loops: \"반복 여부(자동 생성됨)\" (2nd onward numbered). Mixed fan-outs: \"{activity} 결과\"."),
                     ("Redelivery carry-over", "Values carry over by activity name, or by position when only the name changed."),
-                    ("Fields and notes", "Conditions, times and systems land as fields, originals kept as source notes. Systems matched to the catalog."),
+                    ("Fields and systems", "Conditions, times and systems land as fields. Aliases turn canonical; the rest stay as is."),
                     ("Automatic", "Exact output = input matches link as IO, horizontal auto-layout, a draft right after publish."),
                     ("L5 canvas", "Built or extended from top-level L6 flows (exclusive → decision, parallel → parallel exit). Redelivery only adds nodes."),
-                    ("Notes", "Exceptions, VOC and regulatory basis become map notes; L5 entry / flow become category notes."),
+                    ("Placeholders", "A taskId missing from the document lands as a placeholder with its code, resolved later."),
                 ]},
                 {"title": "③ Connections · ④ Register", "shot": True, "pts": [
                     ("AI proposal", "Entering Connections proposes the L6 flow at once. Plan predecessors are the backbone."),
                     ("Full-width canvas", "L5 linkage canvas with a floating feedback chat. Drag, right-click branches, auto-save."),
                     ("One outgoing connector", "A new one marks the old in red dashes and replaces it. <b>Propose again</b> restarts."),
-                    ("Register", "<b>Confirm connections</b> → the import screen with an automatic Dry run. Maps publish, the canvas stays draft."),
+                    ("Register", "<b>Confirm connections</b> → registration report, auto Dry run. Maps publish, canvas stays Draft."),
                 ]},
                 {"title": "② Questionnaire · settling ambiguity", "shot": True, "pts": [
                     ("Per card", "Decisions · exceptions · branches → activities → basics → I/O. A one-line reason per question."),
@@ -231,10 +240,10 @@ DECK = {
                     ("External L6", "Tab or right-click an empty spot. Another L5's L6 as an external tile (connections only)."),
                     ("Pending removal", "Removed cards stay as red tiles, restorable. <b>Lock</b> starts questionnaire prep."),
                 ]},
-                {"title": "Filling an L5 with AI · entry &amp; sessions", "shot": True, "pts": [
+                {"title": "Filling an L5 with AI · entry &amp; sessions", "shot": "manual12/en-fw-ai-entry.png", "pts": [
                     ("Entry", "Select a row in the category tree → level-specific <b>tile actions</b> in the detail panel. Sysadmin-only."),
                     ("Per level", "L1–L3 Go down · L4 <b>Create L5 and start with AI</b> · L5 <b>Work with AI</b> / Resume."),
-                    ("Sessions", "Stored in the DB. Leaving keeps them, resume from that L5 row. <b>Copy external AI prompt</b> round-trips."),
+                    ("Sessions", "Stored in the DB, kept when you leave. Return via <b>Resume AI session</b> on that L5 row."),
                     ("Four steps", "① Plan → ② Questionnaire → ③ Connections → ④ Register. Registered L6 load first as <b>Existing</b>."),
                 ]},
             ],

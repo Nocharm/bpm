@@ -5,12 +5,12 @@ DECK = {
     "lang": "en",
     "html_title": "BPM User Manual",
     "label": "Business Process Map · User Manual",
-    "date": "2026-11-05",
+    "date": "2026-12-15",
     "cover": {
         "eyebrow": "User Manual · English edition",
         "h1": "Business Process Map<br>User Manual",
         "sub": "Draw processes as flowcharts, manage them as versions, finalize through approval.",
-        "meta": ["Company process-map system", "As of 2026-11-05"],
+        "meta": ["Company process-map system", "As of 2026-12-15"],
         "hint": "Navigate with <kbd>←</kbd><kbd>→</kbd> or click the screen edges · <kbd>Home</kbd> to restart",
     },
     "toc": {"kicker": "Contents", "sec": "What's inside", "title": "What's inside"},
@@ -56,7 +56,7 @@ DECK = {
                     ("Search and two filter rows", "All/Public/Private and <b>Sort</b> on top. Status · Role · Issues · <b>Type</b> below."),
                     ("Detail panel", "Click a card. Owner, owning department, members, version history."),
                     ("Owner unconfirmed", "Interview-imported maps. Cleared by Transfer ownership."),
-                    ("Notes", "Read-only interview source notes and owner-managed <b>Notes</b>. Collaborators edit right on the card."),
+                    ("Collaborators on the card", "With edit access, add or remove collaborators there. Staged Save / Undo as in Settings."),
                 ]},
                 {"title": "Personal dashboard &amp; delayed navigation", "shot": "manual11/en-home-dashboard.jpg", "caption": "Home personal dashboard", "pts": [
                     ("Six sections", "Recently opened · Framework · My department · My documents · Needs approval · Recent changes. Profile and tiles stay pinned."),
@@ -108,7 +108,7 @@ DECK = {
                 ]},
                 {"title": "Map Settings · name, visibility &amp; more", "shot": True, "pts": [
                     ("Name · owning department", "Owner/admin change instantly, editors file a request. Derived Editor access follows the new department."),
-                    ("Conditions &amp; GMP card", "Details tab of interview-imported maps. Settle GMP and start/end conditions next to the source text."),
+                    ("GMP &amp; conditions", "Interview-imported maps: review GMP, conditions and times on the <b>Subprocess</b> tiles."),
                     ("Visibility change", "Needs approval. Impact preview plus deciding approvers; withdraw while pending."),
                     ("Subprocess designation", "Needs a published version. <b>Attributes / Metric tiles / Detail tiles</b> (⑤)."),
                     ("Danger Zone", "Transfer ownership, delete map (Owner only)."),
@@ -198,7 +198,7 @@ DECK = {
                     ("Title · description", "Double-click or F2 renames. Body double-click or <b>Edit info</b> opens the edit dialog."),
                     ("BPM attributes", "Assignee (org directory) · Role · department (auto) · System · color."),
                     ("Role", "A role name separate from the assignee. Catalog autocomplete, aliases become canonical."),
-                    ("System", "Matched to the system list. Unknown values become <b>Other</b> + source note."),
+                    ("System", "List autocomplete, aliases become canonical. A value not in the list is saved as typed."),
                     ("GMP · link", "Direct / Indirect / Non-GMP pill locks the color. URLs show as a badge."),
                 ]},
                 {"title": "The node edit dialog (tiles)", "shot": True, "pts": [
@@ -208,10 +208,10 @@ DECK = {
                     ("Cost tile", "₩ / $ tabs pick one currency. The other clears on save."),
                     ("Previous / next nodes", "Dock cards on both sides slide into editing the neighbor."),
                 ]},
-                {"title": "Roles &amp; the system catalog", "shot": True, "pts": [
+                {"title": "Roles &amp; the system catalog", "shot": "manual12/en-system-other-input.png", "caption": "Inspector System field · Other input", "pts": [
                     ("Role row", "Under Assignee in the inspector. Admin role list autocomplete; free text is kept."),
                     ("Assignee 2 : Role 1", "One tile row in the edit and SP designation dialogs. Filled tiles show only the chip."),
-                    ("Other + source note", "Systems outside the list. With a different note present: replace / append / cancel."),
+                    ("Other in System", "<b>Other</b> opens a text field in place. The typed name becomes the value; empty keeps Other."),
                     ("On canvas", "Role at rest, <b>assignee chip</b> about 1 s after hover or select."),
                     ("Warning color", "Departments or people missing from the org chart. Roles are not checked."),
                 ]},
@@ -454,7 +454,7 @@ DECK = {
                     ("Import CSV", "Top bar. Download the template, fill, upload. 25 columns, max 500 rows."),
                     ("Merge rule", "By name, edge spaces ignored. Keeps color, comments, groups, Start links; blanks keep values."),
                     ("File checks", "Unknown columns and unclosed quotes are errors. Non-UTF-8 files load as EUC-KR, flagged."),
-                    ("Normalization", "Assignees match by name. Role and system aliases become canonical; unknown systems become <b>Other</b>."),
+                    ("Normalization", "Assignees match by name. Role and system aliases turn canonical; the rest stay as typed."),
                     ("Preview", "Added / Matched / Removed summary and warnings, then apply. A prompt for external AIs is provided."),
                 ]},
                 {"title": "PNG export · Options dialog", "shot": "manual10/en-png-export-modal-split.jpg", "pts": [
@@ -524,7 +524,6 @@ DECK = {
                     ("Charcoal background", "Button by the <b>Level 5 map</b> tag switches to light. Draft / Confirmed / Superseded stamp."),
                     ("Who edits", "Category admins, higher grants inheriting downward. Single-writer checkout."),
                     ("No deletion", "Contained L6 nodes come from the classification. No approvals, publishing, approvers or SP designation."),
-                    ("Notes", "Bottom of the Map tab. Entry / flow / open items for the category."),
                 ]},
                 {"title": "Who sees the draft", "pts": [
                     ("Live draft", "Before confirmation: admins of the category (or a parent) and sysadmins only."),
