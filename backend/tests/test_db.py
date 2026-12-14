@@ -127,3 +127,29 @@ def test_drop_legacy_sp_description_skips_missing_table(tmp_path: pathlib.Path) 
     engine = create_engine(f"sqlite:///{tmp_path / 'empty.db'}")
     with engine.begin() as conn:
         _drop_legacy_sp_description(conn)
+
+
+def test_drops_retired_columns_keeps_live_ones(tmp_path: pathlib.Path) -> None:
+    """Word 잔재 컬럼 물리 삭제 — 값이 있어도 드랍, 살아 있는 mode는 유지, 두 번 돌려도 통과 (2026-12-14)."""
+    from app.db import _drop_retired_columns
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'retired.db'}")
+    with engine.begin() as conn:
+        conn.execute(text(
+            "CREATE TABLE process_maps (id INTEGER PRIMARY KEY, mode VARCHAR NOT NULL, "
+            "doc_name VARCHAR NOT NULL, doc_sections JSON, doc_imported_at TIMESTAMP, doc_generated_at TIMESTAMP)"
+        ))
+        conn.execute(text("CREATE TABLE nodes (id VARCHAR PRIMARY KEY, section_anchor VARCHAR NOT NULL)"))
+        conn.execute(text("INSERT INTO process_maps (id, mode, doc_name) VALUES (1, 'framework', 'old.docx')"))
+
+    with engine.begin() as conn:
+        _drop_retired_columns(conn)  # interview_sessions 테이블이 없어도 건너뛴다
+    with engine.begin() as conn:
+        _drop_retired_columns(conn)
+
+    with engine.connect() as conn:
+        map_cols = {col["name"] for col in inspect(conn).get_columns("process_maps")}
+        node_cols = {col["name"] for col in inspect(conn).get_columns("nodes")}
+        assert map_cols == {"id", "mode"}
+        assert node_cols == {"id"}
+        assert conn.execute(text("SELECT mode FROM process_maps WHERE id = 1")).scalar() == "framework"

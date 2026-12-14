@@ -116,7 +116,7 @@ docker-compose.yml
 - **노드 속성 추가 체크리스트 — 내보내기·AI·문서 표면** — 열 단일 소스 `lib/export-columns.ts`, AI 계약 `AiNodeAttributes` FE↔BE, `PROMPT_KEYS`↔`ai-prompt-keys.ts`, 매뉴얼 열 문장, 내보내기 잠금 열(`isExportColumnForced`). AI 표면엔 담당자 실명 없음.
 - **에디터 이탈 가드** — 에디터의 새 이동 버튼은 `runGuardedNavigation`으로 감싸고, 저장본 대상 동작은 먼저 저장한다.
 - **L5 캔버스 포인터 읽기** — "캔버스 있음" 표시·집계는 `live_linkage_map_id()`(휴지통 포인터는 NULL 취급).
-- **폐기 컬럼은 모델에서 지우지 않는다** — Word 제거로 죽은 `process_maps.doc_*`·`nodes.section_anchor`·`interview_sessions.mode`는 NOT NULL이라 매핑을 빼면 INSERT 500.
+- **폐기 컬럼은 매핑을 빼는 커밋에서 물리 삭제** — create_all NOT NULL 컬럼은 매핑만 빼면 INSERT 500. 모델 매핑·`_ADDED_COLUMNS` 줄·`db._RETIRED_COLUMNS`를 한 커밋에.
 - **레이아웃 이중 구현** — `backend/scripts/consultant_layout.py` ↔ `lib/flow-layout.ts` 동치. 한쪽을 고치면 다른 쪽과 테스트를 같이.
 - **숫자 파라미터(duration H.MM) 계약** — `lib/duration.ts` ↔ `app/duration.py` 동치, 통화 배타, SP 상속 5필드는 UI·CSV·AI 3표면 게이팅.
 - **인터뷰 JSON 0.5 계약 3표면** — 어댑터 `consultant_interview.py`·조립기·외부 프롬프트, 그리고 역변환 `map_to_row`까지 4표면을 같이 옮긴다.

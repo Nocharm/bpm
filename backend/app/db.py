@@ -81,19 +81,9 @@ _ADDED_COLUMNS: list[tuple[str, str, str]] = [
     ("process_maps", "sp_cost_krw", "VARCHAR(50)"),
     ("process_maps", "sp_cost_usd", "VARCHAR(50)"),
     ("process_maps", "sp_headcount", "VARCHAR(50)"),
-    # sp_description은 2026-08-31에 폐기(맵 description으로 일원화) — 보강 대상에서 제외한다.
-    # 드랍은 아래 `_drop_legacy_sp_description` 부트스트랩 스텝이 수행한다. 폐기 정책은 두 갈래다:
-    # nullable 구 컬럼(sp_description·nodes.data_form)=드랍 스텝, create_all NOT NULL 컬럼
-    # (Word doc_*·section_anchor·interview_sessions.mode)=모델 매핑 유지+여기서 보강.
-    # [폐기 컬럼] Word 맵 모드(2026-09-29 제거) — 모델이 매핑을 유지하므로(models.py ProcessMap 주석)
-    # 컬럼이 없는 DB엔 계속 보강해야 INSERT가 깨지지 않는다. mode는 framework 캔버스가 계속 쓴다.
-    ("nodes", "section_anchor", "VARCHAR(200) DEFAULT ''"),
+    # 폐기 컬럼은 보강하지 않는다 — 모델 매핑을 지우고 `_RETIRED_COLUMNS`에 올리면 기동 스텝이 물리 삭제한다.
+    # mode는 framework 캔버스가 계속 쓴다.
     ("process_maps", "mode", "VARCHAR(20) DEFAULT 'normal'"),
-    ("process_maps", "doc_name", "VARCHAR(300) DEFAULT ''"),
-    ("process_maps", "doc_sections", "JSON"),
-    ("process_maps", "doc_imported_at", "TIMESTAMPTZ"),
-    ("process_maps", "doc_generated_at", "TIMESTAMPTZ"),
-    ("interview_sessions", "mode", "VARCHAR(20) DEFAULT 'normal'"),
     # AI L5 캠페인 — 첨부 분리·플레이스홀더 건너뛰기 (2026-09-21, dev 서버에 테이블 기존재 대비)
     ("framework_interview_sessions", "attachments", "JSON"),
     ("framework_interview_tasks", "placeholder", "BOOLEAN DEFAULT FALSE"),
@@ -410,6 +400,32 @@ def _drop_legacy_node_data_form(conn: Connection) -> None:
         conn.execute(text("ALTER TABLE nodes DROP COLUMN data_form"))
 
 
+# 물리 삭제할 폐기 컬럼 — 모델 매핑·`_ADDED_COLUMNS` 줄을 지운 커밋에서 같이 올린다(남은 줄이 있으면
+# 기동마다 ADD 뒤 DROP을 되풀이한다). create_all로 생긴 NOT NULL 컬럼은 DDL 기본값이 없어 매핑만 빼면 INSERT가 500이다.
+# ⚠️ 삭제 뒤 옛 이미지로 롤백하면 옛 모델이 없는 컬럼을 조회해 500 — 돌아갈 길은 pg_dump 복원뿐.
+_RETIRED_COLUMNS: tuple[tuple[str, str], ...] = (
+    # Word 맵 모드(2026-09-29 기능 제거, 2026-12-14 물리 삭제 — PwC 임포트 다이어트)
+    ("process_maps", "doc_name"),
+    ("process_maps", "doc_sections"),
+    ("process_maps", "doc_imported_at"),
+    ("process_maps", "doc_generated_at"),
+    ("nodes", "section_anchor"),
+    ("interview_sessions", "mode"),
+)
+
+
+def _drop_retired_columns(conn: Connection) -> None:
+    """`_RETIRED_COLUMNS` 물리 삭제 — 있을 때만 DROP이라 멱등. sqlite는 3.35+에서 DROP COLUMN 지원."""
+    inspector = inspect(conn)
+    tables = set(inspector.get_table_names())
+    for table, column in _RETIRED_COLUMNS:
+        if table not in tables:
+            continue
+        if column in {col["name"] for col in inspector.get_columns(table)}:
+            conn.execute(text(f"ALTER TABLE {table} DROP COLUMN {column}"))
+            logger.warning("dropped retired column %s.%s", table, column)
+
+
 def _migrate_framework_confirmed(conn: Connection) -> None:
     """fw 확정 스냅샷의 status published→confirmed 일회 이전 — 매 기동 멱등 (spec 2026-09-02 §3).
 
@@ -450,6 +466,7 @@ async def init_models() -> None:
         _relax_employees_email_not_null,
         _drop_legacy_sp_description,
         _drop_legacy_node_data_form,
+        _drop_retired_columns,
         _migrate_framework_confirmed,
     ):
         try:

@@ -3,6 +3,11 @@
 프로젝트 진행 로그. 커밋 직전 갱신 (`rules/common/git.md`). **한 줄 요약만** — 상세는 git 이력·`docs/spec.md` 참조.
 최근 요약만 유지하고, 이전 상세 이력은 [`docs/history/PROGRESS-archive.md`](docs/history/PROGRESS-archive.md)(2026-07-20 전체 스냅샷 + 이후 이동분) + git history로 아카이브한다.
 
+## 2026-12-14 — PwC 임포트 다이어트 (feat/pwc-import-diet)
+
+- PwC 인터뷰 JSON 임포트 중단(사용자 결정)으로 그 전용 필드·화면을 걷어낸다. 설계 `docs/design/2026-12-14-pwc-import-diet-design.md`.
+- D: Word 잔재 6컬럼 물리 삭제. 폐기 컬럼은 이제 `db._RETIRED_COLUMNS`에 올려 기동 시 DROP한다(매핑 유지 방침 종료).
+
 ## 2026-11-30 — 늘 실리는 md 다이어트 · 교정 사다리 (docs/md-diet)
 
 - 매 세션 실리던 CLAUDE.md+규칙 102KB를 28KB로. 상태 줄은 `docs/history/feature-log.md`, Lessons 계약 20항목은 원문 그대로 `docs/lessons/contracts.md`(루트엔 같은 이름 한 줄 포인터), 일반 규칙 6개는 `conventions.md`로 합치고 프런트·백엔드 규칙은 폴더 CLAUDE.md가 싣는다. main 머지 절차는 `docs/deploy/release.md`+`/release`. 옛 파일의 백틱 식별자는 일반 규칙 예시를 빼고 전부 새 위치에 남았다(스크립트 대조).
