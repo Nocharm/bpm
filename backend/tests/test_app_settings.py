@@ -280,9 +280,10 @@ def test_commit_role_maps_alias_to_canonical_and_keeps_free_text() -> None:
 def test_commit_system_mirrors_frontend_rule() -> None:
     from app.app_settings import commit_system
 
-    assert commit_system("", _SYSTEMS, "note") == ("", "note")
-    assert commit_system("erp", _SYSTEMS, "note") == ("SAP ERP", "note")
-    assert commit_system("Legacy ledger", _SYSTEMS, "") == ("Other", "Legacy ledger")
-    assert commit_system("Legacy ledger", _SYSTEMS, "Legacy ledger") == ("Other", "Legacy ledger")
-    # 기존 메모가 다른 내용이면 메모는 지키고 Other만 기록
-    assert commit_system("Legacy ledger", _SYSTEMS, "old note") == ("Other", "old note")
+    assert commit_system("", _SYSTEMS) == ""
+    assert commit_system("  ", _SYSTEMS) == ""
+    assert commit_system("erp", _SYSTEMS) == "SAP ERP"
+    assert commit_system(" sap erp ", _SYSTEMS) == "SAP ERP"
+    assert commit_system("other", _SYSTEMS) == "Other"
+    # 목록 밖 값은 trim한 입력 그대로 — Other+원문 메모로 접지 않는다 (사용자 결정 2026-12-14)
+    assert commit_system("  Legacy ledger ", _SYSTEMS) == "Legacy ledger"

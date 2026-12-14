@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 
 import { getCatalogs, type CatalogEntry, type Catalogs } from "@/lib/api";
 
-// 시스템 예약 항목 — 목록 밖 자유값은 Other로 분류하고 원문을 system_fallback에 남긴다 (저장값 고정, 표시는 i18n)
+// 시스템 예약 항목 — 목록 밖 시스템을 직접 적는 입구(고르면 SystemSuggestInput이 입력칸을 연다, 2026-12-14). 저장값 고정, 표시는 i18n
 export const OTHER_SYSTEM = "Other";
 
 const EMPTY: Catalogs = { assignee_roles: [], systems: [{ value: OTHER_SYSTEM, aliases: [] }] };
@@ -82,23 +82,11 @@ export function normalizeToCatalog(value: string, entries: readonly CatalogEntry
   return findCatalogEntry(value, entries)?.value ?? null;
 }
 
-export interface SystemCommit {
-  system: string;
-  system_fallback: string;
-  // 자유값인데 기존 원문 메모가 다른 내용이라 유지했다 — 호출부가 확인/안내를 띄운다
-  keptNote: boolean;
-}
-
-/** 시스템 커밋 규칙 — 4 표면(인스펙터·노드 모달·SP 지정·적용) 공용.
- *  빈값=시스템 비움 · 목록 일치=표기 저장 · 불일치=Other + 원문 메모(비어 있을 때만 채움) */
-export function commitSystem(raw: string, systems: readonly CatalogEntry[], currentFallback: string): SystemCommit {
+/** 시스템 커밋 규칙 — 목록 일치(값·별칭, 대소문자 무시)면 정식 표기, 아니면 trim한 입력값 그대로, 빈값은 비움.
+ *  commitRole과 같은 모양. BE `app_settings.commit_system`과 동치 (사용자 결정 2026-12-14 — Other+원문 메모 규칙 폐기) */
+export function commitSystem(raw: string, systems: readonly CatalogEntry[]): string {
   const trimmed = raw.trim();
-  if (trimmed === "") return { system: "", system_fallback: currentFallback, keptNote: false };
-  const matched = normalizeToCatalog(trimmed, systems);
-  if (matched !== null) return { system: matched, system_fallback: currentFallback, keptNote: false };
-  const note = currentFallback.trim();
-  if (note === "" || note === trimmed) return { system: OTHER_SYSTEM, system_fallback: trimmed, keptNote: false };
-  return { system: OTHER_SYSTEM, system_fallback: currentFallback, keptNote: true };
+  return normalizeToCatalog(trimmed, systems) ?? trimmed;
 }
 
 /** 역할 커밋 규칙 — 목록 일치(별칭 포함)면 정식 표기, 아니면 trim한 자유값(역할엔 Other 폴백이 없다).
@@ -106,13 +94,6 @@ export function commitSystem(raw: string, systems: readonly CatalogEntry[], curr
 export function commitRole(raw: string, roles: readonly CatalogEntry[]): string {
   const trimmed = raw.trim();
   return normalizeToCatalog(trimmed, roles) ?? trimmed;
-}
-
-/** 원문 메모에 새 자유값을 이어붙인다 — 기존이 비면 raw만, 아니면 줄바꿈 후 raw */
-export function appendSystemNote(existing: string, raw: string): string {
-  const trimmedExisting = existing.trimEnd();
-  const trimmedRaw = raw.trim();
-  return trimmedExisting === "" ? trimmedRaw : `${trimmedExisting}\n${trimmedRaw}`;
 }
 
 /** 표시용 — 저장값 Other만 i18n 라벨로, 나머지는 그대로 */

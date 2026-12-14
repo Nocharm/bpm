@@ -930,7 +930,7 @@ describe("buildGraphFromAiProposal (2026-07-11 AI graph merge)", () => {
     expect(omitted.graph?.nodes.find((n) => n.id === "n1")?.assignee_role).toBe("Reviewer");
   });
 
-  it("normalizes the system through the catalog: alias to canonical, unknown to Other with a note", () => {
+  it("normalizes the system through the catalog: alias to canonical, unknown kept as typed", () => {
     const outcome = buildGraphFromAiProposal(
       {
         nodes: [
@@ -944,22 +944,17 @@ describe("buildGraphFromAiProposal (2026-07-11 AI graph merge)", () => {
     const merged = outcome.graph?.nodes.find((n) => n.id === "n1");
     expect(merged?.system).toBe("SAP ERP");
     const added = outcome.graph?.nodes.find((n) => n.title === "신규 작업");
-    expect(added?.system).toBe("Other");
-    expect(added?.system_fallback).toBe("Legacy ledger");
+    expect(added?.system).toBe("Legacy ledger");
     expect(outcome.warnings).toEqual([]);
   });
 
-  it("keeps a differing existing note for an unknown system and warns", () => {
+  it("replaces an existing Other with an unknown system as typed", () => {
     const outcome = buildGraphFromAiProposal(
       { nodes: [aiNode("a", "견적 검토", "process", { system: "Legacy ledger" })], edges: [], groups: [] },
-      { base: base([baseNode("n1", "견적 검토", { system: "Other", system_fallback: "old note" })]), catalogs },
+      { base: base([baseNode("n1", "견적 검토", { system: "Other" })]), catalogs },
     );
-    const merged = outcome.graph?.nodes.find((n) => n.id === "n1");
-    expect(merged?.system).toBe("Other");
-    expect(merged?.system_fallback).toBe("old note");
-    expect(outcome.warnings.map((w) => w.message)).toEqual([
-      '"견적 검토": system "Legacy ledger" is not in the catalog - stored as Other, existing note kept',
-    ]);
+    expect(outcome.graph?.nodes.find((n) => n.id === "n1")?.system).toBe("Legacy ledger");
+    expect(outcome.warnings).toEqual([]);
   });
 
   it("passes the system through untouched when no catalogs are given", () => {
@@ -1203,12 +1198,12 @@ describe("승격 필드 컬럼 (design 2026-08-19)", () => {
     expect(o.errors.some((e) => e.message.includes("Touch time"))).toBe(true);
   });
 
-  it("머지에서 빈 셀은 승격 필드 기존값을 지키고 system_fallback은 항상 보존", () => {
+  it("머지에서 빈 셀은 승격 필드 기존값을 지킨다", () => {
     const base = baseGraph();
     base.nodes[1] = {
       ...base.nodes[1],
       touch_time: "0.30", input: "기존 입력", output: "기존 산출",
-      start_condition: "기존 시작", end_condition: "기존 종료", system_fallback: "EAM(원문)",
+      start_condition: "기존 시작", end_condition: "기존 종료",
     };
     const o = mergeOf(`${H9}\nReview request,,,,,,,,\n`, base);
     const node = o.graph!.nodes.find((n) => n.id === "a1")!;
@@ -1217,7 +1212,6 @@ describe("승격 필드 컬럼 (design 2026-08-19)", () => {
     expect(node.output).toBe("기존 산출");
     expect(node.start_condition).toBe("기존 시작");
     expect(node.end_condition).toBe("기존 종료");
-    expect(node.system_fallback).toBe("EAM(원문)"); // CSV 표면 제외 — 병합이 무조건 보존
   });
 
   // Role 열 + 시스템 카탈로그 정규화 — 에디터 commitRole/commitSystem과 같은 규칙 (design 2026-09-12)
@@ -1248,21 +1242,17 @@ describe("승격 필드 컬럼 (design 2026-08-19)", () => {
       expect(noCatalog.graph!.nodes.find((n) => n.id === "a1")!.assignee_role).toBe("구매 담당자");
     });
 
-    it("System 셀은 별칭→정식 표기, 미일치→Other+원문 메모, 기존 메모가 다르면 유지+경고", () => {
+    it("System 셀은 별칭→정식 표기, 미일치는 적은 그대로, 빈 셀은 기존 유지", () => {
       const base = baseGraph();
-      base.nodes[1] = { ...base.nodes[1], system: "Other", system_fallback: "old note" };
-      const o = buildGraphFromCsv(`${HR}\nReview request,,,Legacy ledger,\nNew step,,,sap,\nFresh,,,Homegrown tool,\n`, { base, catalogs });
+      base.nodes[1] = { ...base.nodes[1], system: "Other" };
+      const o = buildGraphFromCsv(`${HR}\nReview request,,, Legacy ledger ,\nNew step,,,sap,\nFresh,,,Homegrown tool,\n`, { base, catalogs });
       expect(o.errors).toEqual([]);
-      const existing = o.graph!.nodes.find((n) => n.id === "a1")!;
-      expect(existing.system).toBe("Other");
-      expect(existing.system_fallback).toBe("old note");
-      expect(o.warnings.map((w) => w.message)).toEqual([
-        'System "Legacy ledger" is not in the catalog - stored as Other, existing note kept',
-      ]);
+      expect(o.warnings).toEqual([]);
+      expect(o.graph!.nodes.find((n) => n.id === "a1")!.system).toBe("Legacy ledger");
       expect(o.graph!.nodes.find((n) => n.title === "New step")!.system).toBe("SAP ERP");
-      const fresh = o.graph!.nodes.find((n) => n.title === "Fresh")!;
-      expect(fresh.system).toBe("Other");
-      expect(fresh.system_fallback).toBe("Homegrown tool");
+      expect(o.graph!.nodes.find((n) => n.title === "Fresh")!.system).toBe("Homegrown tool");
+      const keep = buildGraphFromCsv(`${HR}\nReview request,,,,\n`, { base, catalogs });
+      expect(keep.graph!.nodes.find((n) => n.id === "a1")!.system).toBe("Other");
     });
 
     it("Role 셀 100자 초과는 에러", () => {
@@ -1771,13 +1761,14 @@ describe("buildGraphFromCsv - 왕복 잔여(7c)", () => {
     expect(o.errors[0].message).toContain("Unclosed quote starting on line 2");
   });
 
-  it("accepts what the save boundary accepts: long Other memos and non-http links (D-5)", () => {
-    const memo = "가".repeat(150);
-    const o = buildGraphFromCsv(`Name,System,URL,Next\n검토,${memo},www.example.com/sop,\n`, {
-      catalogs: { assignee_roles: [], systems: [{ value: "SAP", aliases: [] }, { value: "Other", aliases: [] }] },
-    });
+  it("accepts what the save boundary accepts: a 100-char system and non-http links (D-5)", () => {
+    const catalogs = { assignee_roles: [], systems: [{ value: "SAP", aliases: [] }, { value: "Other", aliases: [] }] };
+    const o = buildGraphFromCsv(`Name,System,URL,Next\n검토,${"가".repeat(100)},www.example.com/sop,\n`, { catalogs });
     expect(o.errors).toEqual([]);
     expect(o.warnings.some((w) => w.message.includes("does not start with http"))).toBe(true);
+    // 목록 밖 시스템은 적은 그대로 시스템 칸(100자)에 저장된다 — 넘으면 행 에러 (원문 메모 폐기 2026-12-14)
+    const tooLong = buildGraphFromCsv(`Name,System,Next\n검토,${"가".repeat(101)},\n`, { catalogs });
+    expect(tooLong.errors.map((e) => e.message)).toEqual(["system exceeds 100 characters"]);
   });
 
   it("drops the carriage return of a quoted CRLF and flags a non-UTF-8 file (D-8)", () => {

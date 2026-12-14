@@ -46,12 +46,10 @@
 | `start_condition` | `sp_start_condition` |
 | `done_criteria` (또는 `done_criterial`) | `sp_end_condition` — 표기 이중 수용 |
 | `input_data` / `output_data` | `sp_input` / `sp_output` (list면 개행 join) |
-| `systems` | `sp_system`(100자) + `sp_system_fallback`(200자) 이중 기록. `sp_system`은 시스템 카탈로그로 정규화(`commit_system` — 별칭→정식 표기, 미일치→`Other`, 원문은 폴백에 남음). 에디터 commitSystem과 같은 규칙 |
+| `systems` | `sp_system`(100자). 시스템 카탈로그로 정규화(`commit_system`: 별칭→정식 표기, 미일치→trim한 원문 그대로). 에디터 commitSystem과 같은 규칙 |
 | `total_time_min` | `sp_duration` — 분 → H.MM (`90` → `1.30`) |
 | `touch_time_min` | `sp_touch_time` — 같은 H.MM 계약 |
-| `total_time` / `touch_time` | `sp_total_time_fallback` / `sp_touch_time_fallback` (원문 프리텍스트) |
-| `frequency` | `sp_frequency_fallback` |
-| `gmp` | `sp_gmp_fallback` — **`sp_gmp`(검토 선정값)는 임포트가 안 건드린다** |
+| `total_time` / `touch_time` / `frequency` / `gmp` | 받기만 하고 싣지 않는다(원문 폴백 컬럼 폐기 2026-12-14). **`sp_gmp`(검토 선정값)는 임포트가 안 건드린다** |
 | `annual_count` / `fte` | 맵 지정 참고치 `sp_annual_count`/`sp_fte`(2026-09-03, 재전달 시 다른 SP 필드처럼 덮어씀) + **L5 연계 캔버스 SP 노드**의 `annual_count`/`fte`(빈 값만 채움) |
 | `headcount` | `sp_headcount` |
 | `artifact_role` | 맵 설명 `[Interview]` 섹션 `Artifact role:` 줄 |
@@ -66,7 +64,7 @@
 | `kind` | `decision`→decision 노드 / `action`·`handoff`→process(handoff는 설명에 `Kind: handoff`) |
 | `variant` | `normal` 외는 설명에 `Variant: <값>`. `exception`은 노드 색 rose(`#c2849a`) |
 | `input` / `output` | 노드 `input`/`output` — **문자열 배열이 정본**(0.5, 문자열 하나도 하위호환), 항목을 개행으로 합친다. 같은 활동의 양쪽이 같은 집합이면 경고(handoff 예외). **텍스트가 완전일치하는 상류 아웃풋이 있으면 IO 링크로 자동 연결**(§2-1) |
-| `system` | 노드 `system`(100자) + `system_fallback`(200자). `system`은 `systems`와 같은 카탈로그 정규화(별칭→정식, 미일치→`Other`) |
+| `system` | 노드 `system`(100자). `systems`와 같은 카탈로그 정규화(별칭→정식, 미일치→trim한 원문 그대로) |
 | `rule` | 노드 설명 KV 줄(`Rule:`). 옛 전달물이 남긴 `Screen:`/`Quote:` 줄은 설명에 그대로 두되 역변환이 행으로 다시 보내지 않는다 |
 
 ---

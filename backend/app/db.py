@@ -111,7 +111,7 @@ _ADDED_COLUMNS: list[tuple[str, str, str]] = [
     # 노트 수정 이력/아카이브 — 삭제는 아카이브로만, 영구삭제는 관리자 퍼지 (2026-08-19)
     ("feedback_notes", "edited_at", "TIMESTAMPTZ"),
     ("feedback_notes", "archived_at", "TIMESTAMPTZ"),
-    # 인터뷰 필드 승격 — 노드/SP 대칭 + 대표/폴백 쌍 (design 2026-08-19 §1)
+    # 인터뷰 필드 승격 — 노드/SP 대칭 (design 2026-08-19 §1)
     ("nodes", "touch_time", "VARCHAR(50) DEFAULT ''"),
     ("nodes", "input", "TEXT DEFAULT ''"),
     ("nodes", "output", "TEXT DEFAULT ''"),
@@ -122,16 +122,10 @@ _ADDED_COLUMNS: list[tuple[str, str, str]] = [
     ("process_maps", "sp_output_forms", "TEXT"),
     ("nodes", "start_condition", "TEXT DEFAULT ''"),
     ("nodes", "end_condition", "TEXT DEFAULT ''"),
-    ("nodes", "system_fallback", "VARCHAR(200) DEFAULT ''"),
     ("process_maps", "sp_start_condition", "TEXT"),
     ("process_maps", "sp_end_condition", "TEXT"),
     ("process_maps", "sp_gmp", "VARCHAR(20)"),
-    ("process_maps", "sp_gmp_fallback", "TEXT"),
-    ("process_maps", "sp_frequency_fallback", "VARCHAR(200)"),
-    ("process_maps", "sp_total_time_fallback", "VARCHAR(200)"),
     ("process_maps", "sp_touch_time", "VARCHAR(50)"),
-    ("process_maps", "sp_touch_time_fallback", "VARCHAR(200)"),
-    ("process_maps", "sp_system_fallback", "VARCHAR(200)"),
     # 활동별 GMP (design 2026-08-20 캔버스 필 확장)
     ("nodes", "gmp", "VARCHAR(20) DEFAULT ''"),
     # IO 링크(불러오기) — 줄 정렬은 input_forms와 동일 (io-linking design 2026-08-21 §3)
@@ -409,11 +403,56 @@ _RETIRED_COLUMNS: tuple[tuple[str, str], ...] = (
     ("process_maps", "doc_generated_at"),
     ("nodes", "section_anchor"),
     ("interview_sessions", "mode"),
+    # 원문 폴백(2026-12-14 제거 — PwC 임포트 다이어트 B). Other 시스템의 원문은 DROP 직전
+    # `_carry_other_system_fallbacks`가 시스템 값으로 옮기고, 나머지 원문은 버린다(사용자 결정 2026-12-14).
+    ("nodes", "system_fallback"),
+    ("process_maps", "sp_gmp_fallback"),
+    ("process_maps", "sp_frequency_fallback"),
+    ("process_maps", "sp_total_time_fallback"),
+    ("process_maps", "sp_touch_time_fallback"),
+    ("process_maps", "sp_system_fallback"),
+)
+
+# Other 시스템 원문 → 시스템 값 이관 대상 (테이블, 시스템 컬럼, 원문 컬럼, 시스템 컬럼 길이 = 모델 String(100))
+_SYSTEM_FALLBACK_CARRY: tuple[tuple[str, str, str, int], ...] = (
+    ("nodes", "system", "system_fallback", 100),
+    ("process_maps", "sp_system", "sp_system_fallback", 100),
 )
 
 
+def _carry_other_system_fallbacks(conn: Connection) -> None:
+    """시스템이 Other(대소문자 무시)이고 원문이 있으면 trim한 원문을 시스템 값으로 — 새 커밋 규칙(불일치=입력 그대로)과
+    같은 결과. 원문 컬럼이 없으면 건너뛰고, 옮긴 행은 더 이상 Other가 아니라 다시 돌려도 바뀌지 않는다.
+    trim·자르기는 Python에서 — Postgres TRIM은 공백만 지워 줄바꿈 끝이 남는다."""
+    inspector = inspect(conn)
+    tables = set(inspector.get_table_names())
+    for table, system_col, fallback_col, max_len in _SYSTEM_FALLBACK_CARRY:
+        if table not in tables:
+            continue
+        if fallback_col not in {col["name"] for col in inspector.get_columns(table)}:
+            continue
+        rows = conn.execute(text(
+            f'SELECT id, {fallback_col} FROM {table} '
+            f'WHERE LOWER(TRIM("{system_col}")) = \'other\' AND {fallback_col} IS NOT NULL'
+        )).all()
+        moved = 0
+        for row_id, fallback in rows:
+            value = (fallback or "").strip()[:max_len]
+            if not value:
+                continue
+            conn.execute(
+                text(f'UPDATE {table} SET "{system_col}" = :value WHERE id = :id'),
+                {"value": value, "id": row_id},
+            )
+            moved += 1
+        if moved:
+            logger.warning("carried %d Other system fallbacks into %s.%s", moved, table, system_col)
+
+
 def _drop_retired_columns(conn: Connection) -> None:
-    """`_RETIRED_COLUMNS` 물리 삭제 — 있을 때만 DROP이라 멱등. sqlite는 3.35+에서 DROP COLUMN 지원."""
+    """`_RETIRED_COLUMNS` 물리 삭제 — 있을 때만 DROP이라 멱등. sqlite는 3.35+에서 DROP COLUMN 지원.
+    원문 이관을 같은 트랜잭션에서 먼저 한다 — 이관이 실패하면 DROP도 함께 되돌아가 원문이 남는다."""
+    _carry_other_system_fallbacks(conn)
     inspector = inspect(conn)
     tables = set(inspector.get_table_names())
     for table, column in _RETIRED_COLUMNS:

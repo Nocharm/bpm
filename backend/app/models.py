@@ -199,19 +199,13 @@ class ProcessMap(Base):
     # SP 지정 IO 항목 id — 지정 저장 시 전 줄 부여(소비 맵의 미러가 참조). 줄 정렬은 sp_input과 1:1
     sp_input_ids: Mapped[str | None] = mapped_column(Text, default=None)
     sp_output_ids: Mapped[str | None] = mapped_column(Text, default=None)
-    # 인터뷰 승격 필드 — 노드 대칭 + 대표/폴백 쌍 (design 2026-08-19 §1.2)
+    # 인터뷰 승격 필드 — 노드 대칭 (design 2026-08-19 §1.2)
     sp_start_condition: Mapped[str | None] = mapped_column(Text, default=None)
     sp_end_condition: Mapped[str | None] = mapped_column(Text, default=None)
-    # GMP 분류 — direct|indirect|non_gmp|None(미분류). 임포트는 폴백만 채움(검토에서 선정)
+    # GMP 분류 — direct|indirect|non_gmp|None(미분류)
     sp_gmp: Mapped[str | None] = mapped_column(String(20), default=None)
-    sp_gmp_fallback: Mapped[str | None] = mapped_column(Text, default=None)
-    # 폴백 원문 — 대표 필드는 각각 참조 SP 노드 annual_count · sp_duration · sp_touch_time
-    sp_frequency_fallback: Mapped[str | None] = mapped_column(String(200), default=None)
-    sp_total_time_fallback: Mapped[str | None] = mapped_column(String(200), default=None)
     # 7번째 회당 파라미터 — 노드 touch_time 대칭 (design 2026-08-19 §2)
     sp_touch_time: Mapped[str | None] = mapped_column(String(50), default=None)
-    sp_touch_time_fallback: Mapped[str | None] = mapped_column(String(200), default=None)
-    sp_system_fallback: Mapped[str | None] = mapped_column(String(200), default=None)
 
     versions: Mapped[list["MapVersion"]] = relationship(
         back_populates="map", cascade="all, delete-orphan"
@@ -333,8 +327,6 @@ class Node(Base):
     end_condition: Mapped[str] = mapped_column(Text, default="")
     # (폐기 2026-09-03) 노드 레벨 data_form — 자료 형식은 IO 항목별 output_forms/input_forms가 정본.
     # 인터뷰 임포트도 산출물의 폼으로 착지한다. 물리 컬럼은 db._drop_legacy_node_data_form이 정리.
-    # 시스템 원문 폴백 — 라이브러리화 전 검토 원천, CSV/AI 표면 제외 (design 2026-08-19 §3)
-    system_fallback: Mapped[str] = mapped_column(String(200), default="")
     # 활동별 GMP 분류 — 맵 sp_gmp와 동일 3값 계약. 검토값이라 재임포트가 못 덮는다
     # (엔진이 계보로 이어받기·시그니처 제외 — design 2026-08-19 §1.3, 2026-08-20 확장)
     gmp: Mapped[str] = mapped_column(String(20), default="")

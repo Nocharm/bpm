@@ -57,7 +57,6 @@ import { type CompareAiMeta, type CompareAiRun, CompareAiSummary } from "@/compo
 import { ComparePngExportModal, type CompareLegendItem } from "@/components/compare-png-export-modal";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ToastStack, type ToastItem } from "@/components/toast-stack";
-import { MapFallbackNotes } from "@/components/maps/map-fallback-notes";
 import { NodeDisplayFloat } from "@/components/node-display-float";
 import { NodeSelectionRing } from "@/components/node-selection-ring";
 import { EdgeCarryBadge } from "@/components/edge-carry-badge";
@@ -2713,8 +2712,6 @@ function ComparePane({
                     </ul>
                   </SummaryCard>
                 )}
-                {/* 인터뷰 원문 메모 — 버전과 무관한 맵 값(양쪽 동일), 기본 접힘 (design 2026-09-03 followups §2) */}
-                <MapFallbackNotes mapId={mapId} defaultCollapsed />
               </div>
             ) : !selectedNode && selectedEdge ? (
               // 엣지 포커스 — 빈 안내 대신 배선 정보(출발→도착·상태·라벨·선 모양) (B7)

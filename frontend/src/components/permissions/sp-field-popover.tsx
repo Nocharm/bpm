@@ -4,7 +4,7 @@
 // Enter=저장하고 닫기, Esc=저장 없이 닫기, 바깥 클릭=변경이 있으면 저장하고 닫기(없으면 그냥 닫기)
 // (사용자 결정 2026-09-03). 푸터는 공용 PopoverActionBar(상태형 주 버튼 + 메뉴 3종 + kbd 안내).
 // readOnly: 목록을 클릭해야만 볼 수 있는 항목(입출력)의 열람용 — 액션 바 없이 Esc·닫기만
-// (사용자 결정 2026-09-03). 본문(입력·Σ·원문 메모)은 호출부가 채운다.
+// (사용자 결정 2026-09-03). 본문(입력·Σ)은 호출부가 채운다.
 
 import { X } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";

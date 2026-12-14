@@ -71,7 +71,7 @@ export interface CsvImportContext {
   directory?: CsvDirectory;
   // 머지 대상 기존 그래프. 없거나 비어 있으면 전량 신규(현행 동작).
   base?: Graph;
-  // 관리 목록(역할·시스템) — 역할 별칭→정식 표기, 시스템 미일치→Other+원문 메모(commitSystem). 없으면 정규화 없이 원문.
+  // 관리 목록(역할·시스템) — 별칭→정식 표기, 미일치는 입력 그대로(commitRole·commitSystem). 없으면 정규화 없이 원문.
   // 순수 함수라 useCatalogs() 훅 값을 호출부가 넘긴다 (design 2026-09-12)
   catalogs?: Catalogs;
   // AI 제안 키가 기존 노드 id면 제목보다 먼저 그 노드로 잇는다 — 맵 인터뷰 작업본은 기존 노드를 id 키로 시드해,
@@ -84,7 +84,6 @@ export interface CsvImportContext {
 // 25컬럼 스키마 — 열 정의 단일 소스는 lib/export-columns.ts CSV_COLUMNS(내보내기·템플릿·프롬프트 공용).
 // (design 2026-07-13 §5.1, 승격 필드 2026-08-19, Role 2026-09-12, Parallel 2026-10-01, GMP·폼 2026-10-02)
 // Input/Output은 셀 내 개행으로 복수, Input_Flags·Input_Forms·Output_Forms는 그 줄과 1:1 정렬.
-// system_fallback 전용 열은 없다 — Other 노드는 System 셀 원문이 commitSystem으로 메모에 복원된다.
 export const HEADER_COLUMNS: readonly CsvColumnKey[] = CSV_COLUMNS.map((column) => column.key);
 type HeaderColumn = CsvColumnKey;
 
@@ -92,8 +91,6 @@ type HeaderColumn = CsvColumnKey;
 const MAX_DATA_ROWS = 500;
 // 백엔드 NodeIn 제약 미러. description·input/output·조건은 Text 컬럼(무상한)이라 제외한다.
 // gmp는 길이 대신 3값 검증(무효=경고 후 무시)이라 제외.
-// 시스템 미일치 원문 메모 상한 — 서버 NodeIn.system_fallback max_length와 같다
-const SYSTEM_MEMO_MAX_LEN = 200;
 
 const MAX_LEN: Record<
   Exclude<
@@ -243,7 +240,6 @@ const NODE_DEFAULTS = {
   input_flags: "",
   start_condition: "",
   end_condition: "",
-  system_fallback: "",
   gmp: "",  // CSV GMP 열(2026-10-02)·AI 표면 제외 — 빈 셀이면 기존 보존, 색은 바꾸지 않는다
   url: "",
   url_label: "",
@@ -297,25 +293,15 @@ const isParallelWarned = (nodeType: string): boolean => nodeType === "decision" 
 // 서브프로세스 노드는 node_type도 보존 — 추론/제안값으로 덮으면 Call Activity 렌더가 깨진다.
 // 서브프로세스는 duration/touch_time/cost_krw/cost_usd/headcount 5필드(SP_PARAM_FIELDS)가 링크 맵 지정값(읽기전용)이라
 // CSV/AI 값을 dropUneditableParams로 걸러낸다 — droppedFields는 caller가 경고를 낼 수 있게 그대로 반환.
-// 시스템 병합 — 후보가 비면 기존(시스템+메모) 유지, 카탈로그가 있으면 commitSystem(별칭→정식 표기,
-// 미일치→Other+원문 메모), 없으면 원문 그대로. keptNote=기존 메모가 달라 지킨 경우(호출부가 경고).
-const resolveSystemFields = (
-  nextRaw: string,
-  existingSystem: string,
-  existingFallback: string,
-  catalogs: Catalogs | undefined,
-): { system: string; system_fallback: string; keptNote: boolean } => {
-  if (nextRaw === "") return { system: existingSystem, system_fallback: existingFallback, keptNote: false };
-  if (!catalogs) return { system: nextRaw, system_fallback: existingFallback, keptNote: false };
-  return commitSystem(nextRaw, catalogs.systems, existingFallback);
-};
+// 시스템 후보 — 카탈로그가 있으면 commitSystem(별칭→정식 표기, 미일치→입력 그대로), 없으면 원문 그대로.
+// 빈 후보는 병합에서 기존 유지(pick)
+const resolveSystem = (raw: string, catalogs: Catalogs | undefined): string =>
+  catalogs ? commitSystem(raw, catalogs.systems) : raw;
 
 interface MergeResult {
   node: GraphNode;
   droppedParamFields: ParamField[];
   droppedTextFields: SpDroppedTextField[];
-  // 시스템 자유값인데 기존 원문 메모가 다른 내용이라 메모를 지켰다 — 호출부가 경고
-  keptSystemNote: boolean;
 }
 
 const mergeNode = (
@@ -325,7 +311,6 @@ const mergeNode = (
 ): MergeResult => {
   if (existing === null) {
     // 신규 노드도 flags를 자기 Input 줄 수에 정렬 — CSV가 초과 줄을 실어도 고아 값이 안 남게
-    const system = resolveSystemFields(next.system, "", next.system_fallback ?? "", catalogs);
     // 새 SP 노드도 상속 파라미터 5종은 받지 않는다 — 화면은 링크 맵 지정값을 보여 주는데 저장값이 따로 쌓여
     // CSV·비교·확정 서명이 다른 값을 봤다. 서버 NodeIn도 같은 5종을 비운다 (리뷰 F-7)
     const isNewSubprocess = next.node_type === "subprocess";
@@ -340,15 +325,13 @@ const mergeNode = (
       node: {
         ...next,
         ...(isNewSubprocess ? Object.fromEntries(SP_PARAM_FIELDS.map((field) => [field, ""])) : {}),
-        system: system.system,
-        system_fallback: system.system_fallback,
+        system: resolveSystem(next.system, catalogs),
         input_flags: alignFlagLines(next.input_flags ?? "", next.input ?? ""),
         input_forms: alignFlagLines(next.input_forms ?? "", next.input ?? ""),
         output_forms: alignFlagLines(next.output_forms ?? "", next.output ?? ""),
       },
       droppedParamFields: isNewSubprocess ? droppedFields : [],
       droppedTextFields: [],
-      keptSystemNote: false,
     };
   }
   const { allowed, droppedFields } = dropUneditableParams(existing.node_type, {
@@ -361,7 +344,6 @@ const mergeNode = (
     fte: next.fte ?? "",
   });
   // SP 노드의 IO/조건/폼/GMP는 링크 맵이 원천(read-only 상속) — 후보를 드롭하고 기존값 유지.
-  // system_fallback은 전용 열·AI 필드가 없어 System 셀 경유(resolveSystemFields)로만 바뀐다 (design 2026-08-19 §3)
   const isSubprocess = existing.node_type === "subprocess";
   // SP는 IO 자체가 링크 맵 상속이라 플래그·폼도 무의미 — 제공 시 함께 드롭·경고 (io-linking §3)
   const droppedTextFields: SpDroppedTextField[] = isSubprocess
@@ -382,7 +364,6 @@ const mergeNode = (
   // 통화 전환은 편도 pick이 아니라 반대쪽을 함께 비우는 병합 — resolveCostFields(finding: 한쪽만
   // pick하면 기존 반대쪽 통화값이 안 지워져 두 통화가 동시에 채워진 채로 저장 시도돼 422 루프에 빠진다)
   const cost = resolveCostFields(allowed.cost_krw ?? "", allowed.cost_usd ?? "", existing.cost_krw ?? "", existing.cost_usd ?? "");
-  const mergedSystem = resolveSystemFields(next.system, existing.system, existing.system_fallback ?? "", catalogs);
   return {
     node: {
       ...existing,
@@ -395,8 +376,7 @@ const mergeNode = (
       // 역할 — CSV Role 열·AI assignee_role(commitRole 정규화 후), 빈값은 기존 유지 (2026-09-12)
       assignee_role: pick(next.assignee_role ?? "", existing.assignee_role ?? ""),
       department: pick(next.department, existing.department),
-      system: mergedSystem.system,
-      system_fallback: mergedSystem.system_fallback,
+      system: pick(resolveSystem(next.system, catalogs), existing.system),
       duration: pick(allowed.duration ?? "", existing.duration),
       touch_time: pick(allowed.touch_time ?? "", existing.touch_time ?? ""),
       cost_krw: cost.cost_krw,
@@ -431,7 +411,6 @@ const mergeNode = (
     },
     droppedParamFields: droppedFields,
     droppedTextFields,
-    keptSystemNote: mergedSystem.keptNote,
   };
 };
 
@@ -706,11 +685,9 @@ export function buildGraphFromCsv(text: string, context?: CsvImportContext): Csv
         errors.push({ line: row.line, message: `${col} exceeds ${MAX_LEN[col]} characters` });
       }
     }
-    // System 셀은 목록에 없는 값이면 Other + 원문 메모(최대 200자)로 저장된다 — 내보내기가 메모를 이 셀에 실어
-    // 101~200자 메모가 있는 맵은 왕복이 통째로 실패했다. 목록이 없으면(정규화 불가) 시스템 칸 100자 그대로 (리뷰 D-5)
-    const systemLimit = context?.catalogs ? SYSTEM_MEMO_MAX_LEN : MAX_LEN.system;
-    if (row.system.length > systemLimit) {
-      errors.push({ line: row.line, message: `system exceeds ${systemLimit} characters` });
+    // System 셀은 목록에 없어도 적은 그대로 시스템 칸(100자)에 저장된다 (2026-12-14)
+    if (row.system.length > MAX_LEN.system) {
+      errors.push({ line: row.line, message: `system exceeds ${MAX_LEN.system} characters` });
     }
     // 저장은 http(s)가 아닌 링크도 받는다 — 가져오기만 막아 왕복이 실패했으니 경고로 낮춘다 (D-5)
     if (row.url !== "" && !/^https?:\/\//i.test(row.url)) {
@@ -880,7 +857,7 @@ export function buildGraphFromCsv(text: string, context?: CsvImportContext): Csv
       if (parallelFlag === true && isParallelWarned(finalType)) {
         warnings.push({ line: row.line, message: `Parallel "${row.name}" applies only to process nodes - ignored on a ${finalType} node` });
       }
-      const { node, droppedParamFields, droppedTextFields, keptSystemNote } = mergeNode(existingRow, {
+      const { node, droppedParamFields, droppedTextFields } = mergeNode(existingRow, {
         ...NODE_DEFAULTS,
         id: idOf.get(row.name) as string,
         // 다듬어 보면 같은 제목이면 기존 원문을 지킨다 — 공백만 다른 제목 변경이 생기지 않게 (D-1)
@@ -944,12 +921,6 @@ export function buildGraphFromCsv(text: string, context?: CsvImportContext): Csv
         warnings.push({
           line: row.line,
           message: `Subprocess "${row.name}" only accepts Annual_Count/FTE from CSV - ${fields} come from the linked map and were ignored`,
-        });
-      }
-      if (keptSystemNote) {
-        warnings.push({
-          line: row.line,
-          message: `System "${row.system}" is not in the catalog - stored as Other, existing note kept`,
         });
       }
       return node;
@@ -1218,7 +1189,7 @@ export function buildGraphFromAiProposal(
       assignee: "",
       assignee_role: catalogs ? commitRole(attr?.assignee_role ?? "", catalogs.assignee_roles) : (attr?.assignee_role ?? "").trim(),
       department: attr?.department ?? "",
-      // 시스템 — mergeNode(resolveSystemFields)가 카탈로그 정규화·Other+메모를 처리
+      // 시스템 — mergeNode(resolveSystem)가 카탈로그 정규화를 처리
       system: attr?.system ?? "",
       duration: normalizeDuration(attr?.duration ?? "") ?? "",
       touch_time: normalizeDuration(attr?.touch_time ?? "") ?? "",
@@ -1227,8 +1198,7 @@ export function buildGraphFromAiProposal(
       headcount: num(attr?.headcount),
       annual_count: num(attr?.annual_count),
       fte: num(attr?.fte),
-      // 인터뷰 승격 텍스트 필드 — passthrough. system_fallback은 AI 표면 제외(NODE_DEFAULTS ""
-      // → 매칭 노드는 mergeNode의 ...existing이 기존 폴백 유지) (design 2026-08-19 §3)
+      // 인터뷰 승격 텍스트 필드 — passthrough (design 2026-08-19 §3)
       input: attr?.input ?? "",
       output: attr?.output ?? "",
       start_condition: attr?.start_condition ?? "",
@@ -1254,7 +1224,7 @@ export function buildGraphFromAiProposal(
     }
     // AI 계약: SP 노드는 annual_count·fte만 수정 가능 — dropUneditableParams(mergeNode 내부)로
     // 프롬프트와 무관하게 다시 강제하고, 실제로 드롭된 값이 있으면 CSV와 같은 문구로 경고한다.
-    const { node: merged, droppedParamFields, droppedTextFields, keptSystemNote } = mergeNode(existing, candidate, catalogs);
+    const { node: merged, droppedParamFields, droppedTextFields } = mergeNode(existing, candidate, catalogs);
     if (droppedParamFields.length > 0 || droppedTextFields.length > 0) {
       const fields = [
         ...droppedParamFields.map((f) => PARAM_FIELD_LABEL[f]),
@@ -1263,12 +1233,6 @@ export function buildGraphFromAiProposal(
       warnings.push({
         line: 0,
         message: `Subprocess "${title}" only accepts Annual_Count/FTE from AI - ${fields} come from the linked map and were ignored`,
-      });
-    }
-    if (keptSystemNote) {
-      warnings.push({
-        line: 0,
-        message: `"${title}": system "${attr?.system ?? ""}" is not in the catalog - stored as Other, existing note kept`,
       });
     }
     // 신규 노드는 AI 색 허용, 매칭 노드는 mergeNode({...existing})가 기존 색 유지
@@ -1438,7 +1402,7 @@ export function buildAiPromptText(): string {
     "- Assignee: 항상 비워두세요. 사람 이름이나 계정은 쓰지 말고 사람 정보는 Role(역할)로만 적으세요(담당자는 가져온 뒤 에디터에서 지정합니다).",
     `- Role: 선택, 그 단계를 수행하는 역할명(예: 구매 담당자, QA 검토자 - ${MAX_LEN.role}자 이하). 실명이 아니라 역할로 적으세요. 모르면 비워두세요.`,
     `- Department: 선택, 담당 부서의 정식 부서명(${MAX_LEN.department}자 이하). 모르면 비워두세요.`,
-    `- System: 선택, 사용 시스템(${MAX_LEN.system}자 이하). 문서에 적힌 시스템명 그대로 쓰세요(등록된 목록과 대조해 정식 표기로 맞추고, 없는 시스템은 Other로 분류해 원문을 메모로 남깁니다). 모르면 비워두세요.`,
+    `- System: 선택, 사용 시스템(${MAX_LEN.system}자 이하). 문서에 적힌 시스템명 그대로 쓰세요(등록된 목록과 대조해 정식 표기로 맞추고, 없는 시스템은 적은 그대로 저장합니다). 모르면 비워두세요.`,
     "- Duration: 선택, 소요 시간(시간 단위 숫자, H.MM 표기 - 소수부 2자리는 분: 0.30=30분, 1.30=1시간 30분. \"2일\" 같은 텍스트 금지).",
     "- Touch_Time: 선택, 실작업 시간(Duration과 같은 H.MM 표기). 모르면 비워두세요.",
     "- Cost_KRW: 선택, 건당 비용(원화, 숫자만). Cost_USD와 동시에 채우지 마세요. 모르면 비워두세요.",

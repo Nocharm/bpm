@@ -3,7 +3,7 @@
 // 서브프로세스 지정/수정 모달 — 부서(필수)·담당자는 행 타일, 나머지는 필드 타일(2열) → 클릭 위치 입력 팝오버.
 // 폭은 max-w-lg(512px) — 더 넓히면 시선 이동이 좌우로 길어진다(사용자 피드백 2026-09-03, 672px 폐기).
 // 타일: 시스템·URL, 파라미터(회당 4 — 비용은 단위 탭이 있는 한 타일 — + 참고치 2), Input/Output(항목 수).
-// 팝오버 안에 안내·Σ·인터뷰 원문 메모. 설정 화면 패널과 에디터 인스펙터 카드·받은함이 공용으로 사용한다
+// 팝오버 안에 안내·Σ. 설정 화면 패널과 에디터 인스펙터 카드·받은함이 공용으로 사용한다
 // (design 2026-09-03 followups §5, 비용 단일 타일·부서/담당자 행 타일은 사용자 결정 2026-09-03).
 
 import {
@@ -26,7 +26,6 @@ import { createPortal } from "react-dom";
 import { getGraph, putSubprocessDesignation, type Graph, type MapSummary } from "@/lib/api";
 import { humanizeApiError } from "@/lib/api-errors";
 import { AutoHeight } from "@/components/auto-height";
-import { FallbackHint } from "@/components/fallback-hint";
 import { ModalBackdrop } from "@/components/modal-backdrop";
 import { MultiValueInput, type MultiValueInputHandle } from "@/components/multi-value-input";
 import { PARAM_ICON } from "@/components/param-icons";
@@ -71,11 +70,6 @@ export interface DesignationForm {
   // 담당자 기준 참고치 — 연결 맵 SP 노드 값과 별개(호버 참고) (design 2026-09-03 §4)
   annual_count: string;
   fte: string;
-  // 인터뷰 원문 메모 — 타일 팝오버의 메모 칸. ""=지움 (design 2026-09-03 followups §2)
-  total_time_fallback: string;
-  touch_time_fallback: string;
-  system_fallback: string;
-  frequency_fallback: string;
   // 시작·종료 조건 — 링크 맵 지정값(SP 노드가 읽기 상속). 지정 모달 타일이 함께 저장 (2026-09-03)
   start_condition: string;
   end_condition: string;
@@ -110,14 +104,6 @@ type TileField = ParamTile | "system" | "url" | "input" | "output" | "start_cond
 // 타일 순서 — 회당 4(비용 단일) + 참고치 2
 const PARAM_TILES: readonly ParamTile[] = ["duration", "touch_time", "cost", "headcount", ...SP_CONTEXT_FIELDS];
 
-// 파라미터 타일의 원문 메모 키 — 없는 필드는 메모 칸을 그리지 않는다
-const NOTE_KEY: Partial<Record<TileField, "total_time_fallback" | "touch_time_fallback" | "system_fallback" | "frequency_fallback">> = {
-  duration: "total_time_fallback",
-  touch_time: "touch_time_fallback",
-  system: "system_fallback",
-  annual_count: "frequency_fallback",
-};
-
 const HINT_KEY: Record<TileField, MessageKey> = {
   duration: "sp.tile.hint.duration",
   touch_time: "sp.tile.hint.touch_time",
@@ -138,7 +124,6 @@ interface ActiveTile {
   at: { x: number; y: number };
   // 팝오버 로컬 초안 — 확정 시에만 form에 반영, Esc면 폐기
   value: string;
-  note: string;
   extra: string; // url 라벨 / IO 폼 join
   unit: CostUnit; // 비용 타일의 통화 탭
 }
@@ -265,12 +250,10 @@ export function SubprocessDesignationModal({
 
   // ── 팝오버 열기/확정/취소 ──────────────────────────────────────────────────
   // 폼의 현재 확정값을 팝오버 초안 형태로 — 열 때 초기값, 열린 뒤엔 dirty 판정 기준
-  function readTileDraft(field: TileField): Pick<ActiveTile, "value" | "note" | "extra" | "unit"> {
-    const noteKey = NOTE_KEY[field];
+  function readTileDraft(field: TileField): Pick<ActiveTile, "value" | "extra" | "unit"> {
     const unit = costUnitOf(form);
     return {
       value: field === "url" ? form.url : field === "cost" ? form[unit] : form[field],
-      note: noteKey ? form[noteKey] : "",
       extra: field === "url" ? form.urlLabel : field === "input" ? form.input_forms : field === "output" ? form.output_forms : "",
       unit,
     };
@@ -285,7 +268,6 @@ export function SubprocessDesignationModal({
     const base = readTileDraft(active.field);
     return (
       active.value !== base.value ||
-      active.note.trim() !== base.note.trim() ||
       active.extra !== base.extra ||
       (active.field === "cost" && active.unit !== base.unit)
     );
@@ -294,8 +276,7 @@ export function SubprocessDesignationModal({
   // 초안 → 폼 반영(팝오버는 열어둠) — 메뉴 "Save"
   function applyTile() {
     if (!active) return;
-    const { field, value, note, extra, unit } = active;
-    const noteKey = NOTE_KEY[field];
+    const { field, value, extra, unit } = active;
     setForm((prev) => {
       const next: DesignationForm = { ...prev };
       if (field === "url") {
@@ -314,7 +295,6 @@ export function SubprocessDesignationModal({
       } else {
         next[field] = value;
       }
-      if (noteKey) next[noteKey] = note.trim();
       return next;
     });
   }
@@ -356,10 +336,6 @@ export function SubprocessDesignationModal({
         headcount: form.headcount,
         annual_count: form.annual_count,
         fte: form.fte,
-        total_time_fallback: form.total_time_fallback,
-        touch_time_fallback: form.touch_time_fallback,
-        system_fallback: form.system_fallback,
-        frequency_fallback: form.frequency_fallback,
         start_condition: form.start_condition.trim(),
         end_condition: form.end_condition.trim(),
         url: form.url.trim(),
@@ -384,7 +360,6 @@ export function SubprocessDesignationModal({
   const renderPopover = () => {
     if (!active) return null;
     const { field } = active;
-    const noteKey = NOTE_KEY[field];
     const isIo = field === "input" || field === "output";
     const sumField = sumFieldOf(active);
     const preview = sumField ? formatSumPreview(sumField, previews[sumField] ?? "") : undefined;
@@ -461,10 +436,7 @@ export function SubprocessDesignationModal({
               autoFocus
               dataId="sp-tile-input-system"
               system={active.value}
-              systemFallback={active.note}
-              onCommit={(patch) =>
-                setActive((prev) => (prev ? { ...prev, value: patch.system, note: patch.system_fallback } : prev))
-              }
+              onCommit={(next) => setActive((prev) => (prev ? { ...prev, value: next } : prev))}
             />
           </div>
         )}
@@ -514,25 +486,11 @@ export function SubprocessDesignationModal({
             />
           </div>
         )}
-        {noteKey && (
-          <label className="flex flex-col gap-1">
-            <span className="text-fine text-ink-secondary">{t("sp.tile.note")}</span>
-            <textarea
-              data-id={`sp-tile-note-${field}`}
-              className="min-h-[3rem] resize-y rounded-sm border border-hairline bg-surface px-2 py-1 text-caption text-ink outline-none placeholder:italic placeholder:text-ink-tertiary focus:border-accent"
-              maxLength={200}
-              placeholder={t("sp.tile.notePlaceholder")}
-              value={active.note}
-              onChange={(e) => setActive((prev) => (prev ? { ...prev, note: e.target.value } : prev))}
-            />
-          </label>
-        )}
       </SpFieldPopover>
     );
   };
 
   const renderTile = (field: TileField) => {
-    const noteKey = NOTE_KEY[field];
     return (
       <SpFieldTile
         key={field}
@@ -544,21 +502,6 @@ export function SubprocessDesignationModal({
         valueSize={field === "start_condition" || field === "end_condition" ? "fine" : undefined}
         // 비용 타일 — 선택한 단위를 필로(값 있을 때만)
         valueNode={field === "cost" && tileValue("cost") !== "" ? <CurrencyPill unit={costUnitOf(form)} /> : undefined}
-        // 원문 메모 필드 — 타일 호버 시 아이콘이 메모 아이콘으로 바뀌고, 눌러 바로 보고 고친다(폼 버퍼에 반영).
-        // 팝오버 안 메모 칸과 같은 값 (사용자 피드백 2026-09-03)
-        iconSlot={
-          noteKey ? (
-            <FallbackHint
-              dataId={`sp-tile-note-icon-${field}`}
-              fallback={form[noteKey]}
-              restIcon={tileIcon(field)}
-              iconSize={16}
-              padded={false}
-              restClassName={tileValue(field) !== "" ? "text-accent" : "text-ink-tertiary"}
-              onSaveFallback={(text) => setForm((prev) => ({ ...prev, [noteKey]: text }))}
-            />
-          ) : undefined
-        }
         active={active?.field === field}
         onOpen={(at) => openTile(field, at)}
       />

@@ -568,7 +568,6 @@ async def replace_graph(
             existing.input_flags = node.input_flags
             existing.start_condition = node.start_condition
             existing.end_condition = node.end_condition
-            existing.system_fallback = node.system_fallback
             existing.gmp = node.gmp
             existing.url = node.url
             existing.url_label = node.url_label

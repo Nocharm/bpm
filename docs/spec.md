@@ -29,14 +29,13 @@ process_maps   id, name, description, created_by, created_at, updated_at, delete
                sp_annual_count, sp_fte, sp_url, sp_url_label, sp_input, sp_output,
                sp_input_forms, sp_output_forms, sp_input_ids, sp_output_ids,
                sp_start_condition, sp_end_condition, sp_gmp,               # 서브프로세스 지정값(링크 노드가 상속)
-               sp_*_fallback                                               # 임포트 원문 메모 5종
 map_versions   id, map_id(FK), label, created_by, created_at, updated_at,
                status(draft/pending/approved/rejected/published/expired, 연계 캔버스는 confirmed),
                version_number, fw_major, fw_minor, submitted_by, reject_reason,
                checked_out_by, checked_out_at, checked_out_from           # 체크아웃 잠금
 nodes          id, version_id(FK), title, description, node_type, color, width,
                pos_x, pos_y, sort_order, source_node_id(복제 출처, diff 계보 매칭),
-               assignee, assignee_role, department, system, system_fallback, gmp, url, url_label,
+               assignee, assignee_role, department, system, gmp, url, url_label,
                duration, touch_time, cost_krw, cost_usd, headcount, annual_count, fte,  # 회당 파라미터 7종
                input, output, input_flags, input_forms, output_forms,      # 입출력(줄 단위 항목)
                output_ids, input_links, output_links,                      # IO 링크(항목 id 기반)
@@ -65,7 +64,7 @@ run_events     run_id, actor(None=정리 잡), action, scope_path, node_id, node
 
 - 폐기 컬럼은 기동 시 `db._RETIRED_COLUMNS`가 물리 삭제한다(Word 잔재 `process_maps.doc_*`·`nodes.section_anchor`·`interview_sessions.mode`는 2026-12-14).
 - 노드는 평면(버전 스코프) — 계층은 subprocess 노드의 `linked_map_id` 참조로 표현(§1).
-- 맵·L5 노트(`map_notes`)는 2026-12-14 기능째 제거(손으로 쓴 노트 포함, 사용자 결정 2026-12-14) — 기동 스텝 `db._drop_retired_tables`가 테이블을 지운다. 맵 단위 원문 메모(구 인터뷰 원문 메모) 5종(`sp_*_fallback`)은 `PATCH /maps/{id}/fallback-notes`(editor)로 편집 (2026-09-03).
+- 맵·L5 노트(`map_notes`)는 2026-12-14 기능째 제거(손으로 쓴 노트 포함, 사용자 결정 2026-12-14) — 기동 스텝 `db._drop_retired_tables`가 테이블을 지운다. 원문 메모 컬럼(`nodes.system_fallback`·`process_maps.sp_*_fallback` 5종)과 `PATCH /maps/{id}/fallback-notes`도 같은 날 제거 — 기동 스텝 `db._drop_retired_columns`가 지우기 전에 `system='Other'`+메모가 있는 행의 메모를 시스템 값으로 옮긴다(`_carry_other_system_fallbacks`). 시스템 입력 규칙: 빈 값은 빈 값, 카탈로그 값·별칭(대소문자 무시)은 정식 표기, 그 밖은 trim한 입력 그대로(BE `commit_system` ↔ FE `commitSystem`).
 - 버전 생성: 기존 버전(예: As-Is)의 노드/엣지 전체를 깊은 복사해 새 라벨(To-Be)로 생성. 권한·버전 워크플로 데이터 모델은 권한 설계 문서 참조(git history `2026-06-20-permission-management-design.md`).
 
 ## 3. 화면 / UX

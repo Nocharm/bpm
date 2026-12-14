@@ -1155,11 +1155,11 @@ def test_build_graph_rows_carries_promoted_fields_and_signature_detects_them() -
     promoted = _canonical_map()
     promoted.nodes[0].input = "작업지시"
     promoted.nodes[0].output = "측정 범위"
-    promoted.nodes[0].system_fallback = "EAM"
+    promoted.nodes[0].system = "EAM"
     nodes_a, edges_a, _ = build_graph_rows(plain, link_targets={})
     nodes_b, edges_b, _ = build_graph_rows(promoted, link_targets={})
     row = next(n for n in nodes_b if n.title == "요청")
-    assert (row.input, row.output, row.system_fallback) == ("작업지시", "측정 범위", "EAM")
+    assert (row.input, row.output, row.system) == ("작업지시", "측정 범위", "EAM")
     # 승격 필드도 콘텐츠 — 재전달에서 값이 바뀌면 새 버전으로 감지 (design 2026-08-19 §4.1)
     assert _graph_signature(nodes_a, edges_a) != _graph_signature(nodes_b, edges_b)
 
@@ -1176,9 +1176,6 @@ def test_map_promoted_fields_land_and_gmp_review_survives(client) -> None:
         cmap = _canonical_map(
             code="IV-F1", name="필드 승격",
             system="EAM", start_condition="주기 도래", end_condition="목록 완성",
-            gmp_fallback="GMP 문서 맞음", frequency_fallback="주 1회",
-            total_time_fallback="한시간쯤", touch_time_fallback="30분쯤",
-            system_fallback="EAM",
         )
         cmap.params.touch_time = "0.30"
         return cmap
@@ -1192,20 +1189,18 @@ def test_map_promoted_fields_land_and_gmp_review_survives(client) -> None:
                 select(ProcessMap).where(ProcessMap.consultant_code == "IV-F1"))).one()
 
     m = _run(_load())
-    # 카탈로그가 비어 있으면 미일치 → Other + 원문 폴백 (에디터 commitSystem과 동일 규칙, 2026-09-12)
-    assert m.sp_system == "Other" and m.sp_system_fallback == "EAM"
-    assert ("IV-F1", "warning", "system 'EAM' not in catalog - stored as Other") in report.rows
+    # 카탈로그가 비어 있으면 미일치 → 입력 그대로 (에디터 commitSystem과 동일 규칙, 2026-12-14)
+    assert m.sp_system == "EAM"
+    assert not [row for row in report.rows if row[2].startswith("system ")]
     assert m.sp_start_condition == "주기 도래" and m.sp_end_condition == "목록 완성"
-    assert m.sp_gmp is None and m.sp_gmp_fallback == "GMP 문서 맞음"  # 대표는 검토에서 선정
-    assert m.sp_frequency_fallback == "주 1회"
-    assert m.sp_total_time_fallback == "한시간쯤"
-    assert m.sp_touch_time == "0.30" and m.sp_touch_time_fallback == "30분쯤"
+    assert m.sp_gmp is None  # 대표는 검토에서 선정
+    assert m.sp_touch_time == "0.30"
 
     # 동일 재전달 → unchanged — 새 필드가 비교에 참여해도 안정(불필요 updated 없음)
     report2 = _run(_import_once(maps=[_make()]))
     assert report2.counts() == {"unchanged": 1}
 
-    # 검토자가 sp_gmp 선정 후 폴백만 바뀐 재전달 → updated, 선정값은 보존(엔진이 sp_gmp 불건드림)
+    # 검토자가 sp_gmp 선정 후 조건이 바뀐 재전달 → updated, 선정값은 보존(엔진이 sp_gmp 불건드림)
     async def _review():
         async with SessionLocal() as session:
             m2 = (await session.scalars(
@@ -1215,11 +1210,11 @@ def test_map_promoted_fields_land_and_gmp_review_survives(client) -> None:
 
     _run(_review())
     changed = _make()
-    changed.gmp_fallback = "GMP 기록으로 재분류"
+    changed.end_condition = "목록 재검토"
     report3 = _run(_import_once(maps=[changed]))
     assert report3.counts() == {"updated": 1}
     m3 = _run(_load())
-    assert m3.sp_gmp == "direct" and m3.sp_gmp_fallback == "GMP 기록으로 재분류"
+    assert m3.sp_gmp == "direct" and m3.sp_end_condition == "목록 재검토"
 
 
 # 항상 승계(조건 None) 필드별 게시본 편집값 — D1 승계 목록과 1:1로 맞춘다(아래 핀 테스트)
@@ -1841,7 +1836,7 @@ def test_upsert_categories_external_is_create_only(client) -> None:
 
 
 def test_import_normalizes_systems_to_catalog_and_lands_owner_role(client) -> None:
-    """시스템 카탈로그 정규화(별칭→정식 표기·미일치→Other+원문) + ownerRole→sp_assignee_role (2026-09-12)."""
+    """시스템 카탈로그 정규화(별칭→정식 표기·미일치→입력 그대로, 2026-12-14) + ownerRole→sp_assignee_role (2026-09-12)."""
     from sqlalchemy import select
 
     from app.app_settings import SYSTEMS_KEY, set_managed_entries
@@ -1861,20 +1856,20 @@ def test_import_normalizes_systems_to_catalog_and_lands_owner_role(client) -> No
 
     def _make():
         return _canonical_map(
-            code="IV-SYS", name="시스템 정규화", system="sap", system_fallback="sap",
+            code="IV-SYS", name="시스템 정규화", system="sap",
             assignee_role="교정 담당자",
             nodes=[
                 {"code": "N1", "name": "요청", "type": "process", "seq": 1,
-                 "system": "Legacy ledger", "system_fallback": "Legacy ledger"},
+                 "system": "Legacy ledger"},
                 {"code": "N2", "name": "발주", "type": "process", "seq": 2,
-                 "system": "SAP erp", "system_fallback": "SAP erp"},
+                 "system": "SAP erp"},
             ],
         )
 
     report = _run(_import_once(maps=[_make()]))
     assert report.counts() == {"created": 1}
     assert ("IV-SYS", "warning", "system 'sap' normalized to 'SAP ERP'") in report.rows
-    assert ("IV-SYS", "warning", "system 'Legacy ledger' not in catalog - stored as Other") in report.rows
+    assert not [row for row in report.rows if "Legacy ledger" in row[2]]
     assert ("IV-SYS", "warning", "system 'SAP erp' normalized to 'SAP ERP'") in report.rows
 
     async def _load():
@@ -1883,13 +1878,13 @@ def test_import_normalizes_systems_to_catalog_and_lands_owner_role(client) -> No
                 select(ProcessMap).where(ProcessMap.consultant_code == "IV-SYS"))).one()
             nodes = (await session.scalars(
                 select(Node).where(Node.title.in_(["요청", "발주"])).order_by(Node.sort_order))).all()
-            return m, [(n.title, n.system, n.system_fallback) for n in nodes]
+            return m, [(n.title, n.system) for n in nodes]
 
     m, nodes = _run(_load())
-    assert m.sp_system == "SAP ERP" and m.sp_system_fallback == "sap"
+    assert m.sp_system == "SAP ERP"
     assert m.sp_assignee_role == "교정 담당자"
-    assert ("요청", "Other", "Legacy ledger") in nodes
-    assert ("발주", "SAP ERP", "SAP erp") in nodes
+    assert ("요청", "Legacy ledger") in nodes
+    assert ("발주", "SAP ERP") in nodes
 
     # 동일 재전달 → unchanged — 정규화가 서명 계산 전에 돌아 재전달마다 "변경"으로 보이지 않는다
     report2 = _run(_import_once(maps=[_make()]))

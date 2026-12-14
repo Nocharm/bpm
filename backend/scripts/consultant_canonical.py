@@ -54,7 +54,6 @@ class CanonicalNode(BaseModel):
     # 인터뷰 승격 필드 — IO는 개행 구분 복수, 폭 상한은 Node 컬럼과 동기 (design 2026-08-19 §1.1)
     input: str = ""
     output: str = ""
-    system_fallback: str = Field(default="", max_length=200)
     # 인터뷰 어댑터가 KV 직렬화를 싣는다 — Node.description은 Text, 캡 금지 (design 2026-08-18 §3)
     description: str = ""
     # 노드 stroke 색("#RRGGBB" 또는 "") — Node.color는 String(20). 예외 variant 표식용 (2026-08-19)
@@ -84,15 +83,10 @@ class CanonicalMap(BaseModel):
     category: str
     # ProcessMap.owning_department는 String(200)이지만 sp_department는 String(100) — 좁은 쪽에 맞춘다
     department: str = Field(default="", max_length=100)
-    # 인터뷰 승격 필드 — 대표(system·조건)+폴백 원문, 폭 상한은 sp_ 컬럼과 동기 (design 2026-08-19 §1.2)
+    # 인터뷰 승격 필드 — 대표(system·조건), 폭 상한은 sp_ 컬럼과 동기 (design 2026-08-19 §1.2)
     system: str = Field(default="", max_length=100)
     start_condition: str = ""
     end_condition: str = ""
-    gmp_fallback: str = ""
-    frequency_fallback: str = Field(default="", max_length=200)
-    total_time_fallback: str = Field(default="", max_length=200)
-    touch_time_fallback: str = Field(default="", max_length=200)
-    system_fallback: str = Field(default="", max_length=200)
     # 태스크 오너 역할(rows[].ownerRole) → 맵 지정값 sp_assignee_role(String 100) (사용자 결정 2026-09-12)
     assignee_role: str = Field(default="", max_length=100)
     visibility: Literal["public", "private"] = "public"

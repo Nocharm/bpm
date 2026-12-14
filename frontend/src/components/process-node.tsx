@@ -88,7 +88,7 @@ import { getIoLine } from "@/lib/io-items";
 import { getConditionCaption, getConditionCaptions } from "@/lib/condition-captions";
 import { formatParamValue, PARAM_FIELDS, type ParamField } from "@/lib/params";
 import { parseAssignees } from "@/lib/assignee";
-import { OTHER_SYSTEM } from "@/lib/catalogs";
+import { formatSystem } from "@/lib/catalogs";
 import {
   PRIMARY_END_HANDLE,
   subprocessInHandle,
@@ -130,7 +130,7 @@ const ATTR_FIELD_ORDER = ["assignee", "department", "system"] as const;
 // start/end는 BPM 속성 줄을 표시하지 않음. subprocess는 지정 어트리뷰트(sp*, 라이브 참조) (spec 2026-07-06).
 // 휴식↔활성 전환(design 2026-09-12 §4): 담당자 줄은 휴식=역할 칩(있으면)·활성(호버/선택 NODE_ALT_DELAY_MS 지속)=
 // 담당자 이름. 두 표기를 같은 grid 칸에 겹쳐 opacity로 교차 페이드해 높이가 흔들리지 않는다. 역할이 없으면
-// 전환 없이 단일 표기. 시스템 줄은 전환 없음 — 정식명(Other면 원문 메모)을 항상 1줄 말줄임.
+// 전환 없이 단일 표기. 시스템 줄은 전환 없음 — 저장값(Other는 i18n 라벨)을 항상 1줄 말줄임.
 function NodeFields({ data, active }: { data: AppNode["data"]; active: boolean }) {
   const { displayFields, printDocument = false } = useNodeActions();
   const { t } = useI18n();
@@ -150,7 +150,6 @@ function NodeFields({ data, active }: { data: AppNode["data"]; active: boolean }
     system: data.spSystem,
   };
   const role = (isSubprocess ? data.spAssigneeRole : data.assignee_role) ?? "";
-  const note = isSubprocess ? "" : (data.system_fallback ?? "").trim();
   const otherLabel = t("system.other");
   return (
     <>
@@ -187,11 +186,11 @@ function NodeFields({ data, active }: { data: AppNode["data"]; active: boolean }
           rest = roleText ?? chips;
           alternate = chips ?? rest;
         } else if (field === "system") {
-          // Other면 라벨 대신 원문 메모 — 노드에선 항상 1줄 말줄임, 전문은 더블클릭 편집 모달에서 (사용자 결정 2026-09-12)
-          const restText = value === OTHER_SYSTEM ? note || otherLabel : value;
+          // 저장값 Other만 i18n 라벨로 — 노드에선 항상 1줄 말줄임
+          const restText = formatSystem(value, otherLabel);
           rest =
             value !== "" ? (
-              <span data-id="node-system-text" title={note !== "" ? note : undefined} className="block min-w-0 truncate">
+              <span data-id="node-system-text" className="block min-w-0 truncate">
                 {restText}
               </span>
             ) : null;

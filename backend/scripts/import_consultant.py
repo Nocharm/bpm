@@ -25,7 +25,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.app_settings import OTHER_SYSTEM, commit_system, get_systems
+from app.app_settings import commit_system, get_systems
 from app.clock import now as now_kst
 from app.duration import normalize_duration
 from app.lineage import external_lineage_key, external_ref_lineage_key, make_node_id, normalize_task_name
@@ -459,7 +459,6 @@ def build_graph_rows(
             title=cn.name, node_type=cn.type, description=cn.description, color=cn.color,
             department=cn.department, assignee=cn.assignee, system=cn.system,
             input=cn.input, output=cn.output,
-            system_fallback=cn.system_fallback,
             pos_x=x, pos_y=y, sort_order=i,
             parallel_outputs=_parallel_outputs(cn.code),
         ))
@@ -801,14 +800,13 @@ class ImportReport:
 def _report_system_change(
     report: ImportReport, code: str, raw: str, value: str, seen: set[str]
 ) -> None:
-    """정규화 리포트 행 — 맵당 원문 1회. 문구는 FE interview-report.ts PATTERNS(system-other/system-normalized)와 계약."""
+    """정규화 리포트 행 — 맵당 원문 1회. 문구는 FE interview-report.ts PATTERNS(system-normalized)와 계약.
+    목록 밖 값은 입력 그대로 저장돼 알릴 게 없다(2026-12-14)."""
     key = raw.strip()
     if not key or key in seen:
         return
     seen.add(key)
-    if value == OTHER_SYSTEM and key.casefold() != OTHER_SYSTEM.casefold():
-        report.add(code, "warning", f"system {key!r} not in catalog - stored as Other")
-    elif value != key:
+    if value != key:
         report.add(code, "warning", f"system {key!r} normalized to {value!r}")
 
 
@@ -816,16 +814,16 @@ def _normalize_systems(
     maps: list[CanonicalMap], systems: list[dict[str, object]], report: ImportReport
 ) -> None:
     """맵 지정값(sp_system)·L6 노드 system을 카탈로그로 정규화 — 에디터 commitSystem과 같은 규칙
-    (app_settings.commit_system). 별칭→정식 표기, 미일치→Other + 원문은 폴백(어댑터가 이미 원문을
-    실어 둠)에 남는다. 정규화 전 값으로 비교하면 재전달마다 "변경"으로 보이므로 서명 계산 전에 돌린다."""
+    (app_settings.commit_system). 별칭→정식 표기, 미일치→입력 그대로. 정규화 전 값으로 비교하면
+    재전달마다 "변경"으로 보이므로 서명 계산 전에 돌린다."""
     for cmap in maps:
         seen: set[str] = set()
         raw = cmap.system
-        cmap.system, cmap.system_fallback = commit_system(raw, systems, cmap.system_fallback)
+        cmap.system = commit_system(raw, systems)
         _report_system_change(report, cmap.code, raw, cmap.system, seen)
         for node in cmap.nodes:
             raw = node.system
-            node.system, node.system_fallback = commit_system(raw, systems, node.system_fallback)
+            node.system = commit_system(raw, systems)
             _report_system_change(report, cmap.code, raw, node.system, seen)
 
 
@@ -877,7 +875,7 @@ def _graph_signature(nodes: list[Node], edges: list[Edge]) -> tuple:
              # 기존 description과 동일 계약) (design 2026-08-19 §4.1). 노드 수준 touch_time·조건은
              # 전달물에 없어 승계 대상이다(D1 2026-10-02) — 서명에 넣으면 게시본 편집만으로 "변경"이 된다
              n.input or "", n.output or "",
-             n.output_forms or "", n.system_fallback or "",
+             n.output_forms or "",
              # 병렬 출구 — 흐름 의미라 전달분이 진실(출력 규칙 2026-10-01). 이전 게시본엔 없어 첫 재임포트는 새 버전
              tuple(sorted(n.parallel_outputs or [])))
             for n in nodes
@@ -1497,11 +1495,6 @@ async def import_delivery(
             or (found_map.sp_system or "") != cmap.system
             or (found_map.sp_start_condition or "") != cmap.start_condition
             or (found_map.sp_end_condition or "") != cmap.end_condition
-            or (found_map.sp_gmp_fallback or "") != cmap.gmp_fallback
-            or (found_map.sp_frequency_fallback or "") != cmap.frequency_fallback
-            or (found_map.sp_total_time_fallback or "") != cmap.total_time_fallback
-            or (found_map.sp_touch_time_fallback or "") != cmap.touch_time_fallback
-            or (found_map.sp_system_fallback or "") != cmap.system_fallback
             # 오너 역할(rows[].ownerRole) — 맵 지정값 착지 (2026-09-12)
             or (found_map.sp_assignee_role or "") != cmap.assignee_role
         )
@@ -1529,11 +1522,6 @@ async def import_delivery(
             found_map.sp_system = cmap.system
             found_map.sp_start_condition = cmap.start_condition
             found_map.sp_end_condition = cmap.end_condition
-            found_map.sp_gmp_fallback = cmap.gmp_fallback
-            found_map.sp_frequency_fallback = cmap.frequency_fallback
-            found_map.sp_total_time_fallback = cmap.total_time_fallback
-            found_map.sp_touch_time_fallback = cmap.touch_time_fallback
-            found_map.sp_system_fallback = cmap.system_fallback
             found_map.sp_assignee_role = cmap.assignee_role
             found_map.sp_changed_by = actor
             found_map.sp_changed_at = now_kst()

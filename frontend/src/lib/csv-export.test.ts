@@ -284,19 +284,19 @@ describe("orderNodesByFlow", () => {
   });
 });
 
-// Role 열 왕복 + Other 시스템의 원문 메모 왕복 (design 2026-09-12)
+// Role 열 왕복 + 목록 밖 시스템 왕복 (design 2026-09-12, 2026-12-14)
 describe("buildCsvFromGraph - role and system catalog round trip", () => {
   const catalogs = {
     assignee_roles: [{ value: "Buyer", aliases: ["구매 담당자"] }],
     systems: [{ value: "Other", aliases: [] }, { value: "SAP ERP", aliases: ["sap"] }],
   };
 
-  it("exports the Role column and the raw note for Other systems", () => {
+  it("exports the Role column and the system value as stored", () => {
     const graph: Graph = {
       nodes: [
         makeNode("s1", "Start", "start", 0),
         makeNode("a1", "A", "process", 1, { assignee_role: "Buyer", system: "SAP ERP" }),
-        makeNode("b1", "B", "process", 2, { system: "Other", system_fallback: "Legacy ledger" }),
+        makeNode("b1", "B", "process", 2, { system: "Legacy ledger" }),
         makeNode("e1", "End", "end", 3, { is_primary_end: true }),
       ],
       edges: [makeEdge("x1", "s1", "a1"), makeEdge("x2", "a1", "b1"), makeEdge("x3", "b1", "e1")],
@@ -306,9 +306,9 @@ describe("buildCsvFromGraph - role and system catalog round trip", () => {
     const lines = csv.split("\r\n");
     expect(lines[0].split(",").slice(0, 6)).toEqual(["Name", "Description", "Assignee", "Role", "Department", "System"]);
     expect(lines[1].split(",").slice(0, 6)).toEqual(["A", "", "", "Buyer", "", "SAP ERP"]);
-    expect(lines[2].split(",").slice(0, 6)).toEqual(["B", "", "", "", "", "Legacy ledger"]); // Other → 원문 메모
+    expect(lines[2].split(",").slice(0, 6)).toEqual(["B", "", "", "", "", "Legacy ledger"]);
 
-    // 재임포트(카탈로그 있음) → 무변경: 역할 유지, Other+메모 복원
+    // 재임포트(카탈로그 있음) → 무변경: 역할 유지, 목록 밖 시스템도 그대로
     const outcome = buildGraphFromCsv(csv, { base: graph, catalogs });
     expect(outcome.errors).toEqual([]);
     expect(outcome.warnings).toEqual([]);
@@ -316,8 +316,7 @@ describe("buildCsvFromGraph - role and system catalog round trip", () => {
     const b = outcome.graph?.nodes.find((n) => n.id === "b1");
     expect(a?.assignee_role).toBe("Buyer");
     expect(a?.system).toBe("SAP ERP");
-    expect(b?.system).toBe("Other");
-    expect(b?.system_fallback).toBe("Legacy ledger");
+    expect(b?.system).toBe("Legacy ledger");
   });
 });
 

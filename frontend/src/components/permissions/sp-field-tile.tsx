@@ -17,12 +17,8 @@ interface SpFieldTileProps {
   value: string;
   // 값 앞 장식(색 견본·부서 필 등) — 값 문자열과 함께 표시. 값 문자열이 비어도 filled로 친다
   valueNode?: ReactNode;
-  // 아이콘 자리 교체(예: 호버 시 원문 메모 아이콘으로 바뀌는 FallbackHint) — 타일 루트는 `group`
-  iconSlot?: ReactNode;
   // 값이 없을 때 우측에 흐리게 보이는 안내("미입력") — 읽기 목록에서 누락 항목을 감추지 않기 위해
   placeholder?: string;
-  // fallback: 대표값 대신 인터뷰 원문 메모를 값으로 보여줄 때 — 기울임·점선 보더·틴트 없음으로 임시값임을 드러낸다
-  valueTone?: "default" | "fallback";
   // 값 글자 크기 — 문장이 들어오는 필드(시작·종료 조건)는 한 단계 작게 (사용자 피드백 2026-09-03)
   valueSize?: "caption" | "fine";
   disabled?: boolean;
@@ -34,8 +30,8 @@ interface SpFieldTileProps {
   // 값이 있으면 라벨을 생략하고 값만 — 좁은 칸의 역할 타일(아이콘이 뜻을 대신, 사용자 결정 2026-09-12)
   labelHiddenWhenFilled?: boolean;
   readOnly?: boolean;
-  // 라벨 고정 — 값이 길어도 라벨을 지우지 않고 값 쪽을 말줄임. 원문 메모만 있는 읽기 타일처럼 라벨이 있어야
-  // 값의 뜻이 통하는 경우(홈 상세 폴백 타일, 사용자 결정 2026-09-09)
+  // 라벨 고정 — 값이 길어도 라벨을 지우지 않고 값 쪽을 말줄임. 라벨이 있어야 값의 뜻이 통하는 경우
+  // (사용자 결정 2026-09-09)
   labelFixed?: boolean;
   onOpen?: (at: { x: number; y: number }) => void;
 }
@@ -45,11 +41,10 @@ const FIXED_WIDTH = 16 + 16 + 20;
 const MIN_LABEL_WIDTH = 44;
 
 export function SpFieldTile({
-  dataId, icon: Icon, label, value, valueNode, iconSlot, placeholder, valueTone = "default", valueSize = "caption",
+  dataId, icon: Icon, label, value, valueNode, placeholder, valueSize = "caption",
   disabled, disabledHint, active, wide, spanColumns = true, labelHiddenWhenFilled = false, readOnly, labelFixed, onOpen,
 }: SpFieldTileProps) {
   const filled = value.trim() !== "" || valueNode != null;
-  const isFallback = filled && valueTone === "fallback";
   const buttonRef = useRef<HTMLDivElement | null>(null);
   const valueRef = useRef<HTMLSpanElement | null>(null);
   const [hideLabel, setHideLabel] = useState(false);
@@ -73,20 +68,16 @@ export function SpFieldTile({
     return () => observer.disconnect();
   }, [filled, value, wide, labelFixed]);
 
-  // 호버 = 흰 배경 + 보더 강조(틴트를 걷어 행머리 메모 아이콘 스왑이 드러난다, 사용자 피드백 2026-09-03).
-  // 읽기 타일은 메모 아이콘(iconSlot)이 있을 때만 호버 반응
-  const interactive = !readOnly || iconSlot != null;
-  const tone = isFallback
-    ? `border-dashed border-accent-tint-border bg-surface ${interactive ? (active ? "border-accent" : "hover:border-accent") : ""}`
-    : readOnly
-      ? filled
-        ? `border-accent-tint-border bg-accent-tint/40 ${interactive ? "hover:border-accent hover:bg-surface" : ""}`
-        : "border-hairline bg-surface"
-      : active
-        ? "border-accent bg-accent-tint"
-        : filled
-          ? "border-accent-tint-border bg-accent-tint/40 hover:border-accent hover:bg-surface"
-          : "border-hairline bg-surface hover:border-border-strong";
+  // 호버 = 흰 배경 + 보더 강조(사용자 피드백 2026-09-03). 읽기 타일은 호버 반응 없음
+  const tone = readOnly
+    ? filled
+      ? "border-accent-tint-border bg-accent-tint/40"
+      : "border-hairline bg-surface"
+    : active
+      ? "border-accent bg-accent-tint"
+      : filled
+        ? "border-accent-tint-border bg-accent-tint/40 hover:border-accent hover:bg-surface"
+        : "border-hairline bg-surface hover:border-border-strong";
   // 값은 잘리지 않는다 — 좁으면 라벨이 먼저 줄고, 그래도 모자라면 라벨을 생략(hideLabel)한 뒤에야 값이 잘린다.
   // wide 타일은 라벨을 자연폭으로 고정하고 값이 줄바꿈으로 내려간다(부서 경로처럼 긴 값)
   const body = filled ? (
@@ -96,9 +87,7 @@ export function SpFieldTile({
       )}
       <span
         ref={valueRef}
-        className={`ml-auto inline-flex items-center gap-1.5 ${valueSize === "fine" ? "text-fine" : "text-caption"} ${
-          isFallback ? "font-normal italic text-ink-secondary" : "font-semibold text-ink"
-        } ${wide ? "min-w-0 justify-end text-right break-keep" : hideLabel || labelFixed ? "min-w-0 truncate" : "shrink-0"}`}
+        className={`ml-auto inline-flex items-center gap-1.5 ${valueSize === "fine" ? "text-fine" : "text-caption"} font-semibold text-ink ${wide ? "min-w-0 justify-end text-right break-keep" : hideLabel || labelFixed ? "min-w-0 truncate" : "shrink-0"}`}
       >
         {valueNode}
         {value.trim() !== "" && <span className={wide || hideLabel || labelFixed ? "min-w-0 truncate" : ""}>{value}</span>}
@@ -118,10 +107,8 @@ export function SpFieldTile({
     wide ? `${spanColumns ? "col-span-2 " : ""}py-1.5` : "py-2"
   } ${tone}`;
   const title = filled ? `${label}: ${value}`.trim().replace(/:$/, "") : label;
-  const icon = iconSlot ?? (
-    <Icon size={16} strokeWidth={1.5} className={`shrink-0 ${filled && !isFallback ? "text-accent" : "text-ink-tertiary"}`} />
-  );
-  const filledAttr = isFallback ? "fallback" : filled ? "true" : "false";
+  const icon = <Icon size={16} strokeWidth={1.5} className={`shrink-0 ${filled ? "text-accent" : "text-ink-tertiary"}`} />;
+  const filledAttr = filled ? "true" : "false";
 
   if (readOnly) {
     // ref — 읽기 타일도 라벨 생략 판정(긴 값이 타일을 넘지 않게)을 같이 받는다
@@ -132,7 +119,7 @@ export function SpFieldTile({
       </div>
     );
   }
-  // 편집 타일은 button이 아니라 role=button div — 안에 부서 필·원문 메모 아이콘 같은 중첩 버튼이 들어간다
+  // 편집 타일은 button이 아니라 role=button div — 안에 부서 필 같은 중첩 버튼이 들어간다
   // (button 안의 button은 무효 HTML). 커서·눌림 피드백은 전역 button base와 같게 직접 준다.
   return (
     <div
@@ -146,14 +133,14 @@ export function SpFieldTile({
       aria-label={label}
       onClick={(e) => {
         if (disabled) return;
-        // 중첩 요소가 띄운 포털(원문 메모 팝오버·조직 정보 모달) 안의 클릭은 React 트리로 여기까지 버블된다 —
+        // 중첩 요소가 띄운 포털(조직 정보 모달 등) 안의 클릭은 React 트리로 여기까지 버블된다 —
         // DOM 포함 여부로 걸러 타일 팝오버가 덩달아 열리지 않게
         if (!e.currentTarget.contains(e.target as Node)) return;
         onOpen?.({ x: e.clientX, y: e.clientY });
       }}
       onKeyDown={(e) => {
         if (disabled || (e.key !== "Enter" && e.key !== " ")) return;
-        if (e.target !== e.currentTarget) return; // 중첩 버튼(필·메모)의 키 입력은 그쪽이 처리
+        if (e.target !== e.currentTarget) return; // 중첩 버튼(필)의 키 입력은 그쪽이 처리
         e.preventDefault();
         const rect = e.currentTarget.getBoundingClientRect();
         onOpen?.({ x: rect.left + rect.width / 2, y: rect.bottom });

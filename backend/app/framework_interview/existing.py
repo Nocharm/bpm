@@ -1,21 +1,17 @@
 """기존 L6 맵 학습 — 맵 → 인터뷰 행 역변환, 세션 시작 스냅샷, 계획 카드 병합 (spec 2026-09-22 §2)."""
 
 from collections import Counter
-from collections.abc import Callable
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import workflow
-from app.app_settings import OTHER_SYSTEM, commit_system, get_systems
 from app.duration import DURATION_RE
 from app.models import Edge, MapVersion, Node, ProcessMap
 from app.subprocess import PRIMARY_END_HANDLE
 
 # (source_node_id, target_node_id, label, gateway) — 합성 노드를 접어 넣기 전/후 공용 흐름 표현
 FlowEdge = tuple[str, str, str, str | None]
-# app_settings.get_systems가 돌려주는 관리 목록 엔트리 — {"value", "aliases"}
-Catalog = list[dict[str, object]]
 
 SUMMARY_MAX = 300
 ACTIVITY_TYPES = {"process", "decision"}
@@ -53,38 +49,6 @@ def _split_description(text: str) -> tuple[str, dict[str, str]]:
     return "\n".join(name_lines).strip(), kv
 
 
-def _resolve_delivered_system(system: str, fallback: str, systems: Catalog | None) -> str:
-    """저장된 (system, system_fallback)에서 전달 원문을 되살린다 — 임포터 정규화의 역방향.
-
-    - Other + 메모: 카탈로그 미등록 원문이 메모에 있다(정정 설문이 'Other'를 되묻지 않게).
-    - 카탈로그를 주면 별칭까지: 메모를 commit_system에 넣어 저장된 대표값이 나오면 그 메모가 전달 원문이다.
-      정식 표기를 돌려주면 재전달이 폴백까지 정식 표기로 덮어 무변경 행이 그래프 변경으로 보인다
-      (system_fallback은 import_consultant._graph_signature 안에 있다).
-    - 그 외에는 대표값 — 사람이 나중에 고친 메모를 전달 원문으로 오인하지 않는다.
-    """
-    if not fallback:
-        return system
-    if system == OTHER_SYSTEM:
-        return fallback
-    if systems and commit_system(fallback, systems, fallback)[0] == system:
-        return fallback
-    return system
-
-
-def _resolve_system(node: Node) -> str:
-    """카탈로그 없는 기본 해석기 — Other 폴백만 되살린다."""
-    return _resolve_delivered_system(
-        (node.system or "").strip(), (node.system_fallback or "").strip(), None)
-
-
-def make_system_resolver(systems: Catalog) -> Callable[[Node], str]:
-    """카탈로그를 아는 노드 시스템 해석기 — map_to_row에 끼워 별칭 원문까지 되살린다."""
-    def resolve(node: Node) -> str:
-        return _resolve_delivered_system(
-            (node.system or "").strip(), (node.system_fallback or "").strip(), systems)
-    return resolve
-
-
 def _route_through_synthetic(flow: list[FlowEdge], synthetic_ids: set[str]) -> list[FlowEdge]:
     """A→◇→B를 A→B(나가는 엣지의 라벨)로 접는다 — ◇는 어댑터가 self edge를 그리려고 세운 노드라
     행으로 되돌리면 안 된다. A→◇→A는 A→A로 접혀 원래의 self edge가 복원된다."""
@@ -100,13 +64,9 @@ def _route_through_synthetic(flow: list[FlowEdge], synthetic_ids: set[str]) -> l
 
 def map_to_row(
     map_name: str, owning_department: str | None, nodes: list[Node], edges: list[Edge],
-    *, resolve_system: Callable[[Node], str] = _resolve_system,
 ) -> dict:
     """맵 그래프 → 인터뷰 JSON 0.5 rows[] 1건. 순수 함수 — DB도, 게시본 선택도 보지 않는다.
-
-    resolve_system은 카탈로그를 아는 해석기를 끼워 넣는 자리다(make_system_resolver) — 기본값은
-    카탈로그 없이도 동작하는 Other 폴백 규칙.
-    """
+    시스템은 저장된 대표값 그대로 보낸다(원문 폴백 제거, 2026-12-14)."""
     # 지연 import — 스크립트 패키지
     from scripts.consultant_interview import EXCEPTION_VARIANT_COLOR, FANOUT_BRANCH_SUFFIX, is_loop_branch_title
 
@@ -155,7 +115,7 @@ def map_to_row(
             items = [line.strip() for line in (getattr(n, key) or "").split("\n") if line.strip()]
             if items:
                 action[key] = items
-        system = resolve_system(n)
+        system = (n.system or "").strip()
         if system:
             action["system"] = system
         actions.append(action)
@@ -233,20 +193,7 @@ def _artifact_role_of(description: str | None) -> str:
     return ""
 
 
-def _map_systems_value(process_map: ProcessMap, systems: Catalog | None) -> str:
-    """fields.systems 원문 — 노드와 같은 규칙(_resolve_delivered_system)을 맵 지정값에 적용한다.
-
-    폴백 없는 Other는 사람이 손으로 고른 값이라 되돌릴 원문이 없다 — 내보내면 재임포트가
-    폴백을 'Other'로 채워 무변경 맵이 변경으로 보이므로 생략한다.
-    """
-    system = (process_map.sp_system or "").strip()
-    fallback = (process_map.sp_system_fallback or "").strip()
-    if not fallback and system == OTHER_SYSTEM:
-        return ""
-    return _resolve_delivered_system(system, fallback, systems)
-
-
-def _apply_map_scope_fields(row: dict, process_map: ProcessMap, systems: Catalog | None = None) -> None:
+def _apply_map_scope_fields(row: dict, process_map: ProcessMap) -> None:
     """행 스코프 값 되살리기 — 임포터는 fields 전부를 노드가 아니라 맵 sp_* 컬럼에 흩어 적는다.
 
     여기서 빠진 키는 유지 행을 그대로 재임포트할 때 빈 값으로 덮여 기존 지정값이 사라진다
@@ -264,13 +211,8 @@ def _apply_map_scope_fields(row: dict, process_map: ProcessMap, systems: Catalog
         ("headcount", process_map.sp_headcount),
         ("annual_count", process_map.sp_annual_count),
         ("fte", process_map.sp_fte),
-        ("frequency", process_map.sp_frequency_fallback),
-        ("gmp", process_map.sp_gmp_fallback),
-        # *_min이 없을 때의 원문 프리텍스트 — 대표값(H.MM)과 함께 이중 보존된다
-        ("total_time", process_map.sp_total_time_fallback),
-        ("touch_time", process_map.sp_touch_time_fallback),
         ("artifact_role", _artifact_role_of(process_map.description)),
-        ("systems", _map_systems_value(process_map, systems)),
+        ("systems", process_map.sp_system),
     )
     for key, value in text_pairs:
         text = (value or "").strip()
@@ -307,8 +249,6 @@ async def load_existing_l6(db: AsyncSession, category_id: int) -> list[dict]:
             ProcessMap.consultant_code.is_not(None),
         ).order_by(ProcessMap.consultant_code)
     )).all()
-    systems = await get_systems(db)
-    resolve_system = make_system_resolver(systems)
     out: list[dict] = []
     for m in maps:
         version = await _pick_version(db, m.id)
@@ -325,8 +265,8 @@ async def load_existing_l6(db: AsyncSession, category_id: int) -> list[dict]:
             out.append({**item, "frozen": True, "activities": [], "row": None})
             continue
         edges = list((await db.scalars(select(Edge).where(Edge.version_id == version.id))).all())
-        row = map_to_row(m.name, m.owning_department, nodes, edges, resolve_system=resolve_system)
-        _apply_map_scope_fields(row, m, systems)
+        row = map_to_row(m.name, m.owning_department, nodes, edges)
+        _apply_map_scope_fields(row, m)
         out.append({
             **item, "frozen": False,
             "activities": [a["label"] for a in row["actions"]],

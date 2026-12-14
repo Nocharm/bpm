@@ -336,15 +336,10 @@ def _build_nodes(
             type="decision" if kind == "decision" else "process",
             system=_truncate(_clean(action.get("system")), 100, apath, "system", issues),
             seq=seq,
-            # input/output은 고유 필드로 승격, system 원문은 폴백에 이중 기록
-            # (라이브러리화 전 표시 무회귀 — design 2026-08-19 §4.1). str 외에 list가 오면
+            # input/output은 고유 필드로 승격 (design 2026-08-19 §4.1). str 외에 list가 오면
             # 개행 join — IO 복수 시맨틱과 일치.
             input=input_text,
             output=output,
-            # 폴백은 100자 컷 전 원문 기준 — 대표(system)와 상한이 달라 별도 절단
-            system_fallback=_truncate(
-                _clean(action.get("system")), 200, apath, "system_fallback", issues
-            ),
             description=format_node_description(action),
             color=EXCEPTION_VARIANT_COLOR if variant == "exception" else "",
         )
@@ -947,21 +942,13 @@ def convert_interview(raw: object) -> AdapterResult:
                 description=format_map_description(row.get("ownerRole"), fields.get("artifact_role")),
                 # 오너 역할 — 설명 [Interview] 줄과 별개로 맵 지정값(sp_assignee_role)에도 착지 (2026-09-12)
                 assignee_role=_truncate(_clean(row.get("ownerRole")), 100, path, "ownerRole", issues),
-                # 승격 대표 필드 — systems는 sp_system 원문+폴백 이중 기록 (design 2026-08-19 §4.1)
+                # 승격 대표 필드 — systems는 sp_system으로 (design 2026-08-19 §4.1)
                 system=_truncate(_clean(fields.get("systems")), 100, fpath, "systems", issues),
                 start_condition=_clean(fields.get("start_condition")),
                 # done_criteria/done_criterial 이중 수용 — 표기 모호(실파일 대조 전)
                 end_condition=_clean(fields.get("done_criteria")) or _clean(fields.get("done_criterial")),
-                # 폴백 원문 — 대표는 각각 sp_gmp(검토 선정)·SP노드 annual_count·sp_duration·sp_touch_time
-                gmp_fallback=_clean(fields.get("gmp")),
-                frequency_fallback=_truncate(
-                    _clean(fields.get("frequency")), 200, fpath, "frequency", issues),
-                total_time_fallback=_truncate(
-                    _clean(fields.get("total_time")), 200, fpath, "total_time", issues),
-                touch_time_fallback=_truncate(
-                    _clean(fields.get("touch_time")), 200, fpath, "touch_time", issues),
-                system_fallback=_truncate(
-                    _clean(fields.get("systems")), 200, fpath, "systems", issues),
+                # gmp·frequency·total_time·touch_time 원문은 받기만 하고 싣지 않는다 — 착지하던 원문 폴백 컬럼이
+                # 없어졌다(사용자 결정 2026-12-14). 대표값은 *_min·annual_count가 맡는다
                 params=params,
                 nodes=nodes,
                 edges=edges,

@@ -2,19 +2,16 @@
 
 // 인스펙터 Subprocess 탭 — 지정 메타(버전·시점·행위자) + 이 맵을 링크한 부모 맵 목록(역참조)
 // + 지정 파라미터(읽기 타일 1열 — 지정 모달과 같은 타일, 오너·관리자는 헤더 '수정'으로 모달 열기,
-// 사용자 결정 2026-09-03). 빈 값도 "미입력" 타일로 남겨 누락을 드러내고, 대표값 없이 원문 메모만 있으면
-// 메모를 임시값 스타일로 보여준다. 게시본이 아닌 버전을 열었으면 워터마크 + 게시본으로 이동 버튼(수정 자리).
+// 사용자 결정 2026-09-03). 빈 값도 "미입력" 타일로 남겨 누락을 드러낸다. 게시본이 아닌 버전을 열었으면 워터마크 + 게시본으로 이동 버튼(수정 자리).
 // 탭 자체는 지정된 맵에서만 노출 — page.tsx가 designated일 때만 슬롯을 주입한다.
 
 import {
   ArrowUpRight, BadgeCheck, Flag, Info, Link as LinkIcon, LogIn, LogOut, Monitor, Pencil, Play, Workflow,
-  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { CurrencyPill, type CostUnit } from "@/components/cost-unit";
-import { FallbackHint } from "@/components/fallback-hint";
 import { MultiValueInput } from "@/components/multi-value-input";
 import { PARAM_ICON } from "@/components/param-icons";
 import { DeptAssigneeTiles } from "@/components/permissions/attribute-tiles";
@@ -59,10 +56,6 @@ function toDesignationForm(detail: MapSummary): DesignationForm {
     headcount: detail.sp_headcount ?? "",
     annual_count: detail.sp_annual_count ?? "",
     fte: detail.sp_fte ?? "",
-    total_time_fallback: detail.sp_total_time_fallback ?? "",
-    touch_time_fallback: detail.sp_touch_time_fallback ?? "",
-    system_fallback: detail.sp_system_fallback ?? "",
-    frequency_fallback: detail.sp_frequency_fallback ?? "",
     start_condition: detail.sp_start_condition ?? "",
     end_condition: detail.sp_end_condition ?? "",
     url: detail.sp_url ?? "",
@@ -119,32 +112,6 @@ export function SubprocessUsageTab({
   const publishedOpen =
     currentVersionId == null ? true : publishedVersionId !== null && currentVersionId === publishedVersionId;
   const notSet = t("sp.tile.notSet");
-  // 원문 메모가 있는 파라미터 — 행 호버 시 아이콘이 메모 아이콘으로 바뀌는 FallbackHint(읽기), 없으면 기본 아이콘.
-  // 대표값이 없고 메모만 있으면 아이콘 톤도 임시값(tertiary)
-  const noteIcon = (field: string, icon: LucideIcon, note: string, hasValue: boolean) =>
-    note.trim() !== "" ? (
-      <FallbackHint
-        fallback={note}
-        dataId={`sp-usage-note-${field}`}
-        restIcon={icon}
-        iconSize={16}
-        padded={false}
-        restClassName={hasValue ? "text-accent" : "text-ink-tertiary"}
-      />
-    ) : undefined;
-  // 대표값 우선, 없으면 원문 메모를 임시값으로 — 둘 다 없으면 빈 값(placeholder가 "미입력"을 그린다)
-  const valueOrNote = (value: string, note: string): { value: string; tone: "default" | "fallback" } =>
-    value.trim() !== ""
-      ? { value, tone: "default" }
-      : note.trim() !== ""
-        ? { value: note.trim(), tone: "fallback" }
-        : { value: "", tone: "default" };
-  const noteOnlyPill = (
-    <span className="shrink-0 rounded-xs bg-surface-alt px-1 py-0 text-fine not-italic text-ink-tertiary">
-      {t("sp.tile.noteOnly")}
-    </span>
-  );
-
   return (
     <div data-id="sp-usage-tab" className="flex flex-col gap-4">
       {/* 지정 메타 — 버전·시점·행위자 (SP 카드와 동일 박스 스타일) */}
@@ -245,8 +212,8 @@ export function SubprocessUsageTab({
         )}
       </section>
 
-      {/* 지정 파라미터 — 지정 모달과 같은 타일(정적, 1열). 빈 값도 "미입력"으로 남기고, 대표값 없이 원문 메모만
-          있으면 메모를 임시값 스타일(점선·기울임)로 보여준다. 입출력은 클릭해 목록 열람 (사용자 요청 2026-09-03) */}
+      {/* 지정 파라미터 — 지정 모달과 같은 타일(정적, 1열). 빈 값도 "미입력"으로 남긴다. 입출력은 클릭해 목록 열람
+          (사용자 요청 2026-09-03) */}
       {form && (
         <section data-id="sp-usage-params">
           <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -292,8 +259,7 @@ export function SubprocessUsageTab({
               </div>
             )}
             <div className={`flex flex-col gap-1.5 ${publishedOpen ? "" : "opacity-80"}`} data-id="sp-usage-param-tiles">
-              {/* 좁은 인스펙터 — 1열 행 타일. 원문 메모가 있는 파라미터는 행 호버 시 아이콘이 메모 아이콘으로
-                  바뀌고(메모 점 표시) 클릭하면 원문 팝오버(읽기) (사용자 결정 2026-09-03) */}
+              {/* 좁은 인스펙터 — 1열 행 타일 (사용자 결정 2026-09-03) */}
               <DeptAssigneeTiles
                 versionId={null}
                 department={form.department}
@@ -312,23 +278,15 @@ export function SubprocessUsageTab({
                 labels={labels}
                 onChange={() => {}}
               />
-              {(() => {
-                const system = valueOrNote(formatSystem(form.system, t("system.other")), form.system_fallback);
-                return (
-                  <SpFieldTile
-                    dataId="sp-usage-tile-system"
-                    icon={Monitor}
-                    iconSlot={noteIcon("system", Monitor, form.system_fallback, form.system.trim() !== "")}
-                    label={t("field.system")}
-                    value={system.value}
-                    valueTone={system.tone}
-                    valueNode={system.tone === "fallback" ? noteOnlyPill : undefined}
-                    placeholder={notSet}
-                    wide
-                    readOnly
-                  />
-                );
-              })()}
+              <SpFieldTile
+                dataId="sp-usage-tile-system"
+                icon={Monitor}
+                label={t("field.system")}
+                value={formatSystem(form.system, t("system.other"))}
+                placeholder={notSet}
+                wide
+                readOnly
+              />
               <SpFieldTile
                 dataId="sp-usage-tile-url"
                 icon={LinkIcon}
@@ -338,25 +296,18 @@ export function SubprocessUsageTab({
                 wide
                 readOnly
               />
-              {(["duration", "touch_time"] as const).map((field) => {
-                const note = field === "duration" ? form.total_time_fallback : form.touch_time_fallback;
-                const shown = valueOrNote(form[field] !== "" ? formatParamValue(field, form[field]) : "", note);
-                return (
-                  <SpFieldTile
-                    key={field}
-                    dataId={`sp-usage-tile-${field}`}
-                    icon={PARAM_ICON[field]}
-                    iconSlot={noteIcon(field, PARAM_ICON[field], note, form[field] !== "")}
-                    label={t(PARAM_LABEL_KEY[field])}
-                    value={shown.value}
-                    valueTone={shown.tone}
-                    valueNode={shown.tone === "fallback" ? noteOnlyPill : undefined}
-                    placeholder={notSet}
-                    wide
-                    readOnly
-                  />
-                );
-              })}
+              {(["duration", "touch_time"] as const).map((field) => (
+                <SpFieldTile
+                  key={field}
+                  dataId={`sp-usage-tile-${field}`}
+                  icon={PARAM_ICON[field]}
+                  label={t(PARAM_LABEL_KEY[field])}
+                  value={form[field] !== "" ? formatParamValue(field, form[field]) : ""}
+                  placeholder={notSet}
+                  wide
+                  readOnly
+                />
+              ))}
               <SpFieldTile
                 dataId="sp-usage-tile-cost"
                 icon={PARAM_ICON[costUnit]}
@@ -367,25 +318,18 @@ export function SubprocessUsageTab({
                 wide
                 readOnly
               />
-              {(["headcount", "annual_count", "fte"] as const).map((field) => {
-                const note = field === "annual_count" ? form.frequency_fallback : "";
-                const shown = valueOrNote(form[field], note);
-                return (
-                  <SpFieldTile
-                    key={field}
-                    dataId={`sp-usage-tile-${field}`}
-                    icon={PARAM_ICON[field]}
-                    iconSlot={field === "annual_count" ? noteIcon(field, PARAM_ICON[field], note, form[field] !== "") : undefined}
-                    label={t(PARAM_LABEL_KEY[field])}
-                    value={shown.value}
-                    valueTone={shown.tone}
-                    valueNode={shown.tone === "fallback" ? noteOnlyPill : undefined}
-                    placeholder={notSet}
-                    wide
-                    readOnly
-                  />
-                );
-              })}
+              {(["headcount", "annual_count", "fte"] as const).map((field) => (
+                <SpFieldTile
+                  key={field}
+                  dataId={`sp-usage-tile-${field}`}
+                  icon={PARAM_ICON[field]}
+                  label={t(PARAM_LABEL_KEY[field])}
+                  value={form[field]}
+                  placeholder={notSet}
+                  wide
+                  readOnly
+                />
+              ))}
               {(["input", "output"] as const).map((field) =>
                 ioCount(field) > 0 ? (
                   <SpFieldTile

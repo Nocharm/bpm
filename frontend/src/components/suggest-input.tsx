@@ -25,6 +25,8 @@ interface SuggestInputProps {
   options: readonly SuggestOption[];
   // 확정 콜백 — 값이 바뀐 경우에만(trim 적용)
   onCommit: (next: string) => void;
+  // 메뉴에서 항목을 고를 때마다(값이 같아도) — 시스템 Other 입구가 이미 Other일 때도 입력칸을 열게 (2026-12-14)
+  onPick?: (value: string) => void;
   dataId: string;
   placeholder?: string;
   mode?: "row" | "field";
@@ -39,14 +41,16 @@ const DROPDOWN_WIDTH = 224;
 const MAX_SUGGESTIONS = 8;
 const MARGIN = 8; // 뷰포트 가장자리 최소 여백
 
-// 인스펙터 시스템 입력(page.tsx)과 같은 행 문법 / 모달 팝오버 INPUT_CLASS와 같은 필드 문법
-const ROW_CLASS =
+// 인스펙터 시스템 입력(page.tsx)과 같은 행 문법 / 모달 팝오버 INPUT_CLASS와 같은 필드 문법.
+// SystemSuggestInput의 Other 직접 입력칸도 같은 자리에 같은 모양으로 그린다
+export const SUGGEST_ROW_CLASS =
   "w-32 min-w-0 truncate rounded-sm border border-hairline bg-surface-alt px-1.5 py-0.5 text-right text-caption text-ink placeholder:italic placeholder:text-ink-tertiary focus:border-accent focus:outline-none";
-const FIELD_CLASS =
+export const SUGGEST_FIELD_CLASS =
   "w-full rounded-sm border border-hairline bg-surface px-3 py-1.5 text-caption text-ink outline-none placeholder:italic placeholder:text-ink-tertiary focus:border-accent";
 
 export function SuggestInput({
-  value, options, onCommit, dataId, placeholder, mode = "field", maxLength = 100, allowFree = true, autoFocus, ariaLabel,
+  value, options, onCommit, onPick, dataId, placeholder, mode = "field", maxLength = 100, allowFree = true, autoFocus,
+  ariaLabel,
 }: SuggestInputProps) {
   const { t } = useI18n();
   const [draft, setDraft] = useState(value);
@@ -112,13 +116,17 @@ export function SuggestInput({
     setResyncPending(true);
     if (trimmed !== value.trim()) onCommit(trimmed);
   };
+  const pick = (next: string) => {
+    commit(next);
+    onPick?.(next);
+  };
   // Enter(useHighlight=true) — 하이라이트 항목 우선. blur(useHighlight=false)는 하이라이트를
   // 무시한다 — 마우스 호버만으로 highlight가 옮겨져 있을 수 있어(클릭 없이 딴 곳 blur), 그 상태로
   // 하이라이트를 확정하면 타이핑 중이던 draft가 아니라 호버 중이던 항목이 커밋된다.
   // 순서: (Enter만) 하이라이트 항목 > 대소문자 무시 정확 일치(표기 정규화) > 자유값 > 되돌림
   const settle = (useHighlight: boolean) => {
     if (useHighlight && activeIndex >= 0 && activeIndex < hits.length) {
-      commit(hits[activeIndex].value);
+      pick(hits[activeIndex].value);
       return;
     }
     const key = draft.trim().toLocaleLowerCase();
@@ -167,7 +175,7 @@ export function SuggestInput({
         aria-label={ariaLabel}
         autoFocus={autoFocus}
         autoComplete="off"
-        className={mode === "row" ? ROW_CLASS : FIELD_CLASS}
+        className={mode === "row" ? SUGGEST_ROW_CLASS : SUGGEST_FIELD_CLASS}
         value={draft}
         placeholder={placeholder}
         maxLength={maxLength}
@@ -201,7 +209,7 @@ export function SuggestInput({
             closeMenu();
           } else if (event.key === "Tab") {
             // 자동 하이라이트가 있으면 Tab도 완성(자동완성 관례). 없으면 포커스 이동의 blur가 settle
-            if (activeIndex >= 0 && activeIndex < hits.length) commit(hits[activeIndex].value);
+            if (activeIndex >= 0 && activeIndex < hits.length) pick(hits[activeIndex].value);
             else closeMenu();
           }
         }}
@@ -231,7 +239,7 @@ export function SuggestInput({
                     // mousedown + preventDefault — 포커스가 안 움직여 blur(settle)가 안 나고, 여기서만 확정
                     onMouseDown={(event) => {
                       event.preventDefault();
-                      commit(item.value);
+                      pick(item.value);
                     }}
                     onMouseEnter={() => setHighlight(index)}
                   >

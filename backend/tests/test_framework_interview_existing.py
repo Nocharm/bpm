@@ -92,8 +92,7 @@ def test_map_to_row_round_trips_imported_map(client: TestClient) -> None:
         (1, "요청 확인", "action"), (2, "완결성 판정", "decision"), (3, "접수 등록", "action"), (4, "부서 전달", "handoff")]
     assert row["actions"][0]["name"] == "요청서 내용 확인"
     assert row["actions"][0]["rule"] == "양식 A"
-    # 임포터가 카탈로그(commit_system)로 정규화해 미등록 값은 Other + 원문 메모가 된다 —
-    # 역변환은 메모를 되살려 정정 설문이 'Other'를 되묻지 않게 한다
+    # 임포터가 카탈로그(commit_system)로 정규화해 미등록 값은 입력 그대로 남고, 역변환도 그 값을 보낸다
     assert row["actions"][0]["system"] == "ERP"
     assert "name" not in row["actions"][2]
     assert row["actions"][2]["variant"] == "exception"
@@ -146,7 +145,7 @@ def test_map_to_row_pure_shape() -> None:
              description="이름\n\nRule: r1\nScreen: 조회 화면\nQuote: 먼저 본다\nKind: handoff"),
         Node(id="b", version_id=1, title="B", node_type="decision", sort_order=2),
         Node(id="c", version_id=1, title="C", node_type="process", sort_order=3, color="#c2849a", assignee_role="검토자",
-             system="Other", system_fallback="SAP"),
+             system="SAP"),
         Node(id="e", version_id=1, title="End", node_type="end", sort_order=4),
     ]
     edges = [
@@ -162,7 +161,7 @@ def test_map_to_row_pure_shape() -> None:
     assert row["actions"][0]["name"] == "이름" and row["actions"][0]["rule"] == "r1"
     assert "screen" not in row["actions"][0] and "quote" not in row["actions"][0]
     assert row["actions"][2]["variant"] == "exception"
-    # 카탈로그 미등록 시스템은 Other로 저장된다 — 원문 메모를 되살린다
+    # 시스템은 저장된 대표값 그대로 (원문 폴백 제거 2026-12-14)
     assert row["actions"][2]["system"] == "SAP"
     # 엣지는 (src seq, dst seq) 순으로 정렬돼 나온다
     assert [(e["src"], e["dst"], e["kind"]) for e in row["relations"]["edges"]] == [
@@ -319,12 +318,11 @@ def test_keep_row_carries_every_map_field(client: TestClient) -> None:
     assert row["fields"] == {
         "start_condition": "점검 요청 접수", "done_criteria": "점검 보고서 발행",
         "input_data": "점검 요청서", "output_data": "점검 보고서",
-        # 카탈로그 미등록 → Other + 원문 메모로 저장되므로 메모를 되살린다
+        # 카탈로그 미등록 시스템은 입력 그대로 저장된다. 시간·빈도·GMP 원문은 착지 컬럼이 없어 돌아오지 않는다(2026-12-14)
         "systems": "LIMS",
         "total_time_min": 90, "touch_time_min": 45,
-        "total_time": "반나절", "touch_time": "45분 내외",
-        "frequency": "주 2회", "headcount": "2", "annual_count": "120", "fte": "0.5",
-        "gmp": "GMP 대상", "artifact_role": "품질 기록",
+        "headcount": "2", "annual_count": "120", "fte": "0.5",
+        "artifact_role": "품질 기록",
     }
 
     # 유지 행을 그대로 다시 넣으면 무변경이어야 한다(그래프·맵 필드 양쪽)
@@ -334,9 +332,7 @@ def test_keep_row_carries_every_map_field(client: TestClient) -> None:
     assert (m.sp_input, m.sp_output, m.sp_duration, m.sp_touch_time) == (
         "점검 요청서", "점검 보고서", "1.30", "0.45")
     assert (m.sp_headcount, m.sp_annual_count, m.sp_fte) == ("2", "120", "0.5")
-    assert (m.sp_system, m.sp_system_fallback) == ("Other", "LIMS")
-    assert (m.sp_total_time_fallback, m.sp_touch_time_fallback) == ("반나절", "45분 내외")
-    assert (m.sp_frequency_fallback, m.sp_gmp_fallback) == ("주 2회", "GMP 대상")
+    assert m.sp_system == "LIMS"
 
 
 REVISE_ROW = {
@@ -409,8 +405,8 @@ def _set_system_catalog(entries: list[dict] | None) -> None:
     asyncio.run(_run())
 
 
-def test_keep_row_returns_the_alias_the_catalog_normalized_away(client: TestClient) -> None:
-    """별칭 전달분은 별칭 원문으로 되돌린다 — 정식 표기를 돌려주면 폴백이 덮여 무변경이 '변경'이 된다 (review #5)."""
+def test_keep_row_sends_the_canonical_system_and_stays_unchanged(client: TestClient) -> None:
+    """별칭 전달분은 정식 표기로 저장되고 유지 행도 정식 표기를 보낸다 — 다시 넣어도 무변경 (원문 폴백 제거 2026-12-14)."""
     _set_system_catalog([{"value": "SAP ERP", "aliases": ["SAP"]}])
     try:
         l5_id = _make_l5(client, "exalias")
@@ -420,11 +416,11 @@ def test_keep_row_returns_the_alias_the_catalog_normalized_away(client: TestClie
                    "relations": {"edges": []}}
         _import_row(client, l5_id, aliased, task_id)
 
-        # 노드(그래프 서명)와 맵 지정값(sp_system_fallback) 양쪽이 같은 규칙을 따른다
+        # 노드(그래프 서명)와 맵 지정값 양쪽이 같은 규칙을 따른다
         row = _load_existing(l5_id)[0]["row"]
-        assert row["actions"][0]["system"] == "SAP"
-        assert row["fields"]["systems"] == "SAP"
-        assert (_load_map(task_id).sp_system, _load_map(task_id).sp_system_fallback) == ("SAP ERP", "SAP")
+        assert row["actions"][0]["system"] == "SAP ERP"
+        assert row["fields"]["systems"] == "SAP ERP"
+        assert _load_map(task_id).sp_system == "SAP ERP"
         assert _action_of(_import_row(client, l5_id, row, task_id), task_id) == "unchanged"
     finally:
         _set_system_catalog(None)

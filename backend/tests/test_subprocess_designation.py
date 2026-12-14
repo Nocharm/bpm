@@ -482,12 +482,12 @@ def test_process_fields_patch_partial_and_gmp_validation(client: TestClient, enf
     # 부분 갱신 — 언급 없는 필드는 유지, 빈 문자열은 소거(NULL)
     res2 = client.patch(
         f"/api/maps/{map_id}/process-fields",
-        json={"touch_time_fallback": "30분쯤", "start_condition": ""},
+        json={"end_condition": "목록 완성", "start_condition": ""},
     )
     assert res2.status_code == 200
     data2 = res2.json()
     assert data2["sp_gmp"] == "direct"  # 유지
-    assert data2["sp_touch_time_fallback"] == "30분쯤"
+    assert data2["sp_end_condition"] == "목록 완성"
     assert data2["sp_start_condition"] is None  # 소거
 
     # gmp 3값 유효성 — 그 외는 422
@@ -505,7 +505,7 @@ def test_process_fields_requires_owner(client: TestClient, enforce) -> None:
 
 @pytest.fixture
 def system_catalog() -> Iterator[None]:
-    """시스템 관리 목록 시드(SAP ERP·별칭 sap) — 테스트 후 비워 다른 테스트의 Other 폴백 가정을 지킨다."""
+    """시스템 관리 목록 시드(SAP ERP·별칭 sap) — 테스트 후 비워 다른 테스트의 빈 목록 가정을 지킨다."""
     from app.app_settings import SYSTEMS_KEY, set_managed_entries
 
     async def _set(entries: list[object]) -> None:
@@ -521,23 +521,12 @@ def system_catalog() -> Iterator[None]:
 def test_process_fields_system_commits_through_catalog(
     client: TestClient, enforce, system_catalog
 ) -> None:
-    """설정 SP 타일 시스템 PATCH도 commit_system 규칙 — 별칭→정식, 미일치→Other+원문 메모 (critic:01)."""
+    """설정 SP 타일 시스템 PATCH도 commit_system 규칙 — 별칭→정식, 미일치→입력 그대로 (critic:01, 2026-12-14)."""
     map_id = seed_map("proc-fields-system", published=False)
     act_as(OWNER)
     url = f"/api/maps/{map_id}/process-fields"
 
-    aliased = client.patch(url, json={"system": " sap "}).json()
-    assert (aliased["sp_system"], aliased["sp_system_fallback"]) == ("SAP ERP", None)
-
-    unmatched = client.patch(url, json={"system": "Legacy ledger"}).json()
-    assert (unmatched["sp_system"], unmatched["sp_system_fallback"]) == ("Other", "Legacy ledger")
-
-    # 메모가 이미 다른 원문이면 유지 — FE는 교체/추가 선택 후 Other+메모를 함께 보낸다
-    kept = client.patch(url, json={"system": "Another tool"}).json()
-    assert (kept["sp_system"], kept["sp_system_fallback"]) == ("Other", "Legacy ledger")
-    chosen = client.patch(url, json={"system": "Other", "system_fallback": "Another tool"}).json()
-    assert (chosen["sp_system"], chosen["sp_system_fallback"]) == ("Other", "Another tool")
-
-    # 빈 값은 시스템만 비우고 메모는 남긴다
-    cleared = client.patch(url, json={"system": ""}).json()
-    assert (cleared["sp_system"], cleared["sp_system_fallback"]) == (None, "Another tool")
+    assert client.patch(url, json={"system": " sap "}).json()["sp_system"] == "SAP ERP"
+    assert client.patch(url, json={"system": " Legacy ledger "}).json()["sp_system"] == "Legacy ledger"
+    assert client.patch(url, json={"system": "other"}).json()["sp_system"] == "Other"
+    assert client.patch(url, json={"system": ""}).json()["sp_system"] is None

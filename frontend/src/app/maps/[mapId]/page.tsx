@@ -48,7 +48,6 @@ import { EdgeEndModal } from "@/components/edge-end-modal";
 import { IconTip } from "@/components/icon-tip";
 import { SubprocessInspectorCard } from "@/components/subprocess-inspector-card";
 import { SubprocessNodeBanner } from "@/components/subprocess-node-banner";
-import { MapFallbackNotes } from "@/components/maps/map-fallback-notes";
 import { SubprocessUsageTab } from "@/components/subprocess-usage-tab";
 import { MapOwnershipSection } from "@/components/map-ownership-section";
 import { ApproverManager } from "@/components/approver-manager";
@@ -65,7 +64,6 @@ import { RunStartDialog } from "@/components/run/run-start-dialog";
 import { RunUrlSync } from "@/components/run/run-url-sync";
 import { UrlLabelField } from "@/components/url-label-field";
 import { AttributeReadRows } from "@/components/attribute-read-rows";
-import { FallbackHint } from "@/components/fallback-hint";
 import { INSPECTOR_ROW, INSPECTOR_ROW_LABEL } from "@/lib/inspector-row";
 import { formatGmp, getGmpBadgeStyle } from "@/lib/gmp";
 import { GmpPickerPopup, getGmpTargetColor } from "@/components/gmp-picker-popup";
@@ -841,7 +839,6 @@ function toAppNodes(graph: Graph, scopeId: string | null = null): AppNode[] {
       input_flags: node.input_flags ?? "",
       start_condition: node.start_condition ?? "",
       end_condition: node.end_condition ?? "",
-      system_fallback: node.system_fallback ?? "",
       gmp: node.gmp ?? "",
       url: node.url ?? "",
       urlLabel: node.url_label ?? "",
@@ -907,8 +904,6 @@ function aiNodeToGraphNode(node: AiNode, id: string, groupId: string | undefined
   const attr = node.attributes;
   const num = (raw: string | null | undefined) => normalizeNumericParam(stripThousands(raw ?? "")) ?? "";
   const { values: cost } = dropConflictingCurrency({ cost_krw: num(attr?.cost_krw), cost_usd: num(attr?.cost_usd) });
-  // 시스템 — 카탈로그 정규화(별칭→정식 표기, 미일치→Other+원문 메모). 신규 노드라 기존 메모 없음
-  const sys = commitSystem(attr?.system ?? "", catalogs.systems, "");
   // 링크 없는 subprocess는 process로 강등 — 링크가 실린 subprocess(P2 유사 SP 수락)만
   // 실제 Call Activity로 생성 (csv-import buildGraphFromAiProposal과 대칭)
   const nodeType =
@@ -926,7 +921,8 @@ function aiNodeToGraphNode(node: AiNode, id: string, groupId: string | undefined
     assignee: "",  // 담당자 실명은 AI 표면 제외 — 사람 필드는 역할만 (2026-09-12)
     assignee_role: commitRole(attr?.assignee_role ?? "", catalogs.assignee_roles),
     department: attr?.department ?? "",
-    system: sys.system,
+    // 시스템 — 카탈로그 정규화(별칭→정식 표기, 미일치→입력 그대로)
+    system: commitSystem(attr?.system ?? "", catalogs.systems),
     // 무효 duration은 ""로 — 프리뷰가 저장 결과(백엔드 소거)와 일치하게 (csv-import와 동일 규칙)
     duration: inherited ? "" : (normalizeDuration(attr?.duration ?? "") ?? ""),
     cost_krw: inherited ? "" : (cost.cost_krw ?? ""),
@@ -948,7 +944,6 @@ function aiNodeToGraphNode(node: AiNode, id: string, groupId: string | undefined
     input_flags: "",
     start_condition: attr?.start_condition ?? "",
     end_condition: attr?.end_condition ?? "",
-    system_fallback: sys.system_fallback,  // 미일치 시스템의 원문 메모(commitSystem) — 그 외 빈 값
     gmp: "",  // 검토값 — AI 표면 제외 (design 2026-08-20)
     // 링크 — 재생성 시 모델이 에코한 url 보존 (ai_prompt 계약 규칙 ⑦)
     url: attr?.url ?? "",
@@ -1338,9 +1333,8 @@ function MapEditor({ mapId }: { mapId: number }) {
   // 노드 부서·담당자 고아 판정 소스(캔버스 경고 배지) — 디렉터리는 모듈 캐시라 세션당 1회만 fetch
   const { users: directoryUsers, ready: directoryReady } = useDirectoryState();
   const directoryDepts = useDirectoryDepartments();
-  // 관리 목록 — 인스펙터 행 정규화(commitSystem)·CSV/AI 변환단(역할 별칭·시스템 정규화)에 인자로 넘긴다
+  // 관리 목록 — CSV/AI 변환단(역할 별칭·시스템 정규화)에 인자로 넘긴다
   const catalogs = useCatalogs();
-  const { systems: systemCatalog } = catalogs;
   // 미리보기 — AI 제안과 CSV 임포트가 공유. null이 아니면 자동저장이 꺼진다(Apply 전 영속화 방지).
   const [previewSource, setPreviewSource] = useState<"ai" | "csv" | null>(null);
   // previewSource와 항상 동기화되는 소스 유니온 — 하나의 undo 스냅샷/자동저장 억제 슬롯을 두 기능이 공유하므로
@@ -2723,11 +2717,6 @@ function MapEditor({ mapId }: { mapId: number }) {
           const desc = setDescs.get(node.id);
           const attr = setAttrs.get(node.id);
           if (title === undefined && desc === undefined && attr === undefined) return node;
-          // 시스템 — 에디터 commitSystem과 같은 규칙(별칭→정식 표기, 미일치→Other+원문 메모, 기존 메모가 다르면 유지)
-          const systemPatch =
-            attr?.system != null
-              ? commitSystem(attr.system, catalogsRef.current.systems, node.data.system_fallback ?? "")
-              : null;
           return {
             ...node,
             data: {
@@ -2754,8 +2743,9 @@ function MapEditor({ mapId }: { mapId: number }) {
                       ? { assignee_role: commitRole(attr.assignee_role, catalogsRef.current.assignee_roles) }
                       : {}),
                     ...(attr.department != null ? { department: attr.department } : {}),
-                    ...(systemPatch
-                      ? { system: systemPatch.system, system_fallback: systemPatch.system_fallback }
+                    // 시스템 — 에디터 commitSystem과 같은 규칙(별칭→정식 표기, 미일치→입력 그대로)
+                    ...(attr.system != null
+                      ? { system: commitSystem(attr.system, catalogsRef.current.systems) }
                       : {}),
                     // 파라미터 7종(PARAM_FIELDS) — SP 노드는 annual_count·fte만 수정 가능(design 2026-07-13 §6) + 통화
                     // 배타를 resolveAiParamPatch(buildGraphFromAiProposal과 같은 규칙 재사용)로 강제.
@@ -11269,7 +11259,6 @@ function MapEditor({ mapId }: { mapId: number }) {
                 assigneeRole={node.data.assignee_role ?? ""}
                 department={node.data.department}
                 system={node.data.system}
-                systemFallback={node.data.system_fallback ?? ""}
                 duration={node.data.duration}
                 touch_time={node.data.touch_time ?? ""}
                 input={node.data.input ?? ""}
@@ -11746,7 +11735,6 @@ function MapEditor({ mapId }: { mapId: number }) {
                               assignee={selectedNode.data.assignee}
                               assigneeRole={selectedNode.data.assignee_role ?? ""}
                               system={selectedNode.data.system ?? ""}
-                              systemNote={selectedNode.data.system_fallback}
                               gmp={selectedNode.data.gmp ?? ""}
                               url={selectedNode.data.url ?? ""}
                               urlLabel={selectedNode.data.urlLabel ?? ""}
@@ -11762,33 +11750,18 @@ function MapEditor({ mapId }: { mapId: number }) {
                             department={selectedNode.data.department}
                             onChange={(patch) => updateSelectedData(patch, true)}
                           />
-                          {/* 시스템 — 행머리 아이콘+라벨(수행 지표·입출력 카드와 같은 문법). 원문 폴백(라이브러리화 전 검토
-                              원천, design 2026-08-19 §5.2)은 행 호버 시 행머리 아이콘이 메모 아이콘으로 바뀌는 FallbackHint —
-                              보기·수정·적용 (사용자 요청 2026-09-03) */}
-                          <div className={`${INSPECTOR_ROW} group`}>
+                          {/* 시스템 — 행머리 아이콘+라벨(수행 지표·입출력 카드와 같은 문법). Other를 고르면 같은 자리에
+                              직접 입력칸이 열린다(SystemSuggestInput, 사용자 결정 2026-12-14) */}
+                          <div className={INSPECTOR_ROW}>
                             <span className={INSPECTOR_ROW_LABEL}>
-                              <FallbackHint
-                                dataId="inspector-system-hint"
-                                fallback={selectedNode.data.system_fallback}
-                                restIcon={Monitor}
-                                iconSize={12}
-                                padded={false}
-                                restClassName="text-ink-muted"
-                                onSaveFallback={(text) => updateSelectedData({ system_fallback: text }, true)}
-                                onApply={() => {
-                                  const note = selectedNode.data.system_fallback ?? "";
-                                  const result = commitSystem(note, systemCatalog, note);
-                                  updateSelectedData({ system: result.system, system_fallback: result.system_fallback }, true);
-                                }}
-                              />
+                              <Monitor size={12} strokeWidth={1.5} className="text-ink-muted" />
                               {t("field.system")}
                             </span>
                             <SystemSuggestInput
                               mode="row"
                               dataId="inspector-field-system"
                               system={selectedNode.data.system ?? ""}
-                              systemFallback={selectedNode.data.system_fallback ?? ""}
-                              onCommit={(patch) => updateSelectedData(patch, true)}
+                              onCommit={(next) => updateSelectedData({ system: next }, true)}
                             />
                           </div>
                           {/* GMP 분류 — 캔버스 필과 동일 픽커 재사용(읽기 전용 배지는 AttributeReadRows) (사용자 요청 2026-08-21 #5) */}
@@ -11928,7 +11901,6 @@ function MapEditor({ mapId }: { mapId: number }) {
                           }}
                           editableParams={editableParams}
                           inheritedDisplay={inheritedParamDisplay}
-                          frequencyFallback={selectedSpRef?.frequency_fallback}
                           referenceValues={{ annual_count: selectedSpRef?.annual_count, fte: selectedSpRef?.fte }}
                           readOnly={readOnly}
                           onSave={(patch) => updateSelectedData(patch, true)}
@@ -12468,8 +12440,6 @@ function MapEditor({ mapId }: { mapId: number }) {
                         usage={spUsage}
                       />
                     )}
-                    {/* 인터뷰 원문 메모(점유권자 편집) — 서브프로세스 카드 아래 (사용자 결정 2026-09-03) */}
-                    <MapFallbackNotes mapId={mapId} canEdit={!readOnly} onToast={showToast} />
                     <div className="flex gap-1.5">
                       {/* 실행 모드는 PNG 내보내기를 끈다(R36) — 캔버스의 실행 상태 색·점이 그림에 실리면 안 된다 */}
                       {!runMode && (

@@ -5,7 +5,7 @@
 //       2026-07-17-excel-export-format-v1-design.md (구조 노드 정리+분기 주석),
 //       export-column-picker-design(2026-10-02, 열 선택·IO/조건/GMP/병렬 열)
 import type { Graph, GraphEdge, GraphNode } from "./api";
-import { formatSystemCell, orderNodesByFlow } from "./csv-export";
+import { orderNodesByFlow } from "./csv-export";
 import { downloadBlob } from "./download-blob";
 import { parseDurationMinutes } from "./duration";
 import { EXCEL_COLUMNS, type ExcelColumnKey, normalizeExportColumns } from "./export-columns";
@@ -177,7 +177,7 @@ export function getNodeDisplayTitle(g: Graph, node: GraphNode): string {
 
 /**
  * 행 식별 필드 — SP는 캔버스가 보여 주는 링크 맵 지정값(담당·역할·부서·시스템·URL), 미지정이면 노드 값.
- * 시스템은 CSV와 같은 표기(Other면 원문 메모, formatSystemCell).
+ * 시스템은 CSV와 같은 저장값 그대로.
  */
 export function getNodeIdentityFields(
   g: Graph,
@@ -201,7 +201,7 @@ export function getNodeIdentityFields(
     assignee: node.assignee,
     assignee_role: node.assignee_role ?? "",
     department: node.department,
-    system: formatSystemCell(node.system, node.system_fallback ?? ""),
+    system: node.system,
     url: node.url ?? "",
     urlLabel: node.url_label ?? "",
   };

@@ -82,9 +82,6 @@ describe("classifyDetail", () => {
     expect(classifyDetail("warning", "system 'sap' normalized to 'SAP ERP'")).toMatchObject({
       kind: "system-normalized", severity: "warning", subject: "sap", captures: ["sap", "SAP ERP"],
     });
-    expect(classifyDetail("warning", "system 'Legacy ledger' not in catalog - stored as Other")).toMatchObject({
-      kind: "system-other", subject: "Legacy ledger",
-    });
     expect(classifyDetail("linkage", "canvas created (map 21, +11 nodes/edges)")).toMatchObject({
       kind: "canvas",
       subject: "created",

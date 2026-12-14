@@ -1,9 +1,7 @@
 "use client";
 
-// 홈 맵 상세 — 서브프로세스 정보 섹션. SP 지정값과 원문 메모를 한 카드에: 부서 필·담당자 인물 필(세로 타일) +
-// 시스템·URL·GMP 스택 · 수행 지표 3열 · 입력물/산출물 결합 타일 + 시작/종료 조건. 메모가 있는 타일은 아이콘
-// 점 + 호버 스왑 + 클릭 원문 팝오버(FallbackHint 읽기)이고, 대표값이 없을 때만 원문을 회색 작은 글씨로 타일에
-// 노출(폴백 톤). 지정 안 됐고 값·메모도 없어도 섹션은 남긴다 — 톤다운 배경·헤더로 접힌 채 (사용자 지시 2026-09-10,
+// 홈 맵 상세 — 서브프로세스 정보 섹션. SP 지정값을 한 카드에: 부서 필·담당자 인물 필(세로 타일) +
+// 시스템·URL·GMP 스택 · 수행 지표 3열 · 입력물/산출물 결합 타일 + 시작/종료 조건. 지정 안 됐고 값도 없어도 섹션은 남긴다 — 톤다운 배경·헤더로 접힌 채 (사용자 지시 2026-09-10,
 // 이전엔 미렌더). 폭 ≥40rem(컨테이너 쿼리)에서 2열·3열 혼합, 그보다 좁으면 세로 쌓임.
 
 import {
@@ -27,7 +25,6 @@ import { useState, type ReactNode } from "react";
 import { AssigneePills } from "@/components/assignee-pills";
 import { CurrencyPill, type CostUnit } from "@/components/cost-unit";
 import { DeptPill } from "@/components/dept-pill";
-import { FallbackHint } from "@/components/fallback-hint";
 import { deptLeaf } from "@/components/maps/dept-level-icon";
 import { PARAM_ICON } from "@/components/param-icons";
 import { SpFieldTile } from "@/components/permissions/sp-field-tile";
@@ -43,7 +40,7 @@ import { formatThousands } from "@/lib/duration";
 import { formatGmp, getGmpBadgeStyle } from "@/lib/gmp";
 import { useI18n } from "@/lib/i18n";
 import { formatParamValue, PARAM_LABEL_KEY } from "@/lib/params";
-import { countFilledSpTiles, parseIoRows, resolveValueOrNote, type IoRow } from "@/lib/sp-detail";
+import { countFilledSpTiles, parseIoRows, type IoRow } from "@/lib/sp-detail";
 import { toSafeHref } from "@/lib/url";
 
 interface MapDetailSpSectionProps {
@@ -86,49 +83,18 @@ export function MapDetailSpSection({ detail, koreanDeptByPath }: MapDetailSpSect
   // 빈 값 표기는 전부 짧은 대시 — 좁은 열에서 "미입력" 글자가 라벨을 밀지 않게, 담당자 타일과 통일 (사용자 지시 2026-09-11)
   const EMPTY_DASH = "–";
 
-  // 원문 메모가 있는 타일 — 아이콘에 점, 호버 시 메모 아이콘으로 스왑, 클릭=원문 팝오버(읽기). 없으면 기본 아이콘.
-  // 대표값이 없고 메모만 있으면 아이콘 톤도 임시값(tertiary)
-  const noteIcon = (field: string, icon: LucideIcon, note: string, hasValue: boolean) =>
-    note !== "" ? (
-      <FallbackHint
-        fallback={note}
-        dataId={`map-detail-sp-note-${field}`}
-        restIcon={icon}
-        iconSize={16}
-        padded={false}
-        restClassName={hasValue ? "text-accent" : "text-ink-tertiary"}
-      />
-    ) : undefined;
-
-  // 읽기 타일 — 대표값(또는 valueNode) 우선, 없으면 원문을 폴백 톤(점선·회색 작은 글씨 한 줄, 라벨 유지)으로
-  const readTile = (
-    field: string,
-    icon: LucideIcon,
-    label: string,
-    value: string,
-    note = "",
-    valueNode?: ReactNode,
-  ) => {
-    const base = resolveValueOrNote(value, note);
-    const shown = base.tone === "fallback" && valueNode != null ? { value: "", tone: "default" as const } : base;
-    const isFallback = shown.tone === "fallback";
-    const hasValue = !isFallback && (shown.value !== "" || valueNode != null);
-    return (
-      <SpFieldTile
-        dataId={`map-detail-sp-tile-${field}`}
-        icon={icon}
-        iconSlot={noteIcon(field, icon, note, hasValue)}
-        label={label}
-        value={shown.value}
-        valueNode={valueNode}
-        valueTone={shown.tone}
-        valueSize={isFallback ? "fine" : undefined}
-        labelFixed={isFallback}
-        placeholder={EMPTY_DASH}
-        readOnly
-      />
-    );
-  };
+  // 읽기 타일 — 값(또는 valueNode)이 없으면 짧은 대시
+  const readTile = (field: string, icon: LucideIcon, label: string, value: string, valueNode?: ReactNode) => (
+    <SpFieldTile
+      dataId={`map-detail-sp-tile-${field}`}
+      icon={icon}
+      label={label}
+      value={value}
+      valueNode={valueNode}
+      placeholder={EMPTY_DASH}
+      readOnly
+    />
+  );
 
   const groupHeader = (dataId: string, open: boolean, onToggle: () => void, label: string, count: number) => (
     <button
@@ -181,9 +147,9 @@ export function MapDetailSpSection({ detail, koreanDeptByPath }: MapDetailSpSect
   const attrCount = [
     deptPath !== "",
     assigneeFilled,
-    str(detail.sp_system) !== "" || str(detail.sp_system_fallback) !== "",
+    str(detail.sp_system) !== "",
     url !== "",
-    gmpText !== "" || str(detail.sp_gmp_fallback) !== "",
+    gmpText !== "",
   ].filter(Boolean).length;
 
   // ── 수행 지표 ──
@@ -197,11 +163,11 @@ export function MapDetailSpSection({ detail, koreanDeptByPath }: MapDetailSpSect
     fte: formatParamValue("fte", detail.sp_fte),
   };
   const metricCount = [
-    metricValues.duration !== "" || str(detail.sp_total_time_fallback) !== "",
-    metricValues.touch_time !== "" || str(detail.sp_touch_time_fallback) !== "",
+    metricValues.duration !== "",
+    metricValues.touch_time !== "",
     costValue !== "",
     metricValues.headcount !== "",
-    metricValues.annual_count !== "" || str(detail.sp_frequency_fallback) !== "",
+    metricValues.annual_count !== "",
     metricValues.fte !== "",
   ].filter(Boolean).length;
 
@@ -275,8 +241,7 @@ export function MapDetailSpSection({ detail, koreanDeptByPath }: MapDetailSpSect
     <section
       data-id="map-detail-sp-section"
       data-expanded={expanded ? "true" : "false"}
-      // named group — 무명 `group`이면 섹션 호버가 안의 모든 타일(`group` 루트)의 메모 아이콘 스왑까지 일괄로
-      // 켜버린다(.group:hover .note-swap-*). 섹션 호버는 "모두 펼치기" 버튼만 반응해야 한다 (사용자 지시 2026-09-10)
+      // named group — 섹션 호버는 안의 타일(`group` 루트)이 아니라 "모두 펼치기" 버튼만 반응해야 한다 (사용자 지시 2026-09-10)
       className={`group/sp @container rounded-md border border-hairline p-3 ${designated ? "bg-surface" : "bg-surface-alt"}`}
     >
       <SectionHeader
@@ -379,7 +344,7 @@ export function MapDetailSpSection({ detail, koreanDeptByPath }: MapDetailSpSect
                     </div>
                   </div>
                   <div className="col-span-2 @[40rem]:col-span-1">
-                    {readTile("system", Monitor, t("field.system"), formatSystem(str(detail.sp_system), t("system.other")), str(detail.sp_system_fallback))}
+                    {readTile("system", Monitor, t("field.system"), formatSystem(str(detail.sp_system), t("system.other")))}
                   </div>
                   {/* GMP·URL — 시스템 아래 한 줄. URL은 값이 있을 때만 폭(1:2)을 차지하고, 없으면 아이콘 타일로
                       줄어 GMP가 남는 폭을 가져간다 (사용자 지시 2026-09-09) */}
@@ -389,7 +354,6 @@ export function MapDetailSpSection({ detail, koreanDeptByPath }: MapDetailSpSect
                       ShieldCheck,
                       t("field.gmp"),
                       "",
-                      str(detail.sp_gmp_fallback),
                       gmpText !== "" && detail.sp_gmp ? (
                         <span className="rounded-full px-1.5 py-0.5 text-fine font-normal" style={getGmpBadgeStyle(detail.sp_gmp)}>
                           {gmpText}
@@ -401,7 +365,6 @@ export function MapDetailSpSection({ detail, koreanDeptByPath }: MapDetailSpSect
                         "url",
                         LinkIcon,
                         t("field.url"),
-                        "",
                         "",
                         urlHref === null ? (
                           // 위험한 스킴(javascript: 등) — 링크 없이 원문만
@@ -455,11 +418,11 @@ export function MapDetailSpSection({ detail, koreanDeptByPath }: MapDetailSpSect
               {metricsOpen && (
                 <div className="-mt-1 mb-1 ml-2 border-l border-divider pl-2">
                   <div className="grid grid-cols-2 gap-1.5 py-1 @[40rem]:grid-cols-3">
-                    {readTile("duration", PARAM_ICON.duration, t(PARAM_LABEL_KEY.duration), metricValues.duration, str(detail.sp_total_time_fallback))}
-                    {readTile("touch_time", PARAM_ICON.touch_time, t(PARAM_LABEL_KEY.touch_time), metricValues.touch_time, str(detail.sp_touch_time_fallback))}
-                    {readTile("cost", PARAM_ICON[costUnit], t("field.costRun"), costValue, "", costValue !== "" ? <CurrencyPill unit={costUnit} /> : undefined)}
+                    {readTile("duration", PARAM_ICON.duration, t(PARAM_LABEL_KEY.duration), metricValues.duration)}
+                    {readTile("touch_time", PARAM_ICON.touch_time, t(PARAM_LABEL_KEY.touch_time), metricValues.touch_time)}
+                    {readTile("cost", PARAM_ICON[costUnit], t("field.costRun"), costValue, costValue !== "" ? <CurrencyPill unit={costUnit} /> : undefined)}
                     {readTile("headcount", PARAM_ICON.headcount, t(PARAM_LABEL_KEY.headcount), metricValues.headcount)}
-                    {readTile("annual_count", PARAM_ICON.annual_count, t(PARAM_LABEL_KEY.annual_count), metricValues.annual_count, str(detail.sp_frequency_fallback))}
+                    {readTile("annual_count", PARAM_ICON.annual_count, t(PARAM_LABEL_KEY.annual_count), metricValues.annual_count)}
                     {readTile("fte", PARAM_ICON.fte, t(PARAM_LABEL_KEY.fte), metricValues.fte)}
                   </div>
                 </div>

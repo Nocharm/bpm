@@ -15,7 +15,7 @@ const base = (over: Partial<SubprocessRef>): SubprocessRef =>
     designated: true, name: "m", department: null, assignee: null, system: null, duration: null,
     cost_krw: null, cost_usd: null, headcount: null, touch_time: null, input: null, output: null,
     input_forms: null, output_forms: null, input_ids: null, output_ids: null, start_condition: null,
-    end_condition: null, frequency_fallback: null, gmp: null, url: null, url_label: null,
+    end_condition: null, gmp: null, url: null, url_label: null,
     ...over,
   }) as SubprocessRef;
 

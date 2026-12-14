@@ -657,47 +657,6 @@ button:not(:disabled):active {
   }
 }
 
-/* 원문 메모 행머리 아이콘 스왑 — 호버(또는 팝오버 열림)에 기본 아이콘은 페이드아웃, 메모 아이콘은 페이드인하며
-   액센트로 한 번 튀었다 가라앉는다(반복 없음). 두 아이콘은 같은 자리에 겹친다 (사용자 피드백 2026-09-03).
-   부모 .group(타일·인스펙터 행)의 호버 또는 래퍼 data-open이 트리거. */
-.note-swap-rest {
-  transition: opacity 180ms var(--ease-smooth);
-}
-.note-swap-note {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 180ms var(--ease-smooth);
-}
-.group:hover .note-swap-rest,
-[data-open="true"] > .note-swap-rest {
-  opacity: 0;
-}
-.group:hover .note-swap-note,
-[data-open="true"] > .note-swap-note {
-  opacity: 1;
-  animation: note-swap-in 450ms var(--ease-spring);
-}
-@keyframes note-swap-in {
-  0% {
-    scale: 0.7;
-    color: var(--color-accent-focus);
-  }
-  55% {
-    scale: 1.15;
-    color: var(--color-accent-focus);
-  }
-  100% {
-    scale: 1;
-    color: var(--color-accent);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .note-swap-note {
-    animation: none;
-  }
-}
-
 /* 홈 첫 실행 소개(dashboard-run-onboard.tsx) — 세 단계 원이 차례로 완료 색으로 차고 사이 선이 자란다. 차례는 --step-delay,
    전체 길이는 RUN_ONBOARD_INTRO_MS와 맞춘다. 정지 모습(animation: none)이 곧 완료 모습이라 모션 축소에서도 그림이 맞다. */
 .run-onboard-step {

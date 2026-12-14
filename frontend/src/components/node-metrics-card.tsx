@@ -6,7 +6,6 @@
 import { ChevronRight, Info } from "lucide-react";
 import { useState } from "react";
 
-import { FallbackHint } from "@/components/fallback-hint";
 import { PARAM_ICON } from "@/components/param-icons";
 import { ParamInput } from "@/components/param-input";
 import { Tooltip } from "@/components/tooltip";
@@ -30,8 +29,6 @@ interface NodeMetricsCardProps {
   editableParams: readonly ParamField[];
   // SP 노드의 상속 표시값(비편집) — 링크 맵 지정값
   inheritedDisplay: (field: ParamField) => string;
-  // SP 노드 annual_count 힌트 — 링크 맵 인터뷰 빈도 원문
-  frequencyFallback?: string | null;
   // SP 노드 annual_count/fte 참고치 — 링크 맵 지정값(호버로만, 노드 값과 별개) (design 2026-09-03 §4)
   referenceValues?: Partial<Record<ParamField, string | null | undefined>>;
   readOnly: boolean;
@@ -39,7 +36,7 @@ interface NodeMetricsCardProps {
 }
 
 export function NodeMetricsCard({
-  nodeType, values, editableParams, inheritedDisplay, frequencyFallback, referenceValues, readOnly, onSave,
+  nodeType, values, editableParams, inheritedDisplay, referenceValues, readOnly, onSave,
 }: NodeMetricsCardProps) {
   const { t } = useI18n();
   const [collapsed, setCollapsed] = useState(readParamsCollapsed);
@@ -156,28 +153,16 @@ export function NodeMetricsCard({
             const field: ParamField = isCostRow ? activeCurrency : key;
             const RowIcon = PARAM_ICON[field];
             const editable = editableParams.includes(field);
-            // SP 노드 연간 건수 — 링크 맵 빈도 원문이 있으면 행머리 아이콘이 호버 시 메모 아이콘으로(읽기)
-            const noteHead = key === "annual_count" && isSubprocess && (frequencyFallback ?? "").trim() !== "";
             const reference = isSubprocess ? (referenceValues?.[field] ?? "") : "";
             return (
-              // 라벨 뒤에 참고치·원문 메모, 입력은 맨 우측 동일 폭 — SP 노드 행도 다른 행과 같은 정렬 (사용자 요청 2026-09-03)
-              <div key={key} className={`${INSPECTOR_ROW} group`}>
+              // 라벨 뒤에 참고치, 입력은 맨 우측 동일 폭 — SP 노드 행도 다른 행과 같은 정렬 (사용자 요청 2026-09-03)
+              <div key={key} className={INSPECTOR_ROW}>
                 {/* 라벨이 먼저 줄어든다(truncate) — 입력은 고정 폭이라 행마다 같은 폭으로 우측 정렬 */}
                 <span
                   className="inline-flex min-w-0 items-center gap-1 text-caption text-ink-secondary"
                   title={isCostRow ? t("field.costRun") : t(PARAM_LABEL_KEY[key])}
                 >
-                  {noteHead ? (
-                    <FallbackHint
-                      dataId="inspector-annual-count-hint"
-                      fallback={frequencyFallback}
-                      restIcon={RowIcon}
-                      iconSize={12}
-                      padded={false}
-                    />
-                  ) : (
-                    <RowIcon size={12} strokeWidth={1.5} className="shrink-0 text-ink-muted" />
-                  )}
+                  <RowIcon size={12} strokeWidth={1.5} className="shrink-0 text-ink-muted" />
                   <span className="min-w-0 truncate">{isCostRow ? t("field.costRun") : t(PARAM_LABEL_KEY[key])}</span>
                   {reference !== "" && (
                     <Tooltip

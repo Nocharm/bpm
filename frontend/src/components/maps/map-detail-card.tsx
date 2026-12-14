@@ -909,7 +909,7 @@ export function MapDetailCard({
 
 
       {/* 설명(전체 폭, 고정 높이 클립 — 넘치면 페이드·펼치기). 옆의 노트 섹션은 2026-12-14 기능째 제거.
-          그 아래 서브프로세스 정보(SP 지정값 + 원문 메모 타일) — 비SP 맵이면 렌더되지 않는다 (목업 v5) */}
+          그 아래 서브프로세스 정보(SP 지정값 타일) — 비SP 맵이면 렌더되지 않는다 (목업 v5) */}
       <MapDetailDescription
         description={detail.description}
         collapsed={topCollapsed}

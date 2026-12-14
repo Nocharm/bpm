@@ -488,7 +488,7 @@ describe("buildExcelModel", () => {
       subprocess_refs: {
         2: {
           name: null, designated: true, department: null, assignee: null, system: null,
-          duration: "2.15", cost_krw: "500000", cost_usd: null, headcount: "3", touch_time: "0.30", input: null, output: null, input_forms: null, output_forms: null, input_ids: null, output_ids: null, start_condition: null, end_condition: null, frequency_fallback: null, gmp: null, url: null, url_label: null,
+          duration: "2.15", cost_krw: "500000", cost_usd: null, headcount: "3", touch_time: "0.30", input: null, output: null, input_forms: null, output_forms: null, input_ids: null, output_ids: null, start_condition: null, end_condition: null, gmp: null, url: null, url_label: null,
           sp_description: null,
         },
       },
@@ -523,7 +523,7 @@ describe("buildExcelModel", () => {
       subprocess_refs: {
         2: {
           name: null, designated: true, department: null, assignee: null, system: null,
-          duration: null, cost_krw: null, cost_usd: null, headcount: null, touch_time: null, input: null, output: null, input_forms: null, output_forms: null, input_ids: null, output_ids: null, start_condition: null, end_condition: null, frequency_fallback: null, gmp: null, url: null, url_label: null,
+          duration: null, cost_krw: null, cost_usd: null, headcount: null, touch_time: null, input: null, output: null, input_forms: null, output_forms: null, input_ids: null, output_ids: null, start_condition: null, end_condition: null, gmp: null, url: null, url_label: null,
           sp_description: "표준 절차 설명",
         },
       },
@@ -1252,17 +1252,17 @@ describe("buildExcelModel - IO·조건·GMP·병렬·식별 열", () => {
     name: null, designated: true, department: null, assignee: null, system: null,
     duration: null, cost_krw: null, cost_usd: null, headcount: null, touch_time: null, input: null, output: null,
     input_forms: null, output_forms: null, input_ids: null, output_ids: null, start_condition: null, end_condition: null,
-    frequency_fallback: null, gmp: null, url: null, url_label: null, sp_description: null,
+    gmp: null, url: null, url_label: null, sp_description: null,
     ...over,
   });
 
-  it("일반 노드 - IO 셀은 항목마다 [optional]·폼을 붙이고, 조건·GMP 라벨·병렬 Y·Other 원문 시스템을 싣는다", async () => {
+  it("일반 노드 - IO 셀은 항목마다 [optional]·폼을 붙이고, 조건·GMP 라벨·병렬 Y·시스템 저장값을 싣는다", async () => {
     const map1: Graph = {
       nodes: [
         makeNode("p1", "P", "process", 1, {
           input: "PR\nBudget", input_flags: "\noptional", input_forms: "Paper\nExcel",
           output: "Result", output_forms: "Word", start_condition: "PR submitted", end_condition: "Done",
-          gmp: "direct", parallel_outputs: ["__primary__"], system: "Other", system_fallback: "Legacy ledger",
+          gmp: "direct", parallel_outputs: ["__primary__"], system: "Legacy ledger",
         }),
         makeNode("d1", "D", "decision", 2, { parallel_outputs: ["__primary__"] }),
       ],

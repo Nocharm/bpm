@@ -1,7 +1,7 @@
-// 카탈로그 순수 함수 — 시스템 정규화·별칭 매칭·Other 폴백 규칙 (design 2026-09-11 §4.2, 2026-09-12 §1)
+// 카탈로그 순수 함수 — 시스템 정규화·별칭 매칭·커밋 규칙 (design 2026-09-11 §4.2, 2026-09-12 §1, 2026-12-14)
 import { describe, expect, it } from "vitest";
 
-import { appendSystemNote, commitRole, commitSystem, formatSystem, normalizeToCatalog, OTHER_SYSTEM } from "./catalogs";
+import { commitRole, commitSystem, formatSystem, normalizeToCatalog, OTHER_SYSTEM } from "./catalogs";
 
 const SYSTEMS = [
   { value: OTHER_SYSTEM, aliases: ["기타"] },
@@ -38,42 +38,20 @@ describe("normalizeToCatalog", () => {
   });
 });
 
+// BE app_settings.commit_system과 동치 (사용자 결정 2026-12-14)
 describe("commitSystem", () => {
-  it("empty input clears the system and keeps the note", () => {
-    expect(commitSystem("  ", SYSTEMS, "memo")).toEqual({ system: "", system_fallback: "memo", keptNote: false });
+  it("empty input clears the system", () => {
+    expect(commitSystem("  ", SYSTEMS)).toBe("");
   });
-  it("catalog match stores the catalog spelling and keeps the note", () => {
-    expect(commitSystem("sap", SYSTEMS, "memo")).toEqual({ system: "SAP", system_fallback: "memo", keptNote: false });
+  it("catalog match stores the catalog spelling", () => {
+    expect(commitSystem("sap", SYSTEMS)).toBe("SAP");
   });
-  it("unknown value becomes Other and fills an empty note with the raw text", () => {
-    expect(commitSystem(" Excel macro ", SYSTEMS, "")).toEqual({
-      system: "Other", system_fallback: "Excel macro", keptNote: false,
-    });
+  it("alias input stores the canonical system", () => {
+    expect(commitSystem("랩정보", SYSTEMS)).toBe("LIMS");
+    expect(commitSystem("기타", SYSTEMS)).toBe(OTHER_SYSTEM);
   });
-  it("unknown value keeps an existing different note and flags it", () => {
-    expect(commitSystem("Excel macro", SYSTEMS, "old memo")).toEqual({
-      system: "Other", system_fallback: "old memo", keptNote: true,
-    });
-  });
-  it("unknown value equal to the note is not flagged", () => {
-    expect(commitSystem("old memo", SYSTEMS, "old memo")).toEqual({
-      system: "Other", system_fallback: "old memo", keptNote: false,
-    });
-  });
-  it("alias input stores the canonical system, not Other", () => {
-    expect(commitSystem("랩정보", SYSTEMS, "memo")).toEqual({ system: "LIMS", system_fallback: "memo", keptNote: false });
-  });
-});
-
-describe("appendSystemNote", () => {
-  it("returns the raw text when the existing note is empty", () => {
-    expect(appendSystemNote("", "Excel macro")).toBe("Excel macro");
-  });
-  it("appends the raw text on a new line after the existing note", () => {
-    expect(appendSystemNote("old", "new")).toBe("old\nnew");
-  });
-  it("trims trailing whitespace off the existing note and surrounding whitespace off the raw text", () => {
-    expect(appendSystemNote("old   \n", "  new  ")).toBe("old\nnew");
+  it("unknown value is stored as the trimmed input, not folded into Other", () => {
+    expect(commitSystem(" Excel macro ", SYSTEMS)).toBe("Excel macro");
   });
 });
 

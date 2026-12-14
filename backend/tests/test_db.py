@@ -3,7 +3,7 @@
 import asyncio
 import pathlib
 
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import Engine, create_engine, inspect, text
 
 from app.db import _ADDED_COLUMNS, _add_missing_columns, engine
 
@@ -153,6 +153,73 @@ def test_drops_retired_columns_keeps_live_ones(tmp_path: pathlib.Path) -> None:
         assert map_cols == {"id", "mode"}
         assert node_cols == {"id"}
         assert conn.execute(text("SELECT mode FROM process_maps WHERE id = 1")).scalar() == "framework"
+
+
+def _make_fallback_schema(engine: Engine) -> None:
+    with engine.begin() as conn:
+        conn.execute(text(
+            "CREATE TABLE nodes (id VARCHAR PRIMARY KEY, system VARCHAR(100) NOT NULL DEFAULT '', "
+            "system_fallback VARCHAR(200) DEFAULT '')"
+        ))
+        conn.execute(text(
+            "CREATE TABLE process_maps (id INTEGER PRIMARY KEY, sp_system VARCHAR(100), "
+            "sp_system_fallback VARCHAR(200), sp_gmp_fallback TEXT, sp_frequency_fallback VARCHAR(200), "
+            "sp_total_time_fallback VARCHAR(200), sp_touch_time_fallback VARCHAR(200))"
+        ))
+        conn.execute(text(
+            "INSERT INTO nodes (id, system, system_fallback) VALUES "
+            "('other-note', 'Other', '  Legacy ledger\n'), ('lower-other', 'other', 'EAM'), "
+            "('long-note', 'Other', :long), ('blank-note', 'Other', '   '), ('null-note', 'Other', NULL), "
+            "('listed', 'SAP ERP', 'sap'), ('free', 'Legacy', 'old note')"
+        ), {"long": "x" * 150})
+        conn.execute(text(
+            "INSERT INTO process_maps (id, sp_system, sp_system_fallback, sp_gmp_fallback) VALUES "
+            "(1, 'Other', 'LIMS', 'GMP 대상'), (2, 'SAP ERP', 'sap', NULL), (3, 'Other', '', NULL)"
+        ))
+
+
+def test_carry_other_system_fallbacks_moves_only_other_with_note(tmp_path: pathlib.Path) -> None:
+    """Other + 원문 → 원문이 시스템 값(trim·100자), 그 외 행은 그대로, 두 번째 실행은 무변경 (사용자 결정 2026-12-14)."""
+    from app.db import _carry_other_system_fallbacks
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'carry.db'}")
+    _make_fallback_schema(engine)
+
+    with engine.begin() as conn:
+        _carry_other_system_fallbacks(conn)
+    with engine.connect() as conn:
+        first_nodes = dict(conn.execute(text("SELECT id, system FROM nodes")).all())
+        first_maps = dict(conn.execute(text("SELECT id, sp_system FROM process_maps")).all())
+    assert first_nodes == {
+        "other-note": "Legacy ledger", "lower-other": "EAM", "long-note": "x" * 100,
+        "blank-note": "Other", "null-note": "Other", "listed": "SAP ERP", "free": "Legacy",
+    }
+    assert first_maps == {1: "LIMS", 2: "SAP ERP", 3: "Other"}
+
+    with engine.begin() as conn:
+        _carry_other_system_fallbacks(conn)
+    with engine.connect() as conn:
+        assert dict(conn.execute(text("SELECT id, system FROM nodes")).all()) == first_nodes
+        assert dict(conn.execute(text("SELECT id, sp_system FROM process_maps")).all()) == first_maps
+
+
+def test_drop_retired_columns_carries_other_system_then_drops_fallbacks(tmp_path: pathlib.Path) -> None:
+    """원문 폴백 6컬럼은 이관 뒤 드랍 — 같은 스텝이라 순서가 보장되고, 컬럼이 없어진 뒤 다시 돌려도 통과."""
+    from app.db import _drop_retired_columns
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'carry_drop.db'}")
+    _make_fallback_schema(engine)
+
+    with engine.begin() as conn:
+        _drop_retired_columns(conn)
+    with engine.begin() as conn:
+        _drop_retired_columns(conn)
+
+    with engine.connect() as conn:
+        assert {col["name"] for col in inspect(conn).get_columns("nodes")} == {"id", "system"}
+        assert {col["name"] for col in inspect(conn).get_columns("process_maps")} == {"id", "sp_system"}
+        assert conn.execute(text("SELECT system FROM nodes WHERE id = 'other-note'")).scalar() == "Legacy ledger"
+        assert conn.execute(text("SELECT sp_system FROM process_maps WHERE id = 1")).scalar() == "LIMS"
 
 
 def test_drops_retired_tables_keeps_live_ones(tmp_path: pathlib.Path) -> None:

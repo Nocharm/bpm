@@ -1,19 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { countFilledSpTiles, hasSpContent, parseIoRows, resolveValueOrNote } from "./sp-detail";
-
-describe("resolveValueOrNote", () => {
-  it("prefers the representative value", () => {
-    expect(resolveValueOrNote("52", "주 1회")).toEqual({ value: "52", tone: "default" });
-  });
-  it("falls back to the source note when the value is blank", () => {
-    expect(resolveValueOrNote("  ", " 주 1회 ")).toEqual({ value: "주 1회", tone: "fallback" });
-    expect(resolveValueOrNote(null, "한시간쯤")).toEqual({ value: "한시간쯤", tone: "fallback" });
-  });
-  it("returns an empty default when both are blank", () => {
-    expect(resolveValueOrNote("", null)).toEqual({ value: "", tone: "default" });
-  });
-});
+import { countFilledSpTiles, hasSpContent, parseIoRows } from "./sp-detail";
 
 describe("parseIoRows", () => {
   it("splits by newline, trims, drops blank text rows", () => {
@@ -45,10 +32,10 @@ describe("parseIoRows", () => {
 });
 
 describe("countFilledSpTiles / hasSpContent", () => {
-  it("counts a tile as filled when either the value or its source note exists", () => {
+  it("counts a tile as filled when its value exists", () => {
     expect(countFilledSpTiles({})).toBe(0);
-    expect(countFilledSpTiles({ sp_annual_count: "", sp_frequency_fallback: "주 1회" })).toBe(1);
-    expect(countFilledSpTiles({ sp_duration: "2.30", sp_total_time_fallback: "두 시간 반" })).toBe(1);
+    expect(countFilledSpTiles({ sp_annual_count: "  " })).toBe(0);
+    expect(countFilledSpTiles({ sp_duration: "2.30" })).toBe(1);
     expect(countFilledSpTiles({ sp_cost_krw: "", sp_cost_usd: "120" })).toBe(1);
     // 담당자 이름 없이 역할만 있어도 같은 타일이 채움으로 잡힌다 (2026-09-12)
     expect(countFilledSpTiles({ sp_assignee: "", sp_assignee_role: "Reviewer" })).toBe(1);
@@ -76,7 +63,7 @@ describe("countFilledSpTiles / hasSpContent", () => {
   });
   it("shows the section when designated even with no values, hides it when neither", () => {
     expect(hasSpContent({ sp_designated_at: "2026-09-03T18:10:00" })).toBe(true);
-    expect(hasSpContent({ sp_system_fallback: "EAM, 수기 대장" })).toBe(true);
+    expect(hasSpContent({ sp_system: "EAM" })).toBe(true);
     expect(hasSpContent({})).toBe(false);
   });
 });

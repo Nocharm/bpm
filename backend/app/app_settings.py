@@ -16,7 +16,7 @@ DEFAULT_EXPOSED_POSITIONS = ["그룹장", "파트장", "팀장", "센터장"]
 # 관리 목록(카탈로그) — 역할·시스템 자동완성 옵션. 설정 Catalogs 탭에서 편집 (design 2026-09-11 §3.1)
 ASSIGNEE_ROLES_KEY = "assignee_roles"
 SYSTEMS_KEY = "systems"
-# 시스템 예약 항목 — 목록 밖 자유값은 FE가 Other로 분류하고 원문을 system_fallback에 남긴다
+# 시스템 예약 항목 — 목록 밖 시스템을 직접 적는 입구(FE는 Other를 고르면 입력칸을 연다, 2026-12-14). 값 잠금
 OTHER_SYSTEM = "Other"
 MANAGED_LIST_MAX = 500
 MANAGED_ITEM_MAX_LEN = 100
@@ -191,21 +191,11 @@ def commit_role(raw: str, roles: list[dict[str, object]]) -> str:
     return normalize_to_catalog(trimmed, roles) or trimmed
 
 
-def commit_system(
-    raw: str, systems: list[dict[str, object]], current_fallback: str
-) -> tuple[str, str]:
-    """시스템 커밋 — FE `commitSystem`과 동치. 빈값=시스템 비움(메모 유지) · 목록 일치=정식 표기 ·
-    불일치=Other + 원문 메모(메모가 비었거나 같을 때만 채움, 다르면 기존 메모 유지). (system, fallback)."""
+def commit_system(raw: str, systems: list[dict[str, object]]) -> str:
+    """시스템 커밋 — 목록 일치(값·별칭, 대소문자 무시)면 정식 표기, 아니면 trim한 입력값 그대로, 빈값은 비움.
+    commit_role과 같은 모양이고 FE `commitSystem`과 동치 (사용자 결정 2026-12-14 — 미일치를 Other+원문 메모로 접던 규칙 폐기)."""
     trimmed = raw.strip()
-    if not trimmed:
-        return "", current_fallback
-    matched = normalize_to_catalog(trimmed, systems)
-    if matched is not None:
-        return matched, current_fallback
-    note = current_fallback.strip()
-    if not note or note == trimmed:
-        return OTHER_SYSTEM, trimmed
-    return OTHER_SYSTEM, current_fallback
+    return normalize_to_catalog(trimmed, systems) or trimmed
 
 
 async def get_managed_entries(session: AsyncSession, key: str) -> list[dict[str, object]]:

@@ -38,7 +38,6 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSP
 
 import { AutoHeight } from "@/components/auto-height";
 import { CostUnitTabs, CurrencyPill, type CostUnit } from "@/components/cost-unit";
-import { FallbackHint } from "@/components/fallback-hint";
 import { ModalBackdrop } from "@/components/modal-backdrop";
 import { MultiValueInput, type MultiValueInputHandle } from "@/components/multi-value-input";
 import { NewlineHint } from "@/components/newline-hint";
@@ -55,7 +54,7 @@ import { createComment, listComments, type CommentItem, type VersionGraph } from
 import { humanizeApiError } from "@/lib/api-errors";
 import { formatAssignees, parseAssignees } from "@/lib/assignee";
 import { getNodeTypeLabelKey, type ProcessNodeType } from "@/lib/canvas";
-import { commitSystem, formatSystem, useCatalogs } from "@/lib/catalogs";
+import { formatSystem } from "@/lib/catalogs";
 import { formatThousands } from "@/lib/duration";
 import { formatGmp, getGmpBadgeStyle } from "@/lib/gmp";
 import { useI18n } from "@/lib/i18n";
@@ -86,8 +85,6 @@ export type NodeEditPatch = Partial<{
   assignee_role: string;
   department: string;
   system: string;
-  // 시스템 원문 메모 — 타일 호버 메모 아이콘·시스템 팝오버 메모 칸이 고친다
-  system_fallback: string;
   duration: string;
   touch_time: string;
   input: string;
@@ -294,7 +291,6 @@ interface Form {
   assignee_role: string;
   department: string;
   system: string;
-  system_fallback: string;
   duration: string;
   touch_time: string;
   cost_krw: string;
@@ -316,7 +312,7 @@ interface Form {
   end_condition: string;
 }
 const FORM_KEYS = [
-  "label", "description", "color", "assignee", "assignee_role", "department", "system", "system_fallback", "duration",
+  "label", "description", "color", "assignee", "assignee_role", "department", "system", "duration",
   "touch_time", "cost_krw", "cost_usd", "headcount", "annual_count", "fte", "url", "urlLabel",
   "input", "output", "input_forms", "output_forms", "output_ids", "input_links", "output_links", "input_flags",
   "start_condition", "end_condition",
@@ -324,7 +320,7 @@ const FORM_KEYS = [
 // 타일이 읽는 폼 키 — 인스펙터에서 바뀐 값이 열린 팝오버 초안까지 닿아야 하는지 판정
 const TILE_KEYS: Record<TileField, readonly (keyof Form)[]> = {
   color: ["color"],
-  system: ["system", "system_fallback"],
+  system: ["system"],
   url: ["url", "urlLabel"],
   duration: ["duration"],
   touch_time: ["touch_time"],
@@ -343,7 +339,6 @@ interface ActiveTile {
   at: { x: number; y: number };
   // 팝오버 로컬 초안 — 확정 시에만 노드에 반영, Esc면 폐기
   value: string;
-  note: string; // 시스템 원문 메모
   extra: string; // url 라벨 / IO 폼 join
   links: string; // IO 미러 링크 열
   flags: string; // 인풋 필수/선택 열
@@ -351,7 +346,7 @@ interface ActiveTile {
   unit: CostUnit; // 비용 타일의 통화 탭
   readOnly: boolean; // 열람 전용(입출력 목록 보기)
 }
-type TileDraft = Pick<ActiveTile, "value" | "note" | "extra" | "links" | "flags" | "ids" | "unit">;
+type TileDraft = Pick<ActiveTile, "value" | "extra" | "links" | "flags" | "ids" | "unit">;
 
 const INPUT_CLASS =
   "w-full rounded-sm border border-hairline bg-surface px-3 py-1.5 text-caption text-ink outline-none placeholder:italic placeholder:text-ink-tertiary focus:border-accent";
@@ -363,14 +358,12 @@ const costUnitOf = (form: { cost_krw: string; cost_usd: string }): CostUnit =>
 // 폼의 현재 확정값을 팝오버 초안 형태로 — 열 때 초기값, 열린 뒤엔 dirty 판정 기준
 function readTileDraftFrom(form: Form, field: TileField): TileDraft {
   const unit = costUnitOf(form);
-  const base = { note: "", links: "", flags: "", ids: "", unit };
+  const base = { links: "", flags: "", ids: "", unit };
   switch (field) {
     case "url":
       return { ...base, value: form.url, extra: form.urlLabel };
     case "cost":
       return { ...base, value: form[unit], extra: "" };
-    case "system":
-      return { ...base, value: form.system, note: form.system_fallback, extra: "" };
     case "input":
       return { ...base, value: form.input, extra: form.input_forms, links: form.input_links, flags: form.input_flags };
     case "output":
@@ -384,7 +377,6 @@ function isTileDirty(tile: ActiveTile, form: Form): boolean {
   const base = readTileDraftFrom(form, tile.field);
   return (
     tile.value !== base.value ||
-    tile.note.trim() !== base.note.trim() ||
     tile.extra !== base.extra ||
     tile.links !== base.links ||
     tile.flags !== base.flags ||
@@ -394,15 +386,13 @@ function isTileDirty(tile: ActiveTile, form: Form): boolean {
 }
 // 초안 → 노드 패치. 팝오버 확정이 노드에 바로 쓰는 값
 function buildTilePatch(tile: ActiveTile): NodeEditPatch {
-  const { field, value, note, extra, links, flags, ids, unit } = tile;
+  const { field, value, extra, links, flags, ids, unit } = tile;
   switch (field) {
     case "url":
       return { url: value.trim(), urlLabel: extra.trim() };
     case "cost":
       // 통화 배타 — 고른 단위에만 값, 다른 통화는 비운다
       return { cost_krw: unit === "cost_krw" ? value : "", cost_usd: unit === "cost_usd" ? value : "" };
-    case "system":
-      return { system: value, system_fallback: note.trim() };
     case "input":
       return { input: value, input_forms: extra, input_links: links, input_flags: flags };
     case "output":
@@ -433,8 +423,6 @@ interface NodeSummaryModalProps {
   assigneeRole: string;
   department: string;
   system: string;
-  // 시스템 원문 메모(노드 컬럼) — 시스템 타일 호버 메모 아이콘·팝오버 메모 칸
-  systemFallback: string;
   duration: string;
   touch_time: string;
   input: string;
@@ -468,7 +456,6 @@ interface NodeSummaryModalProps {
     url_label?: string | null;
     annual_count?: string | null;
     fte?: string | null;
-    frequency_fallback?: string | null;
     input?: string | null;
     output?: string | null;
     input_forms?: string | null;
@@ -516,7 +503,6 @@ export function NodeSummaryModal({
   assigneeRole,
   department,
   system,
-  systemFallback,
   duration,
   touch_time,
   input,
@@ -552,7 +538,6 @@ export function NodeSummaryModal({
   onOpenChild,
 }: NodeSummaryModalProps) {
   const { t } = useI18n();
-  const { systems: systemCatalog } = useCatalogs();
   const isSp = nodeType === "subprocess";
   const labels = buildPopoverActionLabels(t);
   // 독 카드의 타입 표기 — 캔버스 노드 타입 옵션과 같은 번역 키
@@ -590,7 +575,7 @@ export function NodeSummaryModal({
   };
   // 노드 값(props) 스냅샷 — 폼은 이 미러에서 시작해 편집 즉시 노드로 되돌려 쓴다
   const propsForm: Form = {
-    label: title, description, color, assignee, assignee_role: assigneeRole, department, system, system_fallback: systemFallback, duration,
+    label: title, description, color, assignee, assignee_role: assigneeRole, department, system, duration,
     touch_time, cost_krw, cost_usd, headcount, annual_count, fte, url, urlLabel,
     input, output, input_forms, output_forms, output_ids, input_links, output_links, input_flags,
     start_condition, end_condition,
@@ -755,7 +740,7 @@ export function NodeSummaryModal({
   }, [versionId, nodeId]);
 
   // ⌘S=열린 팝오버 초안 확정(브라우저 저장 대화상자 차단). Esc는 ModalBackdrop 스택(최상위만)이 닫는다 —
-  // 타일 팝오버·원문 메모 팝오버는 Esc 전파를 끊어 자기만 닫힌다. 최신 상태는 effect event로 읽는다 (react-ts-patterns §7)
+  // 타일 팝오버는 Esc 전파를 끊어 자기만 닫힌다. 최신 상태는 effect event로 읽는다 (react-ts-patterns §7)
   const handleWindowKey = useEffectEvent((event: KeyboardEvent) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
       event.preventDefault();
@@ -845,47 +830,6 @@ export function NodeSummaryModal({
       style={{ background: value || "var(--color-surface-alt)" }}
     />
   );
-  // 원문 메모 아이콘 — 타일 호버 시 아이콘이 메모 아이콘으로 바뀌고 눌러서 보고 고친다(FallbackHint).
-  // 시스템은 노드 컬럼(system_fallback), SP 연간 건수는 링크 맵 빈도 원문(읽기)
-  const spFrequencyNote = (sp?.frequency_fallback ?? "").trim();
-  const noteIcon = (field: TileField, filled: boolean): ReactNode => {
-    const rest = filled ? "text-accent" : "text-ink-tertiary";
-    if (field === "system" && !isSp && (form.system_fallback.trim() !== "" || !readOnly)) {
-      return (
-        <FallbackHint
-          dataId="summary-tile-note-icon-system"
-          fallback={form.system_fallback}
-          restIcon={Monitor}
-          iconSize={16}
-          padded={false}
-          restClassName={rest}
-          onSaveFallback={readOnly ? undefined : (text) => patchLive({ system_fallback: text })}
-          onApply={
-            readOnly
-              ? undefined
-              : () => {
-                  const r = commitSystem(form.system_fallback, systemCatalog, form.system_fallback);
-                  patchLive({ system: r.system, system_fallback: r.system_fallback });
-                }
-          }
-        />
-      );
-    }
-    if (field === "annual_count" && isSp && spFrequencyNote !== "") {
-      return (
-        <FallbackHint
-          dataId="summary-tile-note-icon-annual_count"
-          fallback={spFrequencyNote}
-          restIcon={PARAM_ICON.annual_count}
-          iconSize={16}
-          padded={false}
-          restClassName={rest}
-        />
-      );
-    }
-    return undefined;
-  };
-
   // ── 팝오버 열기/확정/취소 ──────────────────────────────────────────────────
   // SP 상속 IO — 읽기 전용 팝오버 소스(링크 맵 sp_* 값)
   const spIo = (field: "input" | "output") => ({
@@ -948,7 +892,6 @@ export function NodeSummaryModal({
         valueNode={valueNode}
         // 조건은 문장 — 값 글자를 한 단계 작게 (사용자 피드백 2026-09-03)
         valueSize={field === "start_condition" || field === "end_condition" ? "fine" : undefined}
-        iconSlot={noteIcon(field, value !== "" || valueNode != null)}
         readOnly={!clickable}
         active={active?.field === field}
         onOpen={(at) => openTile(field, at, staticTile)}
@@ -1206,13 +1149,6 @@ export function NodeSummaryModal({
             {t("metrics.designatedRef", { v: reference })} - {t("metrics.designatedRefHint")}
           </p>
         )}
-        {/* SP 연간 건수 — 링크 맵 인터뷰 빈도 원문(읽기, 수정은 링크 맵 지정에서) */}
-        {field === "annual_count" && isSp && spFrequencyNote !== "" && (
-          <div data-id="summary-tile-note-annual_count" className="flex flex-col gap-0.5">
-            <span className="text-fine text-ink-secondary">{t("sp.tile.note")}</span>
-            <p className="whitespace-pre-wrap rounded-sm bg-surface-alt px-2 py-1 text-caption text-ink">{spFrequencyNote}</p>
-          </div>
-        )}
         {field === "system" && (
           <div className="flex flex-col gap-1">
             <SystemSuggestInput
@@ -1220,10 +1156,7 @@ export function NodeSummaryModal({
               autoFocus
               dataId="summary-tile-input-system"
               system={active.value}
-              systemFallback={active.note}
-              onCommit={(patch) =>
-                setActive((prev) => (prev ? { ...prev, value: patch.system, note: patch.system_fallback } : prev))
-              }
+              onCommit={(next) => setActive((prev) => (prev ? { ...prev, value: next } : prev))}
             />
           </div>
         )}
@@ -1234,20 +1167,6 @@ export function NodeSummaryModal({
             value={active.value}
             onChange={(e) => setActive((prev) => (prev ? { ...prev, value: e.target.value } : prev))}
           />
-        )}
-        {/* 시스템 원문 메모 — 인스펙터 시스템 행의 원문 메모와 같은 컬럼, 팝오버 안에서 함께 고친다 */}
-        {field === "system" && !active.readOnly && (
-          <label className="flex flex-col gap-1">
-            <span className="text-fine text-ink-secondary">{t("sp.tile.note")}</span>
-            <textarea
-              data-id="summary-tile-note-system"
-              className="min-h-[3rem] resize-y rounded-sm border border-hairline bg-surface px-2 py-1 text-caption text-ink outline-none placeholder:italic placeholder:text-ink-tertiary focus:border-accent"
-              maxLength={200}
-              placeholder={t("sp.tile.notePlaceholder")}
-              value={active.note}
-              onChange={(e) => setActive((prev) => (prev ? { ...prev, note: e.target.value } : prev))}
-            />
-          </label>
         )}
         {field === "url" && (
           <div className="flex flex-col gap-1.5">

@@ -83,7 +83,7 @@ export const FIELD_KEYS: [keyof FlatNode, ChangedField][] = [
   ["headcount", "headcount"],
   ["annual_count", "annual_count"],
   ["fte", "fte"],
-  // 인터뷰 승격 필드 — 콘텐츠 diff 대상. 폴백(system_fallback)은 검토 메모라 제외 (design 2026-08-19 §3)
+  // 인터뷰 승격 필드 — 콘텐츠 diff 대상 (design 2026-08-19 §3)
   ["input", "input"],
   ["output", "output"],
   ["input_forms", "input_forms"],

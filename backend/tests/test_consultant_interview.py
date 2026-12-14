@@ -104,7 +104,7 @@ def test_convert_basic_map_and_nodes() -> None:
     assert n1.description.startswith("EAM에서 작업지시를 열어")
     # 승격 필드 — 설명 KV에서 빠지고 고유 필드로 (design 2026-08-19 §4.1)
     assert n1.input == "그 주 작업지시" and n1.output == "대상 계측기와 측정 범위"
-    assert n1.system == "EAM" and n1.system_fallback == "EAM"
+    assert n1.system == "EAM"
     for gone in ("Input:", "Output:", "System:", "Data form:"):
         assert gone not in n1.description
 
@@ -346,18 +346,16 @@ def test_missing_l5_node_code_is_file_error() -> None:
 
 def test_map_fields_promoted_and_description_shrunk() -> None:
     m = convert_interview(_interview()).maps[0]
-    # [Interview] 직렬화는 기록성 키(Owner role·Artifact role)만 잔류 — 승격 키는 고유/폴백 필드로
+    # [Interview] 직렬화는 기록성 키(Owner role·Artifact role)만 잔류 — 승격 키는 고유 필드로
     # (design 2026-08-19 §4.1, artifact_role 잔류 복원 2026-08-24)
     assert m.description == "[Interview]\nOwner role: 교정 담당자\nArtifact role: deliverable"
     # ownerRole은 설명 줄과 별개로 맵 지정값(sp_assignee_role)에도 착지 (사용자 결정 2026-09-12)
     assert m.assignee_role == "교정 담당자"
     assert m.start_condition == "교정 주기 도래 시 EAM에서 작업지시 자동 발생"
     assert m.end_condition == "준비 목록 나오면 끝"
-    assert m.system == "EAM" and m.system_fallback == "EAM"
-    assert m.gmp_fallback == "GMP 문서 맞음, 교정관리 SOP(EM-CAL-001) 다름"
-    assert m.frequency_fallback == "주 1회"
-    assert m.total_time_fallback == "한번에 한시간쯤"
-    assert m.touch_time_fallback == "한시간쯤"
+    assert m.system == "EAM"
+    # gmp·frequency·total_time·touch_time 원문은 받기만 하고 싣지 않는다 (원문 폴백 제거 2026-12-14)
+    assert "GMP 문서 맞음" not in m.description and "주 1회" not in m.description
 
     # 손타이핑 모호 — done_criterial 표기도 같은 자리로 수용 (실파일 대조 전 이중 수용)
     data = _interview()

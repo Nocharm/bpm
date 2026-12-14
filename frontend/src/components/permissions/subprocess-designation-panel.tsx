@@ -2,7 +2,7 @@
 
 // 서브프로세스 패널 — 오너 전용 단일 표면(2026-10-01, 종전 "조건 · GMP" 카드 흡수). 타일 그리드는 지정 여부와
 // 무관하게 항상 보이고, 인터뷰 승격 필드(GMP·시작/종료 조건·소요/실작업시간·시스템)는 타일 클릭 팝오버로
-// 바로 편집(PATCH /maps/{id}/process-fields, design 2026-08-19 §5) + 원문 메모(FallbackHint) 아이콘 슬롯.
+// 바로 편집(PATCH /maps/{id}/process-fields, design 2026-08-19 §5).
 // 나머지(부서·역할·담당자·비용·인원·IO·URL)는 지정/수정 모달(부서 필수, 게시본 필요) 경로. 해제는 확인 모달
 // (사용처 경고·잠금 안내, spec 2026-07-06). 푸터에 최근 변경자(PersonHoverCard)·시각.
 
@@ -39,7 +39,6 @@ import {
 import { humanizeApiError } from "@/lib/api-errors";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DeptPill } from "@/components/dept-pill";
-import { FallbackHint } from "@/components/fallback-hint";
 import { ParamInput } from "@/components/param-input";
 import { PersonHoverCard } from "@/components/person-hover-card";
 import { SpFieldPopover } from "@/components/permissions/sp-field-popover";
@@ -85,10 +84,6 @@ export function SubprocessDesignationPanel({ mapId, onToast }: SubprocessDesigna
     headcount: "",
     annual_count: "",
     fte: "",
-    total_time_fallback: "",
-    touch_time_fallback: "",
-    system_fallback: "",
-    frequency_fallback: "",
     start_condition: "",
     end_condition: "",
     url: "",
@@ -104,10 +99,8 @@ export function SubprocessDesignationPanel({ mapId, onToast }: SubprocessDesigna
   const [showUndesignate, setShowUndesignate] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // 타일 편집 팝오버 — 로컬 초안, 확정 시에만 PATCH. Esc면 폐기. note는 시스템 원문 메모 초안(commitSystem이 함께 정함)
-  const [editing, setEditing] = useState<
-    { key: EditableKey; at: { x: number; y: number }; draft: string; note: string } | null
-  >(null);
+  // 타일 편집 팝오버 — 로컬 초안, 확정 시에만 PATCH. Esc면 폐기
+  const [editing, setEditing] = useState<{ key: EditableKey; at: { x: number; y: number }; draft: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -164,10 +157,6 @@ export function SubprocessDesignationPanel({ mapId, onToast }: SubprocessDesigna
       headcount: detail?.sp_headcount ?? "",
       annual_count: detail?.sp_annual_count ?? "",
       fte: detail?.sp_fte ?? "",
-      total_time_fallback: detail?.sp_total_time_fallback ?? "",
-      touch_time_fallback: detail?.sp_touch_time_fallback ?? "",
-      system_fallback: detail?.sp_system_fallback ?? "",
-      frequency_fallback: detail?.sp_frequency_fallback ?? "",
       start_condition: detail?.sp_start_condition ?? "",
       end_condition: detail?.sp_end_condition ?? "",
       url: detail?.sp_url ?? "",
@@ -219,19 +208,6 @@ export function SubprocessDesignationPanel({ mapId, onToast }: SubprocessDesigna
   const labels = buildPopoverActionLabels(t);
   const str = (v: string | null | undefined) => v ?? "";
 
-  // 원문 메모 아이콘 슬롯 — 타일 아이콘 자리에서 호버 시 노트 아이콘으로 스왑, 클릭하면 원문 열람·수정
-  const noteIcon = (key: string, icon: LucideIcon, note: string, hasValue: boolean, save: (text: string) => void) => (
-    <FallbackHint
-      fallback={note}
-      dataId={`sp-note-${key}`}
-      restIcon={icon}
-      iconSize={16}
-      padded={false}
-      restClassName={hasValue ? "text-accent" : "text-ink-tertiary"}
-      onSaveFallback={save}
-    />
-  );
-
   // 현재 값(편집 키 기준) — 팝오버 초안의 기준값
   const currentOf = (key: EditableKey): string =>
     key === "gmp"
@@ -246,7 +222,7 @@ export function SubprocessDesignationPanel({ mapId, onToast }: SubprocessDesigna
               ? str(detail.sp_touch_time)
               : str(detail.sp_system);
   const openEdit = (key: EditableKey) => (at: { x: number; y: number }) =>
-    setEditing({ key, at, draft: currentOf(key), note: str(detail.sp_system_fallback) });
+    setEditing({ key, at, draft: currentOf(key) });
 
   // 타일 명세 — 짧은 값 1칸, 문장·목록은 2칸(wide). 비어도 타일을 남겨 어떤 항목이 빠졌는지 보인다
   interface Tile {
@@ -257,31 +233,18 @@ export function SubprocessDesignationPanel({ mapId, onToast }: SubprocessDesigna
     wide?: boolean;
     valueSize?: "caption" | "fine";
     edit?: EditableKey;
-    iconSlot?: React.ReactNode;
   }
   const costValue = formatCost(detail.sp_cost_krw, "₩") || formatCost(detail.sp_cost_usd, "$");
   const tiles: Tile[] = [
     { key: "role", icon: BriefcaseBusiness, label: t("field.assigneeRole"), value: str(detail.sp_assignee_role) },
     { key: "assignee", icon: User, label: t("field.assignee"), value: str(detail.sp_assignee) },
-    {
-      key: "system", icon: Monitor, label: t("field.system"), value: str(detail.sp_system), edit: "system",
-      iconSlot: noteIcon("system", Monitor, str(detail.sp_system_fallback), str(detail.sp_system) !== "", (text) => void saveFields({ system_fallback: text })),
-    },
-    {
-      key: "duration", icon: Clock, label: t("field.duration"), value: formatDurationHm(str(detail.sp_duration)), edit: "duration",
-      iconSlot: noteIcon("duration", Clock, str(detail.sp_total_time_fallback), str(detail.sp_duration) !== "", (text) => void saveFields({ total_time_fallback: text })),
-    },
-    {
-      key: "touch", icon: Timer, label: t("field.touchTime"), value: formatDurationHm(str(detail.sp_touch_time)), edit: "touch_time",
-      iconSlot: noteIcon("touch", Timer, str(detail.sp_touch_time_fallback), str(detail.sp_touch_time) !== "", (text) => void saveFields({ touch_time_fallback: text })),
-    },
+    { key: "system", icon: Monitor, label: t("field.system"), value: str(detail.sp_system), edit: "system" },
+    { key: "duration", icon: Clock, label: t("field.duration"), value: formatDurationHm(str(detail.sp_duration)), edit: "duration" },
+    { key: "touch", icon: Timer, label: t("field.touchTime"), value: formatDurationHm(str(detail.sp_touch_time)), edit: "touch_time" },
     { key: "cost", icon: Banknote, label: t("field.costKrw"), value: costValue },
     { key: "headcount", icon: Users, label: t("field.headcount"), value: str(detail.sp_headcount) },
-    {
-      // 연간 건수 대표값은 이 맵을 참조하는 SP 노드 행에서 입력 — 여기선 원문 메모만 (design 2026-08-19 §1.2)
-      key: "annual", icon: Repeat, label: t("field.annualCount"), value: str(detail.sp_annual_count),
-      iconSlot: noteIcon("annual", Repeat, str(detail.sp_frequency_fallback), str(detail.sp_annual_count) !== "", (text) => void saveFields({ frequency_fallback: text })),
-    },
+    // 연간 건수 대표값은 이 맵을 참조하는 SP 노드 행에서 입력 — 여기선 읽기 (design 2026-08-19 §1.2)
+    { key: "annual", icon: Repeat, label: t("field.annualCount"), value: str(detail.sp_annual_count) },
     { key: "fte", icon: Users, label: t("field.fte"), value: str(detail.sp_fte) },
     { key: "start", icon: ArrowUpFromLine, label: t("field.startCondition"), value: str(detail.sp_start_condition), wide: true, valueSize: "fine", edit: "start_condition" },
     { key: "end", icon: ArrowDownToLine, label: t("field.endCondition"), value: str(detail.sp_end_condition), wide: true, valueSize: "fine", edit: "end_condition" },
@@ -291,15 +254,11 @@ export function SubprocessDesignationPanel({ mapId, onToast }: SubprocessDesigna
     { key: "description", icon: FileText, label: t("field.description"), value: str(detail.description), wide: true, valueSize: "fine" },
   ];
 
-  const editingDirty =
-    editing !== null &&
-    (editing.draft !== currentOf(editing.key) ||
-      (editing.key === "system" && editing.note !== str(detail.sp_system_fallback)));
+  const editingDirty = editing !== null && editing.draft !== currentOf(editing.key);
   const commitEdit = () => {
     if (!editing || !editingDirty) return;
-    // 시스템은 지정 모달과 같은 커밋 규칙(별칭→정식, 자유값→Other+원문 메모) — 값·메모를 한 번에 보낸다
-    if (editing.key === "system") void saveFields({ system: editing.draft, system_fallback: editing.note });
-    else void saveFields({ [editing.key]: editing.draft.trim() });
+    // 시스템은 SystemSuggestInput이 커밋 규칙(별칭→정식, 그 밖은 입력 그대로)으로 정한 값 — 서버도 같은 규칙을 다시 적용
+    void saveFields({ [editing.key]: editing.draft.trim() });
   };
   const editTitle = (key: EditableKey) =>
     key === "gmp"
@@ -411,7 +370,6 @@ export function SubprocessDesignationPanel({ mapId, onToast }: SubprocessDesigna
           <SpFieldTile
             dataId="sp-tile-gmp"
             icon={ShieldCheck}
-            iconSlot={noteIcon("gmp", ShieldCheck, str(detail.sp_gmp_fallback), str(detail.sp_gmp) !== "", (text) => void saveFields({ gmp_fallback: text }))}
             label={t("field.gmp")}
             value=""
             valueNode={
@@ -432,7 +390,6 @@ export function SubprocessDesignationPanel({ mapId, onToast }: SubprocessDesigna
               key={tile.key}
               dataId={`sp-tile-${tile.key}`}
               icon={tile.icon}
-              iconSlot={tile.iconSlot}
               label={tile.label}
               value={tile.value}
               valueSize={tile.valueSize}
@@ -517,10 +474,7 @@ export function SubprocessDesignationPanel({ mapId, onToast }: SubprocessDesigna
                 autoFocus
                 dataId="sp-input-system"
                 system={editing.draft}
-                systemFallback={editing.note}
-                onCommit={(patch) =>
-                  setEditing((prev) => (prev ? { ...prev, draft: patch.system, note: patch.system_fallback } : prev))
-                }
+                onCommit={(next) => setEditing((prev) => (prev ? { ...prev, draft: next } : prev))}
               />
             </div>
           ) : (

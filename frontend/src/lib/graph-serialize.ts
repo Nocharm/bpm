@@ -97,7 +97,6 @@ export function buildGraph(nodes: AppNode[], edges: Edge[], groups: GraphGroup[]
       input_flags: node.data.input_flags ?? "",
       start_condition: node.data.start_condition ?? "",
       end_condition: node.data.end_condition ?? "",
-      system_fallback: node.data.system_fallback ?? "",
       gmp: node.data.gmp ?? "",
       url: node.data.url ?? "",
       url_label: node.data.urlLabel ?? "",

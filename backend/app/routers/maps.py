@@ -53,7 +53,6 @@ from app.schemas import (
     MapCopy,
     MapCreate,
     MapDetailOut,
-    FallbackNotesIn,
     MapOut,
     MapUpdate,
     OwningDepartmentIn,
@@ -1396,15 +1395,6 @@ async def designate_subprocess(
     found_map.sp_annual_count = payload.annual_count
     found_map.sp_fte = payload.fte
     found_map.sp_touch_time = payload.touch_time or None
-    # 인터뷰 원문 메모 — 보낸 필드만 갱신(None=미변경) (design 2026-09-03 §2)
-    if payload.total_time_fallback is not None:
-        found_map.sp_total_time_fallback = payload.total_time_fallback.strip() or None
-    if payload.touch_time_fallback is not None:
-        found_map.sp_touch_time_fallback = payload.touch_time_fallback.strip() or None
-    if payload.system_fallback is not None:
-        found_map.sp_system_fallback = payload.system_fallback.strip() or None
-    if payload.frequency_fallback is not None:
-        found_map.sp_frequency_fallback = payload.frequency_fallback.strip() or None
     # 시작·종료 조건 — 지정 모달 타일(보낸 필드만 갱신, 승격 필드 카드 PATCH와 같은 컬럼) (2026-09-03)
     if payload.start_condition is not None:
         found_map.sp_start_condition = payload.start_condition.strip() or None
@@ -1494,7 +1484,7 @@ async def update_process_fields(
     payload: ProcessFieldsIn,
     session: AsyncSession = Depends(get_session),
 ) -> ProcessMap:
-    """인터뷰 승격 필드(대표+폴백) 부분 갱신 — SP 지정 여부와 무관, 검토 편집 경로 (design 2026-08-19 §5).
+    """인터뷰 승격 필드 부분 갱신 — SP 지정 여부와 무관, 검토 편집 경로 (design 2026-08-19 §5).
 
     필드명이 sp_ 컬럼과 1:1이라 접두만 붙여 매핑한다. 빈 문자열은 NULL 소거.
     """
@@ -1503,36 +1493,11 @@ async def update_process_fields(
         raise HTTPException(status_code=404, detail=f"map {map_id} not found")
     updates = payload.model_dump(exclude_unset=True)
     if "system" in updates:
-        # 경계에서 카탈로그 커밋 규칙 집행(별칭→정식 표기, 미일치→Other+원문 메모) — FE commitSystem과 동치.
-        # 정규화된 값을 다시 보내도 결과가 같아(Other는 항상 목록에 있다) FE 경로와 겹쳐도 안전하다
-        current_fallback = updates.get("system_fallback", found_map.sp_system_fallback) or ""
-        updates["system"], updates["system_fallback"] = commit_system(
-            updates["system"] or "", await get_systems(session), current_fallback
-        )
+        # 경계에서 카탈로그 커밋 규칙 집행(별칭→정식 표기, 미일치→입력 그대로) — FE commitSystem과 동치.
+        # 정규화된 값을 다시 보내도 결과가 같아 FE 경로와 겹쳐도 안전하다
+        updates["system"] = commit_system(updates["system"] or "", await get_systems(session))
     for field, value in updates.items():
         setattr(found_map, f"sp_{field}", value or None)
-    await session.commit()
-    await session.refresh(found_map)
-    return found_map
-
-
-@router.patch(
-    "/{map_id}/fallback-notes",
-    response_model=MapOut,
-    dependencies=[Depends(require_map_role("editor"))],
-)
-async def update_fallback_notes(
-    map_id: int,
-    payload: FallbackNotesIn,
-    session: AsyncSession = Depends(get_session),
-) -> ProcessMap:
-    """인터뷰 원문 메모 5종 부분 갱신 — 에디터 이상(인스펙터 점유권자 편집 경로). 대표값은 안 건드린다
-    (design 2026-09-03 followups §2). 보낸 필드만 갱신, 공백은 NULL 소거."""
-    found_map = await session.get(ProcessMap, map_id)
-    if found_map is None or found_map.deleted_at is not None:
-        raise HTTPException(status_code=404, detail=f"map {map_id} not found")
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        setattr(found_map, f"sp_{field}", (value or "").strip() or None)
     await session.commit()
     await session.refresh(found_map)
     return found_map

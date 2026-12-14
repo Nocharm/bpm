@@ -114,8 +114,6 @@ function useDescribe(): Describe {
         const canonical = /normalized to ['"](.*)['"]$/.exec(raw)?.[1] ?? "";
         return `${t("framework.importMsgSystemNormalized")}: ${subject} → ${canonical}`;
       }
-      case "system-other":
-        return `${t("framework.importMsgSystemOther")}: ${subject}`;
       // 파일 이슈(어댑터) — subject는 뷰모델이 단계 이름으로 바꿔 둔다(a0N → actions 라벨)
       case "file-self-edge":
         return `${t("framework.importMsgFileSelfEdge")}: ${subject}`;

@@ -6,11 +6,6 @@ import { CSV_COLUMNS, type CsvColumnKey, normalizeExportColumns } from "./export
 import { getOutputGroups } from "./output-rules";
 import { endKeyOfEdge, PRIMARY_END_HANDLE } from "./subprocess-embed";
 
-/** 내보내기 셀의 시스템 — Other면 원문 메모(있을 때)를 싣는다. 재임포트 commitSystem이 미일치→Other+같은 메모로 복원. */
-export function formatSystemCell(system: string, fallback: string): string {
-  return system === "Other" && fallback.trim() !== "" ? fallback : system;
-}
-
 /** start부터 outgoing(sort_order 순) BFS — 흐름 순. 미도달 노드는 sort_order 순으로 뒤에. */
 export function orderNodesByFlow(nodes: GraphNode[], edges: GraphEdge[]): GraphNode[] {
   const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -51,8 +46,7 @@ const CSV_CELL: Record<CsvColumnKey, CsvCellOf> = {
   assignee: (node) => node.assignee,
   role: (node) => node.assignee_role ?? "",
   department: (node) => node.department,
-  // Other 시스템은 원문 메모를 셀에 실어 재임포트가 같은 Other+메모로 돌아온다 (system_fallback 전용 열은 없다)
-  system: (node) => formatSystemCell(node.system, node.system_fallback ?? ""),
+  system: (node) => node.system,
   // 서브프로세스 노드는 자기 행의 duration/cost_*/headcount(보통 빈값)를 쓴다 — 링크 맵의
   // 상속값(excel-export.ts는 getInheritedParams로 이 값을 씀)을 쓰지 않는 것은 의도적 차이다.
   // CSV는 왕복(export→import) 포맷이라, 상속값을 쓰면 재임포트 시 "링크 맵 지정값이라 무시됨"

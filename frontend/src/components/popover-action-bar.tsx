@@ -3,7 +3,7 @@
 // 소형 입력 팝오버 공용 푸터 — kbd 키 안내 + 상태형 주 버튼(변경 없음 Cancel / 변경 있음 Save /
 // 메뉴 "Save"로 열어둔 채 적용 뒤 Saved) + 셰브론 메뉴(Save · Save and close · Close without saving).
 // 셰브론은 변경이 있을 때만 붙고(취소 상태는 버튼 하나), 상태 전환은 폭·색 트랜지션 + 라벨 페이드로
-// 잇는다 (사용자 결정 2026-09-03). SP 타일 팝오버·인터뷰 원문 메모 팝오버·노트 폼이 공유한다.
+// 잇는다 (사용자 결정 2026-09-03). SP 타일 팝오버·노트 폼이 공유한다.
 
 import { ChevronDown } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";

@@ -103,16 +103,11 @@ export interface MapSummary {
   // SP IO 항목 id — 지정 재저장 시 기존 id 승계 소스 (io-linking §3)
   sp_input_ids?: string | null;
   sp_output_ids?: string | null;
-  // 인터뷰 승격 필드 — 대표+폴백 쌍. sp_gmp는 direct|indirect|non_gmp|null(미분류) (design 2026-08-19 §1.2)
+  // 인터뷰 승격 필드 — sp_gmp는 direct|indirect|non_gmp|null(미분류) (design 2026-08-19 §1.2)
   sp_start_condition?: string | null;
   sp_end_condition?: string | null;
   sp_gmp?: string | null;
-  sp_gmp_fallback?: string | null;
-  sp_frequency_fallback?: string | null;
-  sp_total_time_fallback?: string | null;
   sp_touch_time?: string | null;
-  sp_touch_time_fallback?: string | null;
-  sp_system_fallback?: string | null;
 }
 
 export interface MapDetail extends MapSummary {
@@ -153,8 +148,6 @@ export interface GraphNode {
   input_flags?: string;
   start_condition?: string;
   end_condition?: string;
-  // 시스템 원문 폴백 — 편집은 폴백 툴팁 한정, CSV/AI 표면 제외 (design 2026-08-19 §3)
-  system_fallback?: string;
   // 활동별 GMP — 캔버스 필 태그, 재임포트가 못 덮는 검토값 (design 2026-08-20)
   gmp?: string;
   // 참조 링크 — 노드당 1개, 빈 값 허용 (CSV import design 2026-07-06)
@@ -260,8 +253,6 @@ export interface SubprocessRef {
   output_ids: string | null;
   start_condition: string | null;
   end_condition: string | null;
-  // 빈도 원문 — SP 노드 annual_count 입력 힌트(읽기 전용, 수정은 링크 맵 설정에서)
-  frequency_fallback: string | null;
   // 링크 맵 GMP 분류 — SP 노드 캔버스 필 상속 표시(read-only)
   gmp: string | null;
   url: string | null;
@@ -519,11 +510,6 @@ export interface SubprocessDesignationBody {
   annual_count?: string;
   fte?: string;
   touch_time?: string;
-  // 인터뷰 원문 메모 — 생략=미변경, ""=지움 (design 2026-09-03 §2)
-  total_time_fallback?: string;
-  touch_time_fallback?: string;
-  system_fallback?: string;
-  frequency_fallback?: string;
   // 시작·종료 조건 — 생략=미변경, ""=지움 (지정 모달 타일, 2026-09-03)
   start_condition?: string;
   end_condition?: string;
@@ -575,28 +561,6 @@ export interface ProcessFieldsBody {
   duration?: string;
   touch_time?: string;
   system?: string;
-  gmp_fallback?: string;
-  frequency_fallback?: string;
-  total_time_fallback?: string;
-  touch_time_fallback?: string;
-  system_fallback?: string;
-}
-
-// 맵 단위 인터뷰 원문 메모 5종 — 에디터 이상(인스펙터 점유권자) 편집. 생략=미변경, ""=지움
-// (design 2026-09-03 followups §2). 대표값(GMP·시간)은 오너 전용 patchProcessFields로.
-export interface FallbackNotesBody {
-  gmp_fallback?: string;
-  frequency_fallback?: string;
-  total_time_fallback?: string;
-  touch_time_fallback?: string;
-  system_fallback?: string;
-}
-
-export function patchFallbackNotes(mapId: number, body: FallbackNotesBody): Promise<MapSummary> {
-  return request<MapSummary>(`/maps/${mapId}/fallback-notes`, {
-    method: "PATCH",
-    body: JSON.stringify(body),
-  });
 }
 
 export function patchProcessFields(mapId: number, body: ProcessFieldsBody): Promise<MapSummary> {
@@ -2538,7 +2502,7 @@ export interface AiNodeAttributes {
   fte?: string | null;
   // 7번째 파라미터 — duration과 동일 정규화 (design 2026-08-19 §2)
   touch_time?: string | null;
-  // 인터뷰 승격 텍스트 필드 — passthrough. 폴백 컬럼(system_fallback 등)은 AI 표면 제외 (design 2026-08-19 §3)
+  // 인터뷰 승격 텍스트 필드 — passthrough (design 2026-08-19 §3)
   input?: string | null;
   output?: string | null;
   start_condition?: string | null;

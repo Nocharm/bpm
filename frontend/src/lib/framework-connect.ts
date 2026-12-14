@@ -33,7 +33,6 @@ export function makeOptimisticRef(meta: OptimisticRefMeta): SubprocessRef {
     output_ids: null,
     start_condition: null,
     end_condition: null,
-    frequency_fallback: null,
     gmp: null,
     url: null,
     url_label: null,

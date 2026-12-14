@@ -786,7 +786,6 @@ def test_node_promoted_fields_roundtrip_and_touch_time_normalized(client: TestCl
                 "output": "측정 범위",
                 "start_condition": "주기 도래",
                 "end_condition": "목록 확정",
-                "system_fallback": "EAM(구모델)",
                 "touch_time": "1.75",  # 75분 이월 → 2.15
             },
             {"id": n2, "title": "무효 터치타임", "touch_time": "한시간쯤"},
@@ -801,7 +800,7 @@ def test_node_promoted_fields_roundtrip_and_touch_time_normalized(client: TestCl
     assert promoted["output"] == "측정 범위"
     assert promoted["start_condition"] == "주기 도래" and promoted["end_condition"] == "목록 확정"
     assert "data_form" not in promoted  # 노드 레벨 자료 형식 컬럼 폐기 (2026-09-03)
-    assert promoted["system_fallback"] == "EAM(구모델)"
+    assert "system_fallback" not in promoted  # 원문 폴백 컬럼 폐기 (2026-12-14)
     assert promoted["touch_time"] == "2.15"
     # 무효 자유텍스트는 duration과 동일하게 경계에서 "" 소거(422 아님)
     invalid = next(n for n in saved["nodes"] if n["id"] == n2)

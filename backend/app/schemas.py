@@ -87,11 +87,6 @@ class SubprocessDesignationIn(BaseModel):
     fte: str = Field(default="", max_length=50)
     # 7번째 회당 파라미터 — 노드 touch_time 대칭, SP 노드가 read-only 상속 (design 2026-08-19 §2)
     touch_time: str = Field(default="", max_length=50)
-    # 인터뷰 원문 메모 — None=미변경(구 클라이언트 호환), ""=지움 (design 2026-09-03 §2)
-    total_time_fallback: str | None = Field(default=None, max_length=200)
-    touch_time_fallback: str | None = Field(default=None, max_length=200)
-    system_fallback: str | None = Field(default=None, max_length=200)
-    frequency_fallback: str | None = Field(default=None, max_length=200)
     # 시작·종료 조건 — 지정 모달 타일이 함께 저장. None=미변경(구 클라이언트 호환), ""=지움 (2026-09-03)
     start_condition: str | None = None
     end_condition: str | None = None
@@ -157,7 +152,7 @@ GMP_VALUES = ("direct", "indirect", "non_gmp")
 
 
 class ProcessFieldsIn(BaseModel):
-    """맵 프로세스 필드 부분 갱신 — 인터뷰 승격 대표/폴백의 검토 편집 (design 2026-08-19 §5).
+    """맵 프로세스 필드 부분 갱신 — 인터뷰 승격 필드의 검토 편집 (design 2026-08-19 §5).
 
     SP 지정 여부와 무관하게 오너가 수정한다. 필드명은 sp_ 접두 없이 컬럼과 1:1
     (라우터가 `sp_{field}`로 매핑). exclude_unset 부분 갱신 — 빈 문자열=소거(NULL).
@@ -169,11 +164,6 @@ class ProcessFieldsIn(BaseModel):
     duration: str | None = Field(default=None, max_length=50)
     touch_time: str | None = Field(default=None, max_length=50)
     system: str | None = Field(default=None, max_length=100)
-    gmp_fallback: str | None = None
-    frequency_fallback: str | None = Field(default=None, max_length=200)
-    total_time_fallback: str | None = Field(default=None, max_length=200)
-    touch_time_fallback: str | None = Field(default=None, max_length=200)
-    system_fallback: str | None = Field(default=None, max_length=200)
 
     @field_validator("gmp")
     @classmethod
@@ -764,16 +754,11 @@ class MapOut(BaseModel):
     # SP IO 항목 id — 지정 모달이 재저장 때 기존 id를 승계하려면 현행 값을 읽어야 한다 (io-linking §3)
     sp_input_ids: str | None = None
     sp_output_ids: str | None = None
-    # 인터뷰 승격 필드 — 대표+폴백 쌍 (design 2026-08-19 §1.2)
+    # 인터뷰 승격 필드 (design 2026-08-19 §1.2)
     sp_start_condition: str | None = None
     sp_end_condition: str | None = None
     sp_gmp: str | None = None
-    sp_gmp_fallback: str | None = None
-    sp_frequency_fallback: str | None = None
-    sp_total_time_fallback: str | None = None
     sp_touch_time: str | None = None
-    sp_touch_time_fallback: str | None = None
-    sp_system_fallback: str | None = None
 
     @field_validator("sp_duration", "sp_touch_time", mode="after")
     @classmethod
@@ -1105,17 +1090,6 @@ class GovernanceDecisionIn(BaseModel):
     field: GovernanceField
 
 
-class FallbackNotesIn(BaseModel):
-    """맵 단위 인터뷰 원문 메모 5종 — 에디터(점유권자)가 인스펙터에서 편집. 보낸 필드만 갱신, ""=지움
-    (design 2026-09-03 followups §2). GMP·시간 대표값은 여기 없다(오너 전용 process-fields)."""
-
-    gmp_fallback: str | None = None
-    frequency_fallback: str | None = Field(default=None, max_length=200)
-    total_time_fallback: str | None = Field(default=None, max_length=200)
-    touch_time_fallback: str | None = Field(default=None, max_length=200)
-    system_fallback: str | None = Field(default=None, max_length=200)
-
-
 class GovernanceDiffOut(BaseModel):
     """기존 맵 거버넌스 필드 차이 1건 — 체크한 것만 apply가 교체한다 (spec 2026-09-03 §3)."""
 
@@ -1218,8 +1192,6 @@ class NodeIn(BaseModel):
     input_flags: str = ""
     start_condition: str = ""
     end_condition: str = ""
-    # 시스템 원문 폴백 — 편집 경로는 폴백 툴팁 한정, CSV/AI 표면 제외 (design 2026-08-19 §3)
-    system_fallback: str = Field(default="", max_length=200)
     # 활동별 GMP — 맵 sp_gmp와 동일 3값. 무효값은 "" 소거(from_attributes 응답 겸용이라 422 대신)
     gmp: str = Field(default="", max_length=20)
     # 참조 링크 — 스킴 검증은 클라이언트(CSV 파서·링크 렌더)에서. 자유 타이핑 자동저장이 깨지지 않게 길이만 제한
@@ -1420,8 +1392,6 @@ class SubprocessRefOut(BaseModel):
     output_ids: str | None = None
     start_condition: str | None = None
     end_condition: str | None = None
-    # 빈도 원문 — SP 노드 annual_count 입력 힌트(읽기 전용, 수정은 링크 맵 설정에서)
-    frequency_fallback: str | None = None
     # 링크 맵 GMP 분류 — SP 노드 캔버스 필 상속 표시(read-only, design 2026-08-20)
     gmp: str | None = None
     url: str | None = None
