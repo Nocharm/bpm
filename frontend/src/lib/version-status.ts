@@ -13,8 +13,8 @@ export const VERSION_STATUS_LABEL: Record<VersionStatus, MessageKey> = {
   expired: "home.verStatus.expired",
 };
 
-// 홈 맵 카드 상태 필 — 언어 설정과 무관하게 영어 고정(사용자 결정 2026-09-10). 상세 카드 등 다른 표면은
-// 여전히 VERSION_STATUS_LABEL(i18n)을 쓴다.
+// 상태 필은 언어 설정과 무관하게 영어 고정(홈 카드 사용자 결정 2026-09-10, 나머지 화면 2026-12-23) —
+// VERSION_STATUS_LABEL(i18n)도 ko 사전에 같은 영어 값을 둔다. 이쪽은 t()가 없는 곳에서 쓴다.
 export const VERSION_STATUS_LABEL_EN: Record<VersionStatus, string> = {
   draft: "Draft",
   pending: "Pending",

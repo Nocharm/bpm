@@ -132,7 +132,10 @@ function approvalSummary(a: InboxApproval, t: Translate): string {
     const action = isSlotAction(raw) ? t(SLOT_ACTION_KEY[raw]) : String(raw ?? "");
     return t("inbox.summary.fw_slot", { action, before: a.before ?? "-", after: a.after ?? "-" });
   }
-  return t("inbox.summary.visibility_change", { before: a.before ?? "?", after: a.after ?? "?" });
+  // 서버 값(public/private)을 화면 말로 — 그 밖의 값은 그대로 보여 준다
+  const visibilityText = (value: string | null | undefined) =>
+    value === "public" ? t("perm.visibilityPublic") : value === "private" ? t("perm.visibilityPrivate") : (value ?? "?");
+  return t("inbox.summary.visibility_change", { before: visibilityText(a.before), after: visibilityText(a.after) });
 }
 
 type Tab = "approvals" | "notifications";

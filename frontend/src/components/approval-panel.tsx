@@ -242,7 +242,9 @@ export function ApprovalPanel({
           ) : (
             <Lock size={12} strokeWidth={1.5} />
           )}
-          {t("approval.bundledVisibility", { v: workflow.bundled_visibility.to_visibility })}
+          {t("approval.bundledVisibility", {
+            v: t(workflow.bundled_visibility.to_visibility === "public" ? "perm.visibilityPublic" : "perm.visibilityPrivate"),
+          })}
         </span>
       )}
 

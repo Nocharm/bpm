@@ -645,7 +645,7 @@ def test_manual_covers_ai_features() -> None:
     from app.manual import get_manual
 
     manual = get_manual()
-    for topic in ["분석", "워크스루", "하위 프로세스 참조", "승인"]:
+    for topic in ["분석", "워크스루", "서브프로세스 참조", "승인"]:
         assert topic in manual
 
 

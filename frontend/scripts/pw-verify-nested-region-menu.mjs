@@ -51,7 +51,7 @@ await page.waitForTimeout(2500);
 // B 펼치기 — 노드 우클릭 메뉴
 await page.locator(`.react-flow__node[data-id="${HOST_B}"]`).click({ button: "right" });
 await page.waitForTimeout(500);
-await page.getByText("하위 프로세스 펼치기").first().click();
+await page.getByText("서브프로세스 펼치기").first().click();
 await page.waitForTimeout(1500);
 // C 펼치기 — 아웃라인의 자식 행 셰브론(임베드 자식은 캔버스 메뉴가 읽기전용이라 아웃라인 경로)
 await page
@@ -94,7 +94,7 @@ check("[중첩] 메뉴 첫 줄이 대상 맵 이름(C)", text1.split("\n")[0].tr
 await shot(page, "nested-2-menu-inner");
 
 // 접기 실행 → C만 접히고 B는 남아야 한다(기존 버그: 바깥 B가 접혀 전부 닫힘)
-await page.getByText("하위 프로세스 접기").first().click();
+await page.getByText("서브프로세스 접기").first().click();
 await page.waitForTimeout(1200);
 const afterCollapse = await bandIds();
 check(
@@ -119,12 +119,12 @@ await page.waitForTimeout(500);
 const afterTitle = await bandIds();
 check("[중첩] 헤더 이름 클릭해도 접히지 않음", afterTitle.includes(HOST_C), afterTitle.join(", "));
 const text2 = await menuText();
-check("[중첩] 헤더 이름 클릭 = 그 영역 메뉴 오픈", text2.includes("하위 프로세스 접기"), JSON.stringify(text2.slice(0, 60)));
+check("[중첩] 헤더 이름 클릭 = 그 영역 메뉴 오픈", text2.includes("서브프로세스 접기"), JSON.stringify(text2.slice(0, 60)));
 check("[중첩] 이름으로 연 메뉴엔 헤더 없음", !text2.split("\n")[0].includes(NAME_C), JSON.stringify(text2.split("\n")[0]));
 await shot(page, "nested-4-title-menu");
 
 // 이름 메뉴의 접기도 그 영역(C) 기준이어야 한다
-await page.getByText("하위 프로세스 접기").first().click();
+await page.getByText("서브프로세스 접기").first().click();
 await page.waitForTimeout(1200);
 const afterTitleCollapse = await bandIds();
 check(

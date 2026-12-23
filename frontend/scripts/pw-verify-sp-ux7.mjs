@@ -284,7 +284,7 @@ if (emptyPoint) {
   await sleep(400);
   const openItem = page.getByRole("button", { name: /Open linked map|링크된 맵 열기/ }).first();
   const collapseItem = page
-    .getByRole("button", { name: /Collapse subprocess|하위 프로세스 접기/ })
+    .getByRole("button", { name: /Collapse subprocess|서브프로세스 접기/ })
     .first();
   check(await openItem.isVisible(), "[3] menu: Open linked map");
   check(await collapseItem.isVisible(), "[3] menu: Collapse subprocess");
@@ -300,7 +300,7 @@ if (emptyPoint) {
   await page.mouse.click(emptyPoint.x, emptyPoint.y, { button: "right" });
   await sleep(400);
   await page
-    .getByRole("button", { name: /Collapse subprocess|하위 프로세스 접기/ })
+    .getByRole("button", { name: /Collapse subprocess|서브프로세스 접기/ })
     .first()
     .click();
   await sleep(1000);

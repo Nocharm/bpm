@@ -503,7 +503,7 @@ export function CategorySummaryCard({
               <StatTile
                 dataId="category-summary-tile-confirmed"
                 icon={<span className="h-1.5 w-1.5 shrink-0 rounded-full bg-added" />}
-                label={t("status.confirmed")}
+                label={t("home.verEvent.confirmed")}
                 value={subtreeConfirm.confirmed}
                 tone="added"
               />
