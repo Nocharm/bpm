@@ -68,7 +68,7 @@ node scripts\build-component-catalog.mjs --check
 ```
 
 ```bash
-# 서버 배포 = 사내 GitLab 파이프라인 (docs/deploy/gitlab-runner.md) — 서버에서 손으로 up 하지 않는다
+# 서버 배포 = 사내 GitLab 파이프라인 (docs/deploy/gitlab-runner.md) — 아래 gitlab push는 사용자가 한다(Claude는 origin까지만), 서버에서 손으로 up 하지 않는다
 git push gitlab dev    # 개발 :9901 — 테스트 통과 뒤 deploy-dev 자동 (배포 폴더 /data/home_<계정>/deployments/bpm-dev, -p bpm-9910)
 git push gitlab main   # 운영 :9900 — 테스트 통과 뒤 deploy-production ▶ (배포 폴더 /data/home_<계정>/deployments/bpm, -p business-process-mgmt)
 sh ci/test-deploy.sh   # 배포 스크립트(ci/deploy.sh) 검증 — 가짜 docker, busybox·GNU·macOS 공통
@@ -93,7 +93,7 @@ sh ci/test-deploy.sh   # 배포 스크립트(ci/deploy.sh) 검증 — 가짜 doc
 
 **디렉터리 구조:**
 ```
-frontend/   # Next.js 앱 (에디터: src/app/maps/[mapId]/page.tsx — ~12,500줄 단일 컴포넌트) · scripts/pw-*.mjs = Playwright 검증 스크립트
+frontend/   # Next.js 앱 (에디터: src/app/maps/[mapId]/page.tsx — ~13,500줄 단일 컴포넌트) · scripts/pw-*.mjs = Playwright 검증 스크립트
 backend/    # Python API 서버 + requirements.txt / requirements-dev.txt
 nginx/      # 리버스 프록시 설정
 docs/       # 인덱스 docs/README.md · spec.md · lessons/(시행착오 방지) · deploy/·qa/·design/(설계 기록)·manual/

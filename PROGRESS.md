@@ -3,6 +3,11 @@
 프로젝트 진행 로그. 커밋 직전 갱신 (`rules/common/git.md`). **한 줄 요약만** — 상세는 git 이력·`docs/spec.md` 참조.
 최근 요약만 유지하고, 이전 상세 이력은 [`docs/history/PROGRESS-archive.md`](docs/history/PROGRESS-archive.md)(2026-07-20 전체 스냅샷 + 이후 이동분) + git history로 아카이브한다.
 
+## 2026-12-23 — Opus 5.6에 맞춘 룰 조정
+
+- 공식 가이드(Prompting Claude Opus 5.6)가 "5.5 프롬프트는 유지하고 실제로 보이는 문제만 고치라"고 해서 7줄만 고쳤다. 보고 줄 수 상한·"군말 없이"는 빼고(5.6은 이미 짧게 쓴다) 실패·미확인은 빼지 않게, 두 번 실패하면 그 길만 멈추고 나머지는 끝내게. 가이드의 예시 문구는 API 앱용이라 넣지 않았다.
+- 코드와 어긋난 사실: UI 기본 언어는 한국어(en·ko 키 함께), gitlab push는 사용자 몫임을 명령 옆에, 에디터 약 13,500줄.
+
 ## 2026-12-14 — PwC 임포트 다이어트 (feat/pwc-import-diet → dev)
 
 - 목적: PwC 인터뷰 JSON 임포트 중단(사용자 결정)으로 그 전용 필드·화면을 걷어낸다. 임포트 엔진은 AI L5 캠페인이 쓰므로 유지. 설계 `docs/design/2026-12-14-pwc-import-diet-design.md`.
