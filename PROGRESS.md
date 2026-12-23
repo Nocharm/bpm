@@ -3,6 +3,11 @@
 프로젝트 진행 로그. 커밋 직전 갱신 (`rules/common/git.md`). **한 줄 요약만** — 상세는 git 이력·`docs/spec.md` 참조.
 최근 요약만 유지하고, 이전 상세 이력은 [`docs/history/PROGRESS-archive.md`](docs/history/PROGRESS-archive.md)(2026-07-20 전체 스냅샷 + 이후 이동분) + git history로 아카이브한다.
 
+## 2026-12-23 — 보안 업데이트 Next.js 16.4.6·DOMPurify 3.5.2 (v1.12.1, main 머지)
+
+- `next build`가 취약점 경고로 멈춰 올렸다. 16.5가 아니라 같은 계열 패치(16.4.5부터 수정됨)를 골라 동작 변화를 줄였다. `exceljs` 경유 `unzipper`·`uuid` 경고는 고친 exceljs가 없어 남겼다(산출물에 안 실림 / v4만 사용).
+- 검증: tsc·lint·vitest 1915·빌드, standalone 서버로 화면 9곳과 Excel 내보내기 22/22.
+
 ## 2026-12-23 — 화면 전수 검토 수정과 용어 통일 (v1.12.0, main 머지)
 
 - 화면을 전부 캡처해 본 뒤 찾은 17건 중 16건을 고쳤다. 닫힌 서랍 두 개(피드백·링크 미리보기)가 오른쪽 끝에 그림자를 남기고 Tab에 잡히던 것은 `inert`로 막고 소스 검사(`off-canvas-drawer.test.ts`)를 붙였다. 삭제 안내는 실제 동작(휴지통 7일)대로, 승인 큐는 맵 번호 대신 이름(응답에 `map_name` 추가, DB 무변경), 부서 표는 하위 포함 합계, 비교 숫자는 자릿수 조각이 아니라 값 통째로.

@@ -4,6 +4,12 @@
 **main 머지마다 버전을 올리고 `vX.Y.Z` 태그를 단다**(규칙: [`rules/common/git.md`](rules/common/git.md), 절차: [`docs/deploy/release.md`](docs/deploy/release.md)).
 상세 작업 로그는 [`PROGRESS.md`](PROGRESS.md), 사용자 공지는 [`docs/notices/`](docs/notices/).
 
+## v1.12.1 — 2026-12-23 (운영 미배포)
+
+- **보안 업데이트**: Next.js 16.4.3 → 16.4.6(공개된 취약점 7건, 캐시·이미지 최적화·Edge 응답 관련)과 DOMPurify 3.4.17 → 3.5.2(HTML 매뉴얼 정화, 템플릿 옵션 우회 2건). 개발·시험 도구의 경고(cross-spawn·parse5·minimatch·semver)도 함께 올렸다. 화면과 동작은 그대로다.
+- 남은 경고: Excel 내보내기의 `exceljs` 4.4.0(최신)이 물고 오는 `unzipper`·`uuid`. `unzipper`는 빌드 산출물에 실리지 않고, `uuid`는 문제가 없는 v4만 쓴다. npm이 권하는 해법이 exceljs 1.7.0으로 내리는 것이라 적용하지 않았다.
+- 배포 메모: 프런트 변경만 있다. DB·`.env`·compose·베이스 이미지 변경 없음(`package-lock.json`이 바뀌어 프런트 이미지의 `npm ci`가 다시 돈다). **v1.11.0·v1.12.0을 아직 배포하지 않았다면 그 배포 메모(`pg_dump` 뒤 개발 9901 먼저)가 그대로 적용된다.**
+
 ## v1.12.0 — 2026-12-23 (운영 미배포)
 
 - **한국어 용어 통일**(사용자 결정 2026-12-23): 같은 것을 여러 이름으로 부르던 말을 **공개 범위**(가시성·공개범위), **서브프로세스**(하위 프로세스·하위프로세스), **업무 체계**(프레임워크), **커버리지**(Coverage)로 맞췄다. 버전 상태 필은 한국어 화면에서도 영어(Pending·Approved·Published·Confirmed·Rejected·Expired)로 고정했다. 빈 값 "None", 홈·알림함의 영어 제목, 노드 위 워터마크는 그대로다.
