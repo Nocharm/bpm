@@ -22,6 +22,16 @@ describe("classifyFieldDiff", () => {
 });
 
 describe("splitTextDiff", () => {
+  it.each([
+    ["1h30m", "50m"],
+    ["45m", "20m"],
+    ["2400", "4800"],
+    ["0.8", "0.4"],
+    ["50,000", "₩55,000"],
+  ])("replaces numeric values as a whole: %s → %s", (before, after) => {
+    expect(splitTextDiff(before, after)).toEqual({ prefix: "", removedMid: before, addedMid: after, suffix: "" });
+  });
+
   it("isolates the changed middle with common prefix/suffix", () => {
     expect(splitTextDiff("고객 주문 접수", "고객 주문 발생")).toEqual({
       prefix: "고객 주문 ",

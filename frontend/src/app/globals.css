@@ -337,6 +337,13 @@ h1.text-body-strong,
 
 /* 버튼 기본 인터랙션 — 전역. 포인터 커서 + 클릭 시 살짝 눌림(tactile).
    hover 배경은 컴포넌트별 토큰(hover:bg-*) 유지. element 셀렉터로 specificity를 낮춰 Tailwind 유틸리티가 항상 우선. */
+/* 초점 테두리를 따로 정하지 않은 요소도 브라우저 기본 파랑 대신 테마색으로 */
+@layer base {
+  :focus-visible {
+    outline-color: var(--color-accent);
+  }
+}
+
 button:not(:disabled) {
   cursor: pointer;
 }

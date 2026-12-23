@@ -8,22 +8,19 @@
 
 import { useEffect, useState } from "react";
 import {
-  ArrowDownToLine,
-  ArrowUpFromLine,
-  Banknote,
   BriefcaseBusiness,
   Building2,
   Check,
-  Clock,
   FileText,
+  Flag,
   Link2,
+  LogIn,
+  LogOut,
   Monitor,
   Pencil,
-  Repeat,
+  Play,
   ShieldCheck,
-  Timer,
   User,
-  Users,
   Workflow,
   type LucideIcon,
 } from "lucide-react";
@@ -39,6 +36,7 @@ import {
 import { humanizeApiError } from "@/lib/api-errors";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DeptPill } from "@/components/dept-pill";
+import { PARAM_ICON } from "@/components/param-icons";
 import { ParamInput } from "@/components/param-input";
 import { PersonHoverCard } from "@/components/person-hover-card";
 import { SpFieldPopover } from "@/components/permissions/sp-field-popover";
@@ -239,18 +237,19 @@ export function SubprocessDesignationPanel({ mapId, onToast }: SubprocessDesigna
     { key: "role", icon: BriefcaseBusiness, label: t("field.assigneeRole"), value: str(detail.sp_assignee_role) },
     { key: "assignee", icon: User, label: t("field.assignee"), value: str(detail.sp_assignee) },
     { key: "system", icon: Monitor, label: t("field.system"), value: str(detail.sp_system), edit: "system" },
-    { key: "duration", icon: Clock, label: t("field.duration"), value: formatDurationHm(str(detail.sp_duration)), edit: "duration" },
-    { key: "touch", icon: Timer, label: t("field.touchTime"), value: formatDurationHm(str(detail.sp_touch_time)), edit: "touch_time" },
-    { key: "cost", icon: Banknote, label: t("field.costKrw"), value: costValue },
-    { key: "headcount", icon: Users, label: t("field.headcount"), value: str(detail.sp_headcount) },
+    { key: "duration", icon: PARAM_ICON.duration, label: t("field.duration"), value: formatDurationHm(str(detail.sp_duration)), edit: "duration" },
+    { key: "touch", icon: PARAM_ICON.touch_time, label: t("field.touchTime"), value: formatDurationHm(str(detail.sp_touch_time)), edit: "touch_time" },
+    { key: "cost", icon: PARAM_ICON.cost_krw, label: t("field.costKrw"), value: costValue },
+    { key: "headcount", icon: PARAM_ICON.headcount, label: t("field.headcount"), value: str(detail.sp_headcount) },
     // 연간 건수 대표값은 이 맵을 참조하는 SP 노드 행에서 입력 — 여기선 읽기 (design 2026-08-19 §1.2)
-    { key: "annual", icon: Repeat, label: t("field.annualCount"), value: str(detail.sp_annual_count) },
-    { key: "fte", icon: Users, label: t("field.fte"), value: str(detail.sp_fte) },
-    { key: "start", icon: ArrowUpFromLine, label: t("field.startCondition"), value: str(detail.sp_start_condition), wide: true, valueSize: "fine", edit: "start_condition" },
-    { key: "end", icon: ArrowDownToLine, label: t("field.endCondition"), value: str(detail.sp_end_condition), wide: true, valueSize: "fine", edit: "end_condition" },
-    { key: "input", icon: ArrowDownToLine, label: t("sp.input"), value: str(detail.sp_input), wide: true, valueSize: "fine" },
-    { key: "output", icon: ArrowUpFromLine, label: t("sp.output"), value: str(detail.sp_output), wide: true, valueSize: "fine" },
+    { key: "annual", icon: PARAM_ICON.annual_count, label: t("field.annualCount"), value: str(detail.sp_annual_count) },
+    // FTE·URL을 2칸으로 — 1칸이면 뒤의 2칸 타일이 밀려 줄 중간에 구멍이 난다
+    { key: "fte", icon: PARAM_ICON.fte, label: t("field.fte"), value: str(detail.sp_fte), wide: true },
     { key: "url", icon: Link2, label: t("field.url"), value: detail.sp_url ? (detail.sp_url_label || detail.sp_url) : "", wide: true, valueSize: "fine" },
+    { key: "start", icon: Play, label: t("field.startCondition"), value: str(detail.sp_start_condition), wide: true, valueSize: "fine", edit: "start_condition" },
+    { key: "end", icon: Flag, label: t("field.endCondition"), value: str(detail.sp_end_condition), wide: true, valueSize: "fine", edit: "end_condition" },
+    { key: "input", icon: LogIn, label: t("sp.input"), value: str(detail.sp_input), wide: true, valueSize: "fine" },
+    { key: "output", icon: LogOut, label: t("sp.output"), value: str(detail.sp_output), wide: true, valueSize: "fine" },
     { key: "description", icon: FileText, label: t("field.description"), value: str(detail.description), wide: true, valueSize: "fine" },
   ];
 

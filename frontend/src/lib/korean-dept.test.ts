@@ -7,6 +7,7 @@ import {
   buildExportIds,
   buildKoreanDeptByPath,
   buildOrgPathChain,
+  countSubtreeMembers,
   deriveDeptKoreanKeywords,
   formatDeptName,
   formatRosterName,
@@ -286,5 +287,17 @@ describe("buildKoreanDeptByPath", () => {
     const map = buildKoreanDeptByPath([], users);
     expect(map.get("HQ/TeamA")).toBe("관찰된에이팀");
     expect(map.has("HQ")).toBe(false); // 상위 조직은 관찰값으로 알 수 없다
+  });
+});
+
+describe("countSubtreeMembers", () => {
+  it("adds members of sub-departments to every ancestor", () => {
+    const counts = countSubtreeMembers([
+      user("a", ["Center", "Office", "Team"]),
+      user("b", ["Center", "Office"]),
+      user("c", ["Other"]),
+      user("d", []),
+    ]);
+    expect(Object.fromEntries(counts)).toEqual({ Center: 2, "Center/Office": 2, "Center/Office/Team": 1, Other: 1 });
   });
 });

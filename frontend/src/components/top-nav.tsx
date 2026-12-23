@@ -94,7 +94,7 @@ function NavMeasureRow({
               <span key={tab.href} className="inline-flex items-center justify-center rounded-xs px-2.5 py-1">
                 <Icon size={14} strokeWidth={1.5} />
                 {(stage === 0 || active) && <span className="ml-1 max-w-28">{t(tab.labelKey)}</span>}
-                {tab.href === "/inbox" && <span className="inline-block h-4 min-w-[1.125rem]" />}
+                {tab.href === "/inbox" && <span className="ml-1 inline-block h-4 min-w-[1.125rem]" />}
               </span>
             );
           })}

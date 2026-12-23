@@ -4,7 +4,7 @@
 
 > 생성 파일 — 손으로 고치지 말고 `node scripts/build-component-catalog.mjs`(frontend/)로 재생성한다. 컴포넌트를 추가·이동·삭제하거나 사용처가 바뀌면 같은 커밋에서 재생성. `--check`는 최신 여부만 검사. 역할 열이 비어 있으면 그 파일에 머리 주석(한 줄 역할 설명)이 없다는 뜻 — 주석을 채운다.
 
-총 331개 · 2026-12-14 기준
+총 331개 · 2026-12-23 기준
 
 ## components/
 
@@ -123,7 +123,7 @@
 | `notification-bell.tsx` | `NotificationBell` | 인앱 알림 벨 | `components/top-nav.tsx` |
 | `org-info-modal.tsx` | `OrgInfoModal` | 조직 정보 모달 | `components/dept-pill.tsx`, `components/maps/map-detail-card.tsx`, `components/permissions/collaborators-panel.tsx`, `components/process-library-panel.tsx` |
 | `pagination.tsx` | `Pagination` | 간단 페이지네이션 | `app/feedback/page.tsx`, `components/notices/notices-manage-panel.tsx`, `components/ref-audit/ref-card-section.tsx`, `components/run/run-list-modal.tsx` |
-| `param-icons.ts` | - | 수행 지표(Metrics) 아이콘 단일 소스 | `app/maps/[mapId]/compare/page.tsx`, `components/export-column-picker.tsx`, `components/group-bulk-modal.tsx`, `components/maps/map-detail-sp-section.tsx`, `components/node-metrics-card.tsx`, `components/node-summary-modal.tsx`, `components/permissions/subprocess-designation-modal.tsx`, `components/process-node.tsx`, `components/subprocess-inspector-card.tsx`, `components/subprocess-preview-peek.tsx`, `components/subprocess-usage-tab.tsx` |
+| `param-icons.ts` | - | 수행 지표(Metrics) 아이콘 단일 소스 | `app/maps/[mapId]/compare/page.tsx`, `components/export-column-picker.tsx`, `components/group-bulk-modal.tsx`, `components/maps/map-detail-sp-section.tsx`, `components/node-metrics-card.tsx`, `components/node-summary-modal.tsx`, `components/permissions/subprocess-designation-modal.tsx`, `components/permissions/subprocess-designation-panel.tsx`, `components/process-node.tsx`, `components/subprocess-inspector-card.tsx`, `components/subprocess-preview-peek.tsx`, `components/subprocess-usage-tab.tsx` |
 | `param-input.tsx` | `ParamInput` | 숫자 파라미터 공용 입력 | `components/group-bulk-modal.tsx`, `components/interview/params-table-dialog.tsx`, `components/node-metrics-card.tsx`, `components/node-summary-modal.tsx`, `components/permissions/subprocess-designation-modal.tsx`, `components/permissions/subprocess-designation-panel.tsx` |
 | `person-hover-card.tsx` | `PersonHoverCard`, `PersonInfoPopup` | 인물 카드 | `app/inbox/page.tsx`, `components/approval-panel.tsx`, `components/assignee-pills.tsx`, `components/maps/framework-drill.tsx`, `components/maps/map-card.tsx`, `components/maps/map-detail-card.tsx`, `components/maps/version-timeline.tsx`, `components/org-info-modal.tsx`, `components/permissions/collaborators-panel.tsx`, `components/permissions/subprocess-designation-panel.tsx`, `components/permissions/versions-publish-panel.tsx` |
 | `png-export-modal.tsx` | `PngExportModal` | PNG 내보내기 옵션 창 | `app/maps/[mapId]/page.tsx` |

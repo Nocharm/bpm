@@ -11554,7 +11554,7 @@ function MapEditor({ mapId }: { mapId: number }) {
                     // R5a NEW 노드 속성 폼 — 제목/유형(읽기전용)/색상/BPM 속성 카드 (목업 inspector-properties-node).
                     // 설명·end/subprocess 특수필드는 비교기간 OLD에 유지(후속 이관). 핸들러 재사용.
                     <div className="flex flex-col gap-3">
-                      <h2 className="text-caption-title text-ink-secondary">{t("editor.nodeEdit")}</h2>
+                      <h2 className="text-caption-title text-ink-secondary">{t(readOnly ? "inspector.nodeInfo" : "editor.nodeEdit")}</h2>
                       {/* subprocess 노드 — 연결 맵 배너(이름·열기·지정/추종 상태) + 연결 버전 선택을 맨 위로.
                           아래 카드들은 일반 노드와 같은 모양이라 SP라는 표시가 패널에 없었다 (사용자 결정 2026-10-21) */}
                       {selectedNode.data.nodeType === "subprocess" && (
@@ -11592,7 +11592,8 @@ function MapEditor({ mapId }: { mapId: number }) {
                       <div>
                         <label className="mb-1 block text-fine text-ink-tertiary">{t("field.title")}</label>
                         <textarea
-                          className="w-full resize-none rounded-sm border border-hairline px-2 py-1.5 text-caption"
+                          // 잠긴 칸은 아래 설명 칸과 같은 회색 면 — 입력칸처럼 보이면 눌러 봐야 읽기 전용인 줄 안다
+                          className="w-full resize-none rounded-sm border border-hairline px-2 py-1.5 text-caption disabled:border-transparent disabled:bg-surface-alt disabled:text-ink-secondary"
                           value={selectedNode.data.label}
                           rows={Math.min(5, selectedNode.data.label.split("\n").length)}
                           // subprocess 타이틀은 링크된 맵 이름 고정 — 편집 차단 (F5)
@@ -11618,7 +11619,7 @@ function MapEditor({ mapId }: { mapId: number }) {
                             requestAnimationFrame(() => el.setSelectionRange(caret, caret));
                           }}
                         />
-                        <NewlineHint />
+                        {!readOnly && selectedNode.data.nodeType !== "subprocess" && <NewlineHint />}
                       </div>
                       {/* 설명 — 인스펙터는 읽기전용(회색, 내용만). 호버 시 편집 아이콘, 더블클릭/아이콘으로
                           편집 모달을 열어 설명에 자동 포커스 (사용자 결정 2026-08-20).
@@ -12000,8 +12001,9 @@ function MapEditor({ mapId }: { mapId: number }) {
                           />
                         )}
                       {/* 코멘트 — 노드별, 하단 배치(읽기전용에서도 작성 가능). 활동 탭 통합은 R5d */}
-                      <details open data-acc className="rounded-md border border-hairline px-3 py-2">
-                        <summary className="cursor-pointer text-fine font-semibold text-ink">
+                      <details open data-acc className="group rounded-md border border-hairline px-3 py-2">
+                        <summary className="flex cursor-pointer list-none items-center gap-1 text-fine font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                          <ChevronRight size={12} strokeWidth={1.5} className="transition-transform group-open:rotate-90" />
                           {t("editor.comments")}
                           {selectedComments.some((comment) => !comment.resolved) &&
                             ` (${t("editor.unresolvedCount", { n: selectedComments.filter((comment) => !comment.resolved).length })})`}
@@ -12025,7 +12027,7 @@ function MapEditor({ mapId }: { mapId: number }) {
                           <span className="flex h-6 w-6 items-center justify-center rounded-sm bg-accent-tint text-accent">
                             <ArrowRight size={14} strokeWidth={1.5} />
                           </span>
-                          {t("inspector.edgeEdit")}
+                          {t(readOnly ? "inspector.edgeInfo" : "inspector.edgeEdit")}
                         </h2>
                         <button
                           type="button"
@@ -12100,7 +12102,7 @@ function MapEditor({ mapId }: { mapId: number }) {
                         <label className="mb-1 block text-fine text-ink-tertiary">{t("inspector.label")}</label>
                         <textarea
                           data-id="inspector-edge-label"
-                          className="w-full resize-none rounded-sm border border-hairline px-2 py-1.5 text-caption placeholder:text-ink-tertiary"
+                          className="w-full resize-none rounded-sm border border-hairline px-2 py-1.5 text-caption placeholder:text-ink-tertiary disabled:border-transparent disabled:bg-surface-alt disabled:text-ink-secondary"
                           placeholder={selectedEdgeMirrorTitle ?? undefined}
                           value={typeof selectedEdge.label === "string" ? selectedEdge.label : ""}
                           rows={Math.min(
@@ -12127,7 +12129,7 @@ function MapEditor({ mapId }: { mapId: number }) {
                             requestAnimationFrame(() => el.setSelectionRange(caret, caret));
                           }}
                         />
-                        <NewlineHint />
+                        {!readOnly && <NewlineHint />}
                       </div>
                       <div>
                         <label className="mb-1 block text-fine text-ink-tertiary">{t("inspector.connStyle")}</label>

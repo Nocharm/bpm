@@ -121,7 +121,7 @@ export function AiChatSettingsPanel({ onToast }: AiChatSettingsPanelProps) {
           </span>
           <div className="min-w-0 flex-1">
             <div className="text-caption-title text-ink">{t("aiAccess.title")}</div>
-            <div className="text-fine text-ink-tertiary">
+            <div className="text-fine leading-snug text-ink-tertiary">
               {t("aiAccess.description")}
             </div>
           </div>
@@ -160,7 +160,7 @@ export function AiChatSettingsPanel({ onToast }: AiChatSettingsPanelProps) {
           </span>
           <div className="min-w-0">
             <div className="text-caption-title text-ink">{t("aiLog.limitsTitle")}</div>
-            <div className="text-fine text-ink-tertiary">{t("aiLog.limitsDesc")}</div>
+            <div className="text-fine leading-snug text-ink-tertiary">{t("aiLog.limitsDesc")}</div>
           </div>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-2">
@@ -200,7 +200,7 @@ export function AiChatSettingsPanel({ onToast }: AiChatSettingsPanelProps) {
       </div>
 
       {appSettings?.updated_at && (
-        <p className="mt-2 text-fine text-ink-tertiary">
+        <p className="mt-2 text-fine leading-snug text-ink-tertiary">
           {t("aiLog.updatedBy", {
             by: appSettings.updated_by ?? "-",
             at: formatKst(appSettings.updated_at),
@@ -214,7 +214,7 @@ export function AiChatSettingsPanel({ onToast }: AiChatSettingsPanelProps) {
           <Lightbulb size={15} strokeWidth={1.5} className="text-accent" />
           {t("aiLog.tipsTitle")}
         </h3>
-        <p className="mt-1 text-fine text-ink-tertiary">{t("aiLog.tipsDesc")}</p>
+        <p className="mt-1 text-fine leading-snug text-ink-tertiary">{t("aiLog.tipsDesc")}</p>
         <textarea
           data-id="ai-tips-editor"
           value={tipsDraft}

@@ -215,7 +215,7 @@ export function AccessSidebar({ onToast, onCoverageChange }: AccessSidebarProps)
           </div>
         ) : tab === "access" ? (
           <div className="flex flex-col gap-3">
-            <p className="text-fine text-canvas/60">{t("dashboard.accessDesc")}</p>
+            <p className="text-fine leading-snug text-canvas/60">{t("dashboard.accessDesc")}</p>
 
             <div className="flex gap-1">
               {PRINCIPAL_TABS.map((entry) => (
@@ -244,7 +244,7 @@ export function AccessSidebar({ onToast, onCoverageChange }: AccessSidebarProps)
             />
 
             {permissions.length === 0 ? (
-              <p className="text-fine text-canvas/60">{t("dashboard.accessEmpty")}</p>
+              <p className="text-fine leading-snug text-canvas/60">{t("dashboard.accessEmpty")}</p>
             ) : (
               <ul className="flex flex-col gap-1">
                 {permissions.map((row) => (
@@ -277,7 +277,7 @@ export function AccessSidebar({ onToast, onCoverageChange }: AccessSidebarProps)
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            <p className="text-fine text-canvas/60">{t("dashboard.coverageDesc")}</p>
+            <p className="text-fine leading-snug text-canvas/60">{t("dashboard.coverageDesc")}</p>
 
             <SearchSelect
               value=""

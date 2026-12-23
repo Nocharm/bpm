@@ -28,7 +28,7 @@ interface CatalogsPanelProps {
 }
 
 const INPUT_CLASS =
-  "min-w-0 rounded-sm border border-hairline bg-surface px-3 py-1 text-caption text-ink outline-none placeholder:italic placeholder:text-ink-tertiary focus:border-accent";
+  "min-w-0 rounded-sm border border-hairline bg-surface px-3 py-1 text-caption text-ink outline-none placeholder:text-ink-tertiary focus:border-accent";
 const SECONDARY_BUTTON =
   "inline-flex shrink-0 items-center gap-1 rounded-sm border border-hairline px-2 py-1.5 text-caption text-ink hover:bg-surface-alt disabled:opacity-40";
 const ALIAS_BUTTON =

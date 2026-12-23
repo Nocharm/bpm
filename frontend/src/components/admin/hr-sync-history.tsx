@@ -57,7 +57,7 @@ export function HrSyncHistory() {
   return (
     <div data-id="hr-sync-history" className="mt-4 border-t border-hairline pt-3">
       <h4 className="text-fine font-semibold text-ink-tertiary">{t("batch.hr.history")}</h4>
-      <p className="mt-0.5 text-fine text-ink-muted">{t("batch.hr.historyHint")}</p>
+      <p className="mt-0.5 text-fine leading-snug text-ink-muted">{t("batch.hr.historyHint")}</p>
       {failed ? (
         <p data-id="hr-sync-history-error" className="mt-2 text-fine text-error">
           {t("batch.loadFailed")}

@@ -272,9 +272,9 @@ function TileBody({ dataId, icon, label, value, unit, sub, hot, warn, hint, pres
   } ${onClick ? "hover:border-accent-tint-border hover:shadow-sm" : "cursor-default"}`;
   const inner = (
     <>
-      <span className="inline-flex items-center gap-1.5 truncate text-fine text-ink-tertiary">
+      <span className="flex items-center gap-1.5 text-fine text-ink-tertiary [&>svg]:shrink-0">
         {icon}
-        {label}
+        <span className="min-w-0 truncate" title={label}>{label}</span>
       </span>
       <span className={`text-tagline tabular-nums ${zero ? "font-light text-ink-muted" : hot ? "text-accent-elevated" : "text-ink"}`}>
         {value}

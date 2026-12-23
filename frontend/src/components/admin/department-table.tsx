@@ -16,7 +16,7 @@ import {
 import { humanizeApiError } from "@/lib/api-errors";
 import { buildDeptPathTree } from "@/lib/dept-path-tree";
 import { useI18n } from "@/lib/i18n";
-import { formatRosterName, getDeptMembers } from "@/lib/korean-dept";
+import { countSubtreeMembers, formatRosterName, getDeptMembers } from "@/lib/korean-dept";
 import { useInfiniteSlice } from "@/lib/use-infinite-slice";
 import { ADMIN_HEAD_ROW, ADMIN_ROW, ADMIN_TD, ADMIN_TH, TableCard } from "./admin-table";
 import { ExportCsvButton } from "./export-csv-button";
@@ -30,7 +30,7 @@ const ROSTER_MARGIN = 8; // 뷰포트 가장자리 최소 여백 (search-select.
 
 /**
  * 인원수 호버 명단 툴팁 — 이름 필(언어 토글 연동), 25행 청킹.
- * `dept-table-scroll`(max-h-[60vh] overflow-y-auto)이 클립 컨테이너가 되어 하단 행에서
+ * 설정 본문(overflow-y-auto)이 클립 컨테이너가 되어 하단 행에서
  * absolute 배치가 잘리므로 body 포털 + fixed 좌표로 렌더(search-select.tsx 패턴 참고).
  * 포털이라 트리거↔패널이 DOM상 남남 — pt-1 브리지(gap 없는 시각적 여백)는 유지하되,
  * 호버 연속성은 짧은 닫기 지연(cancel-on-enter)으로 보장. 스크롤 중 위치는 재계산하지
@@ -175,6 +175,9 @@ export function DepartmentTable() {
     [adminPaths, adminKorean, dirDepts, collapsed],
   );
 
+  // 상위 부서는 직속 인원이 대개 0이라 하위까지 더한 수를 같이 보인다
+  const subtotals = useMemo(() => countSubtreeMembers(users), [users]);
+
   // CSV는 접힘 상태와 무관하게 전체 트리 — 빈 Set으로 전 행 평탄화
   const getExportRows = (): string[][] => {
     const full = flattenDeptRows(adminPaths, adminKorean, dirDepts, new Set());
@@ -209,7 +212,7 @@ export function DepartmentTable() {
         }
       />
 
-      <div className="max-h-[60vh] overflow-y-auto" data-id="dept-table-scroll">
+      <div data-id="dept-table">
         <TableCard>
           <thead>
             <tr className={ADMIN_HEAD_ROW}>
@@ -258,6 +261,11 @@ export function DepartmentTable() {
                   <td className={ADMIN_TD} data-id="dept-kr-cell">{row.koreanName}</td>
                   <td className={ADMIN_TD}>
                     <RosterHover members={members} count={members.length} />
+                    {row.hasChildren && (
+                      <span className="ml-2 text-fine text-ink-tertiary">
+                        {t("perm.sysadmin.deptSubtotal", { n: subtotals.get(row.path) ?? 0 })}
+                      </span>
+                    )}
                   </td>
                 </tr>
               );

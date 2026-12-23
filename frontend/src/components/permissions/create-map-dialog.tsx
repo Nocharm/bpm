@@ -648,7 +648,7 @@ export function CreateMapDialog({ onClose, onCreated, csv, initialName, onCreate
           <input
             type="text"
             data-id="create-map-name"
-            className="rounded-sm border border-hairline bg-surface px-3 py-1.5 text-body text-ink outline-none placeholder:text-ink-tertiary focus:border-accent"
+            className="rounded-sm border border-hairline bg-surface px-3 py-1.5 text-caption text-ink outline-none placeholder:text-ink-tertiary focus:border-accent"
             placeholder={t("perm.createDialog.namePlaceholder")}
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -706,7 +706,7 @@ export function CreateMapDialog({ onClose, onCreated, csv, initialName, onCreate
             </label>
             <textarea
               data-id="create-map-description"
-              className="min-h-[4rem] resize-y rounded-sm border border-hairline bg-surface px-3 py-1.5 text-body text-ink outline-none placeholder:text-ink-tertiary focus:border-accent"
+              className="min-h-[4rem] resize-y rounded-sm border border-hairline bg-surface px-3 py-1.5 text-caption text-ink outline-none placeholder:text-ink-tertiary focus:border-accent"
               placeholder={t("perm.createDialog.descriptionPlaceholder")}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -1071,9 +1071,9 @@ export function CreateMapDialog({ onClose, onCreated, csv, initialName, onCreate
               onCancel={() => setPendingPick(null)}
             />
           )}
-          {/* 추가된 협업자 목록 — 높이 고정(~3.5행)·내부 스크롤로 모달 크기 불변(추가해도 안 늘어남) /
-              fixed ~3.5-row scroll area so the modal stays the same size as collaborators stack. */}
-          <ul className="scroll-soft flex h-[7.5rem] flex-col gap-1">
+          {/* 추가된 협업자 목록 — 높이 고정(~2.5행)·내부 스크롤로 모달 크기 불변(추가해도 안 늘어남) /
+              fixed ~2.5-row scroll area so the modal stays the same size as collaborators stack. */}
+          <ul className="scroll-soft flex h-20 flex-col gap-1">
               {owningDept && (
                 <li
                   data-id="owning-dept-locked-row"

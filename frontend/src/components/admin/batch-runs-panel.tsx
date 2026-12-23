@@ -218,12 +218,12 @@ export function BatchRunsPanel() {
                     {t("batch.backup.files")}
                   </h4>
                   {backupNotice && (
-                    <p data-id="backup-notice" className="mt-1.5 text-fine text-accent">
+                    <p data-id="backup-notice" className="mt-1.5 text-fine leading-snug text-accent">
                       {backupNotice}
                     </p>
                   )}
                   {backupError && (
-                    <p data-id="backup-error" className="mt-1.5 text-fine text-error">
+                    <p data-id="backup-error" className="mt-1.5 text-fine leading-snug text-error">
                       {backupError}
                     </p>
                   )}

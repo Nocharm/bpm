@@ -543,15 +543,17 @@ function NodeConditionCaption({
   const { displayFields } = useNodeActions();
   const { t } = useI18n();
   const nodeId = useNodeId();
-  // 위쪽 변으로 드나드는 연결선이 있으면 시작 캡션을 그 진입점(가운데)에서 비킨다(사용자 결정 2026-10-14)
-  const hasTopEdge = useStore((state) =>
-    side === "start" && nodeId !== null
-      ? state.edges.some(
-          (edge) =>
-            (edge.target === nodeId && sideFromHandleId(edge.targetHandle, "left") === "top") ||
-            (edge.source === nodeId && sideFromHandleId(edge.sourceHandle, "right") === "top"),
-        )
-      : false,
+  // 캡션이 놓인 변(시작=위·종료=아래)으로 드나드는 연결선이 있으면 그 진입점(가운데)에서 비킨다
+  // (사용자 결정 시작 2026-10-14 · 종료 2026-12-23)
+  const captionSide = side === "start" ? "top" : "bottom";
+  const hasCrossingEdge = useStore(
+    (state) =>
+      nodeId !== null &&
+      state.edges.some(
+        (edge) =>
+          (edge.target === nodeId && sideFromHandleId(edge.targetHandle, "left") === captionSide) ||
+          (edge.source === nodeId && sideFromHandleId(edge.sourceHandle, "right") === captionSide),
+      ),
   );
   const caption = getConditionCaption(data, side, displayFields);
   if (caption === null) return null;
@@ -575,18 +577,28 @@ function NodeConditionCaption({
       <span
         data-id={`node-condition-${side}`}
         data-diff={tint ? "true" : undefined}
-        // 배경 없이 글자 헤일로(.bpm-node-caption)로 가독성 — 비교 화면 diff 틴트만 칸을 칠한다
+        // 배경 없이 글자 헤일로(.bpm-node-caption)로 가독성 — 비교 화면 diff 틴트만 칸을 칠한다. 노드 밖이라
+        // 반투명이면 연결선이 비쳐서 불투명 바탕을 쓰고(사용자 결정 2026-12-23), 헤일로는 바탕 위에서 번지므로 끈다
         className={`bpm-node-caption flex min-w-0 max-w-full items-center gap-1 whitespace-nowrap text-xs leading-4 ${
-          tint ? `rounded-xs px-1 ${tint.bg}` : ""
+          tint ? "rounded-xs px-1" : ""
         }`}
+        style={tint ? { background: tint.solidBg, textShadow: "none" } : undefined}
       >
         <Icon size={12} strokeWidth={1.5} className={`shrink-0 ${tint?.icon ?? ""}`} />
         <span className={`min-w-0 truncate ${caption.removed ? "text-removed line-through" : ""}`}>{caption.text}</span>
       </span>
     </HoverTip>
   );
-  // inline(분기 아래) — 마름모 꼭짓점 핸들과 떨어지게 위로 6px 띄운다
+  // inline(분기 아래) — 마름모 꼭짓점 핸들과 떨어지게 위로 6px 띄운다. 아래 꼭짓점에 연결선이 있으면
+  // 한 줄 높이(h-4)만 남기고 왼쪽으로 비킨다(아래 블록의 자리는 그대로)
   if (placement === "inline") {
+    if (hasCrossingEdge) {
+      return (
+        <div className="relative mt-1.5 h-4 self-stretch">
+          <div className="absolute right-1/2 top-0 mr-3 flex w-max max-w-40 justify-end">{body}</div>
+        </div>
+      );
+    }
     return <div className="mt-1.5 flex max-w-full justify-center">{body}</div>;
   }
   // 분기 마름모 위 — 가운데 꼭짓점으로 연결선이 들어오면 왼쪽으로 비켜 오른쪽 끝을 꼭짓점 앞에서 끊는다
@@ -594,7 +606,7 @@ function NodeConditionCaption({
     return (
       <div
         className={
-          hasTopEdge
+          hasCrossingEdge
             ? "absolute bottom-full right-1/2 mb-2 mr-3 flex w-max max-w-40 justify-end"
             : "absolute bottom-full left-1/2 mb-2 flex w-max max-w-44 -translate-x-1/2 justify-center"
         }
@@ -604,18 +616,21 @@ function NodeConditionCaption({
     );
   }
   // 좌우 12px 들여 코너 배지(코멘트·URL)와 덜 겹치게. 비교 화면 좌상단 diff 배지(변경·추가·삭제)가 있으면 그 위로 올려
-  // 다른 노드와 같은 왼쪽 위치를 지킨다. 위쪽 변 연결선이 있으면 왼쪽 절반만 쓴다.
+  // 다른 노드와 같은 왼쪽 위치를 지킨다. 그 변에 연결선이 있으면 왼쪽 절반만 쓴다.
   // 아래 캡션은 액션 바가 실측하도록 below-extension
   return side === "start" ? (
     <div
-      className={`absolute bottom-full left-3 flex ${hasTopEdge ? "right-1/2 mr-2" : "right-3"} ${
+      className={`absolute bottom-full left-3 flex ${hasCrossingEdge ? "right-1/2 mr-2" : "right-3"} ${
         data.diffStatus ? "mb-[13px]" : "mb-[3px]"
       }`}
     >
       {body}
     </div>
   ) : (
-    <div data-id="node-below-extension" className="absolute left-3 right-3 top-full mt-[3px] flex">
+    <div
+      data-id="node-below-extension"
+      className={`absolute left-3 top-full mt-[3px] flex ${hasCrossingEdge ? "right-1/2 mr-2" : "right-3"}`}
+    >
       {body}
     </div>
   );
@@ -1075,12 +1090,14 @@ function DiffBadge({ status, className = "-top-2.5 left-2.5" }: { status: DiffSt
 const CHANGED_PILL_BG = "color-mix(in srgb, var(--color-diff-changed) 12%, white)";
 
 // 비교뷰 변경 힌트 — 바뀐 필드의 아이콘 색·배경 틴트(added/removed/changed 상태색). 에디터(diffFieldStatus 없음)는 무색.
-const DIFF_TINT: Record<FieldDiffStatus, { icon: string; bg: string }> = {
-  added: { icon: "text-added", bg: "bg-added/10" },
-  removed: { icon: "text-removed", bg: "bg-removed/10" },
-  changed: { icon: "text-diff-changed", bg: "bg-diff-changed/10" },
+// bg는 노드 안(흰 바탕) 줄용 반투명, solidBg는 노드 밖 캡션용 불투명(CHANGED_PILL_BG와 같은 농도).
+type DiffTint = { icon: string; bg: string; solidBg: string };
+const DIFF_TINT: Record<FieldDiffStatus, DiffTint> = {
+  added: { icon: "text-added", bg: "bg-added/10", solidBg: "color-mix(in srgb, var(--color-added) 12%, white)" },
+  removed: { icon: "text-removed", bg: "bg-removed/10", solidBg: "color-mix(in srgb, var(--color-removed) 12%, white)" },
+  changed: { icon: "text-diff-changed", bg: "bg-diff-changed/10", solidBg: CHANGED_PILL_BG },
 };
-function getDiffTint(data: AppNode["data"], ...fields: string[]): { icon: string; bg: string } | null {
+function getDiffTint(data: AppNode["data"], ...fields: string[]): DiffTint | null {
   for (const field of fields) {
     const status = data.diffFieldStatus?.[field];
     if (status) return DIFF_TINT[status];

@@ -536,14 +536,14 @@ async def list_approval_requests(
 )
 async def list_pending_approval_requests(
     session: AsyncSession = Depends(get_session),
-) -> list[ApprovalRequest]:
+) -> list[ApprovalRequestOut]:
     """교차맵 대기 승인 요청 — sysadmin 전역 큐(권한 하향·가시성 변경). pending 만, 최신순.
 
     맵별 목록(/maps/{id}/approval-requests)과 달리 모든 맵을 가로질러 sysadmin 콘솔 승인 큐를 채운다.
     동봉 가시성 행은 제외 — decide 가 409라 큐에 노출하면 죽은 버튼만 남는다.
     """
-    rows = await session.scalars(
-        select(ApprovalRequest)
+    rows = await session.execute(
+        select(ApprovalRequest, ProcessMap.name)
         .join(ProcessMap, ProcessMap.id == ApprovalRequest.map_id)
         .where(
             ApprovalRequest.status == "pending",
@@ -552,8 +552,8 @@ async def list_pending_approval_requests(
         .order_by(ApprovalRequest.created_at.desc())
     )
     return [
-        r
-        for r in rows.all()
+        ApprovalRequestOut.model_validate(r).model_copy(update={"map_name": map_name})
+        for r, map_name in rows.all()
         if not (r.kind == "visibility_change" and r.payload.get("version_id") is not None)
     ]
 

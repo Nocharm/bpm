@@ -251,7 +251,7 @@ export default function SettingsPage() {
 
       <div className="flex h-full">
         {/* 좌측 세로 탭 레일 — 카테고리별 스페이서로 구분 / Left tab rail, categories spaced */}
-        <aside className="flex w-52 shrink-0 flex-col border-r border-hairline bg-surface p-3">
+        <aside className="scroll-soft flex w-52 shrink-0 flex-col border-r border-hairline bg-surface p-3">
           <h1 className="px-3 pb-3 text-body-strong text-ink">{t("nav.settings")}</h1>
           {visibleCategories.map((cat) => (
             <Fragment key={cat.labelKey + cat.access}>
@@ -263,7 +263,7 @@ export default function SettingsPage() {
                   key={tab.id}
                   type="button"
                   data-id={`settings-tab-${tab.id}`}
-                  className={`flex items-center rounded-sm px-3 py-1.5 text-left text-caption transition-colors ${
+                  className={`flex shrink-0 items-center rounded-sm px-3 py-1.5 text-left text-caption transition-colors ${
                     current === tab.id
                       ? "bg-accent-tint text-accent"
                       : "text-ink-tertiary hover:bg-surface-alt hover:text-ink"

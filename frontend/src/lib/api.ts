@@ -1295,6 +1295,7 @@ export interface ApprovalRequest {
   decided_at: string | null;
   decision_reason: string | null;
   created_at: string;
+  map_name?: string | null; // 전역 승인 큐 응답에만 있다
 }
 
 export function listMapPermissions(mapId: number): Promise<MapPermission[]> {

@@ -293,7 +293,7 @@ export function ApprovalQueue({ onToast, onCountChange }: Props) {
         <>
           <Pill>
             <MapIcon size={11} strokeWidth={1.5} />
-            {t("perm.sysadmin.mapLabel")} {item.req.map_id}
+            {item.req.map_name ?? `${t("perm.sysadmin.mapLabel")} ${item.req.map_id}`}
           </Pill>
           {note && <span className="truncate text-caption text-ink-secondary">{note}</span>}
         </>
@@ -323,7 +323,7 @@ export function ApprovalQueue({ onToast, onCountChange }: Props) {
     return (
       <Pill>
         <MapIcon size={11} strokeWidth={1.5} />
-        {t("perm.sysadmin.mapLabel")} {item.req.map_id}
+        {item.req.map_name ?? `${t("perm.sysadmin.mapLabel")} ${item.req.map_id}`}
       </Pill>
     );
   }

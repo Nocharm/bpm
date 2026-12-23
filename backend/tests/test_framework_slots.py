@@ -816,7 +816,9 @@ def test_inbox_and_detail_expose_slot_decision_rights(client: TestClient, enforc
     act_as("fws.nobody")
     assert not [it for it in client.get("/api/inbox/approvals").json() if it.get("id") == req_id]
     act_as(SYSADMIN)
-    assert any(r["id"] == req_id for r in client.get("/api/approval-requests").json())
+    queued = next(r for r in client.get("/api/approval-requests").json() if r["id"] == req_id)
+    # 전역 큐는 맵 화면 밖이라 이름을 함께 준다(번호만으로는 무엇을 승인하는지 알 수 없다)
+    assert queued["map_name"] == client.get(f"/api/maps/{queued['map_id']}").json()["name"]
     sys_mine = [
         it for it in client.get("/api/inbox/approvals").json()
         if it["kind"] == "approval_request" and it["id"] == req_id

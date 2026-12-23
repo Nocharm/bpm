@@ -120,10 +120,12 @@ export function FeedbackSidePanel({
       <aside
         role="dialog"
         aria-label={t("feedback.panelTitle")}
+        // 닫혀도 DOM에 남는 서랍 — Tab이 화면 밖 버튼으로 가지 않게 막고, 그림자는 열렸을 때만(닫힌 채면 화면 오른쪽 끝에 번진다)
+        inert={!open}
         className={
           "fixed right-0 top-0 z-[1300] flex h-full w-96 flex-col border-l border-hairline " +
-          "bg-surface shadow-lg transition-transform duration-350 ease-spring " +
-          (open ? "translate-x-0" : "translate-x-full")
+          "bg-surface transition-transform duration-350 ease-spring " +
+          (open ? "translate-x-0 shadow-lg" : "translate-x-full")
         }
       >
         <header className="flex items-start justify-between border-b border-hairline px-4 py-3">

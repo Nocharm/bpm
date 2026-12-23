@@ -12,6 +12,18 @@ export function getDeptMembers(users: AdminUser[], orgLevels: string[]): AdminUs
   return users.filter((u) => u.org_levels.join("/") === path);
 }
 
+/** 부서 경로별 인원 — 하위 부서까지 더한 수. 직원 한 명을 자기 경로의 모든 상위 경로에 센다. */
+export function countSubtreeMembers(users: Pick<AdminUser, "org_levels">[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const user of users) {
+    for (let depth = 1; depth <= user.org_levels.length; depth += 1) {
+      const path = user.org_levels.slice(0, depth).join("/");
+      counts.set(path, (counts.get(path) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
 /** 명단 필 표기 — 언어 토글 연동: ko는 한글(영문), en은 영문(한글). 없는 쪽은 생략. */
 export function formatRosterName(
   user: Pick<AdminUser, "name" | "korean_name">,

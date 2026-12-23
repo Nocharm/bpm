@@ -122,10 +122,11 @@ export function LinkPreviewPanel({
         role="dialog"
         aria-label={t("linkPreview.title")}
         data-id="link-preview-panel"
+        inert={!open} // 닫힌 채 화면 밖에 남는 서랍 — feedback-side-panel과 같은 규칙
         className={
           "fixed right-0 top-0 z-[1110] flex h-full w-[520px] flex-col border-l border-hairline " +
-          "bg-surface shadow-lg transition-transform duration-350 ease-spring " +
-          (open ? "translate-x-0" : "translate-x-full")
+          "bg-surface transition-transform duration-350 ease-spring " +
+          (open ? "translate-x-0 shadow-lg" : "translate-x-full")
         }
       >
         {/* 로딩 진행 바 — 패널 최상단 3px, 액센트 그라데이션 */}

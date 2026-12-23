@@ -121,7 +121,7 @@ export function MapNameDropdown({
             <div className="px-2 pb-2">
               <input
                 ref={searchRef}
-                className="w-full rounded-sm border border-hairline px-2 py-1.5 text-caption"
+                className="w-full rounded-sm border border-hairline px-2 py-1.5 text-caption outline-none placeholder:text-ink-tertiary focus:border-accent"
                 placeholder={t("editor.loadOtherMap")}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}

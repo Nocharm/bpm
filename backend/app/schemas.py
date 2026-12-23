@@ -287,6 +287,8 @@ class ApprovalRequestOut(BaseModel):
     decided_at: datetime | None
     decision_reason: str | None = None
     created_at: datetime
+    # 전역 큐(GET /approval-requests)만 채운다 — 맵 화면 밖이라 이름이 없으면 무엇을 승인하는지 알 수 없다
+    map_name: str | None = None
 
 
 def _normalize_comment(value: str | None) -> str | None:

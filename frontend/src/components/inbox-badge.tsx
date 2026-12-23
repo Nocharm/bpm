@@ -34,7 +34,7 @@ export function InboxBadge() {
   return (
     <span
       data-id="nav-inbox-badge"
-      className="inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-accent px-1 text-fine leading-4 text-on-accent"
+      className="ml-1 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-accent px-1 text-fine leading-4 text-on-accent"
     >
       {count}
     </span>

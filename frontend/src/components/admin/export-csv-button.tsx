@@ -24,7 +24,7 @@ export function ExportCsvButton({ dataId, nameParts, getRows, disabled }: Export
       type="button"
       data-id={dataId}
       disabled={disabled}
-      className="inline-flex items-center gap-1 rounded-sm border border-hairline px-2 py-1 text-fine text-ink hover:bg-surface-alt disabled:opacity-50"
+      className="inline-flex items-center gap-1 rounded-sm border border-hairline px-2.5 py-1.5 text-caption text-ink hover:bg-surface-alt disabled:opacity-50"
       onClick={() => downloadCsv(buildDownloadName(nameParts, "csv"), buildCsv(getRows()))}
     >
       <Download size={14} strokeWidth={1.5} />
