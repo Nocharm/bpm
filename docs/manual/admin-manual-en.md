@@ -144,7 +144,7 @@ Each entry shows the requester and context; decide with Approve / Reject (this q
 
 **Settings → Directory → Departments** shows the **departments table**, the org basis (the old dept_info is gone). The org chart and department-path resolution are both based on this table.
 
-- Review the department list (name, Korean department, headcount) and export it as CSV.
+- Review the department list (name, Korean department, headcount) and export it as CSV. Rows with sub-departments also show **N incl. sub-departments** next to their direct headcount.
 - **Department-head determination**: heads are determined from EDW position (FRNM) data collected via webhook and shown with a **Manager** tag on the department-head chain. The position pass only runs when both the EDW webhook (`N8N_POSITION_URL`) and AD (employee-number mapping) are configured.
 - **Exposed positions**: a card on the Employees tab lets you check which collected EDW titles are shown as a person's position across the app (defaults: 그룹장·파트장·팀장·센터장). This is an app setting saved from the screen, not an env variable.
 

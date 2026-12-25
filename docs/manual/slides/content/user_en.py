@@ -5,12 +5,12 @@ DECK = {
     "lang": "en",
     "html_title": "BPM User Manual",
     "label": "Business Process Map · User Manual",
-    "date": "2026-12-15",
+    "date": "2026-12-25",
     "cover": {
         "eyebrow": "User Manual · English edition",
         "h1": "Business Process Map<br>User Manual",
         "sub": "Draw processes as flowcharts, manage them as versions, finalize through approval.",
-        "meta": ["Company process-map system", "As of 2026-12-15"],
+        "meta": ["Company process-map system", "As of 2026-12-25"],
         "hint": "Navigate with <kbd>←</kbd><kbd>→</kbd> or click the screen edges · <kbd>Home</kbd> to restart",
     },
     "toc": {"kicker": "Contents", "sec": "What's inside", "title": "What's inside"},
@@ -24,13 +24,13 @@ DECK = {
             "title": "Getting Started", "short": "Getting Started",
             "desc": "Sign in, learn the screens, and understand your role on a map.",
             "slides": [
-                {"title": "Signing in", "shot": True, "caption": "Login screen (development example)", "pts": [
+                {"title": "Signing in", "shot": "manual13/en-login.jpg", "caption": "Login screen (development example)", "pts": [
                     ("Keycloak SSO", "<b>Sign in with Keycloak</b> with your company account."),
                     ("Auto sign-in · deep links", "After the first time you're signed in automatically and land on the screen you opened."),
                     ("LDAP servers", "An ID/password form instead. Admin-issued <b>local accounts</b> work too."),
                     ("Development", "<b>Sign in with a test account</b>."),
                 ]},
-                {"title": "Screens at a glance", "shot": True, "pts": [
+                {"title": "Screens at a glance", "shot": "manual13/en-home-overview.jpg", "pts": [
                     ("Top tabs", "Maps · Notices · Inbox."),
                     ("Top bar", "Manual (KO/EN, search), Feedback, the bell, <b>Settings</b>, 한/EN toggle."),
                     ("Personal dashboard", "Right side of Home. Profile · five activity tiles · six sections."),
@@ -51,62 +51,62 @@ DECK = {
             "title": "Home · Finding &amp; Managing Maps", "short": "Home",
             "desc": "Browse maps by org tree or framework; create, copy, and manage settings.",
             "slides": [
-                {"title": "Finding maps &amp; the detail panel", "shot": True, "pts": [
+                {"title": "Finding maps &amp; the detail panel", "shot": "manual13/en-home-filters.jpg", "pts": [
                     ("Org tree", "Browse by department, yours pinned on top. Managed canvases sit in an <b>L5 canvases</b> group."),
                     ("Search and two filter rows", "All/Public/Private and <b>Sort</b> on top. Status · Role · Issues · <b>Type</b> below."),
                     ("Detail panel", "Click a card. Owner, owning department, members, version history."),
                     ("Owner unconfirmed", "Interview-imported maps. Cleared by Transfer ownership."),
                     ("Collaborators on the card", "With edit access, add or remove collaborators there. Staged Save / Undo as in Settings."),
                 ]},
-                {"title": "Personal dashboard &amp; delayed navigation", "shot": "manual11/en-home-dashboard.jpg", "caption": "Home personal dashboard", "pts": [
+                {"title": "Personal dashboard &amp; delayed navigation", "shot": "manual13/en-home-dashboard.jpg", "caption": "Home personal dashboard", "pts": [
                     ("Six sections", "Recently opened · Framework · My department · My documents · Needs approval · Recent changes. Profile and tiles stay pinned."),
                     ("My department", "Your department's own maps. Sub-departments fold into one line, widened by the <b>scope dropdown</b>."),
                     ("Status | Version tabs", "Distribution on the My department and My documents cards. Click a legend to filter."),
                     ("N more", "A few rows per section. A map in several sections gets a <b>left accent bar</b> on hover."),
                     ("Delayed one-click navigation", "Tiles and rows run after a <b>0.6 s countdown</b>. Click the layer to cancel."),
                 ]},
-                {"title": "Active runs &amp; inbox lists", "shot": "manual11/en-home-runs.jpg", "caption": "The Active runs tile unfolded", "pts": [
+                {"title": "Active runs &amp; inbox lists", "shot": "manual13/en-home-runs.jpg", "caption": "The Active runs tile unfolded", "pts": [
                     ("Five tiles", "Decisions · Requests · Checked out · <b>Active runs</b> · <b>Notifications · Feedback</b>."),
                     ("Unfolding tiles", "Checked out, runs and inbox unfold a list under the tiles, one at a time."),
                     ("Active runs", "Most urgent first, with filters. <b>Recently finished</b> below spans every map."),
                     ("Notifications · Feedback", "Notifications left (Unread / All), my feedback right. Read when you go."),
                     ("Remembered", "Filter and sort choices are saved in this browser."),
                 ]},
-                {"title": "The Framework pill · assign, move, hand off", "shot": True, "pts": [
+                {"title": "The Framework pill · assign, move, hand off", "shot": "manual13/en-home-slot-modal.jpg", "pts": [
                     ("Framework pill", "On the card: <b>Add to framework</b> · <b>Unassign</b> · <b>Transfer slot</b>. L5 only."),
                     ("Apply now vs request", "That L5's admin or a sysadmin applies at once. Anyone else files a request the L5 admins decide."),
                     ("Move to another L5", "Both L5s' admins approve. A <b>progress (n/m)</b> banner shows meanwhile; withdrawable."),
                     ("Delete · copy-and-retire", "Same path. <b>Copy inherits the slot</b> or <b>Free the slot</b>."),
                     ("Category summary card", "Click a category row. Children, L5s, maps, admins, subtree confirmation."),
                 ]},
-                {"title": "People cards &amp; org info", "shot": True, "pts": [
+                {"title": "People cards &amp; org info", "shot": "manual13/en-home-detail-person.jpg", "pts": [
                     ("Person card", "Hover a name 0.7 s or click. KO/EN names, title, org path, Open messenger."),
                     ("Right-click a name", "<b>Send message</b> · <b>Info</b>."),
                     ("Org info modal", "Click a department card. Members, sub-organizations, path upward."),
                     ("Name order", "Follows your language setting. Korean UI puts Korean names first."),
                 ]},
-                {"title": "Creating a map", "shot": True, "pts": [
+                {"title": "Creating a map", "shot": "manual13/en-create-map.jpg", "pts": [
                     ("New map", "Name · description · visibility."),
                     ("Owning department required", "Org-tree picker. Its members always hold Editor."),
                     ("At least one approver", "A map cannot be created without one."),
                     ("Initial collaborators", "People, teams or groups as Viewer/Editor. Sorted by org proximity."),
                     ("Draw right away", "Start and End are pre-seeded. <b>Create from CSV</b> builds a pre-filled map."),
                 ]},
-                {"title": "Copying &amp; replacing the original", "shot": True, "pts": [
+                {"title": "Copying &amp; replacing the original", "shot": "manual13/en-copy-map.jpg", "pts": [
                     ("Copy", "Published maps only. Pick the version; the copy opens as a new draft."),
                     ("Replace the original", "Check \"Move the original to the trash\". The copy keeps the name, the original is trashed for 7 days."),
                     ("Rosters carry over", "Collaborators and approvers are pre-loaded to review, then notified."),
                     ("Slot on copy", "A slotted original goes through approval. <b>Inherit</b> or <b>Free</b> the slot."),
                     ("Plain deletion", "7 days in the trash, then purged. Restore under Settings → Scheduled deletion."),
                 ]},
-                {"title": "Map Settings · Collaborators", "shot": True, "pts": [
+                {"title": "Map Settings · Collaborators", "shot": "manual13/en-settings-collab.jpg", "pts": [
                     ("Add Viewer / Editor", "People, teams or user groups. Default list sorted by org proximity."),
                     ("Staged changes", "To add / Change / Remove pills, applied with <b>Save changes</b>, dropped with <b>Discard</b>."),
                     ("Forecast icons", "⚡ instant, ⏳ needs approval (removing or demoting an Editor)."),
                     ("Approval pending", "Tag on pending requests. Hover your own to <b>Withdraw</b>."),
                     ("Undo", "Right after saving, revert that one save."),
                 ]},
-                {"title": "Map Settings · name, visibility &amp; more", "shot": True, "pts": [
+                {"title": "Map Settings · name, visibility &amp; more", "shot": "manual13/en-settings-visibility.jpg", "pts": [
                     ("Name · owning department", "Owner/admin change instantly, editors file a request. Derived Editor access follows the new department."),
                     ("GMP &amp; conditions", "Interview-imported maps: review GMP, conditions and times on the <b>Subprocess</b> tiles."),
                     ("Visibility change", "Needs approval. Impact preview plus deciding approvers; withdraw while pending."),
@@ -119,33 +119,34 @@ DECK = {
             "title": "Editing · The Basics", "short": "Editing Basics",
             "desc": "The editor, canvas navigation, creating and connecting nodes, tidying and saving.",
             "slides": [
-                {"title": "The editor at a glance", "shot": True, "pts": [
+                {"title": "The editor at a glance", "shot": "manual13/en-editor-overview.jpg", "pts": [
                     ("Top bar", "Map menu · version selector · undo/redo · library · AI · Save."),
                     ("Side panels", "Outline tree and shortcut card on the left, inspector (Properties / Map / Approval / Activity) on the right."),
                     ("Node display fields", "Map tab <b>Node display</b> or the <b>eye icon</b> card next to the zoom pill."),
                     ("Framework chip", "Top-left on registered maps. Expand to jump to sibling maps."),
                     ("AI consultant balloon", "On a brand-new map. Start opens the interview (⑧)."),
                 ]},
-                {"title": "Moving around the canvas", "shot": True, "pts": [
+                {"title": "Moving around the canvas", "shot": "manual13/en-editor-canvas.jpg", "pts": [
                     ("Wheel", "Vertical pan. <code>Shift</code>+wheel horizontal, <code>Ctrl</code>+wheel zoom."),
                     ("Pan and box-select", "Hold <code>Space</code> and drag to pan. Drag empty canvas to box-select."),
                     ("Right-click", "Context menu for node, edge or canvas."),
+                    ("First zoom", "Large maps open zoomed in near the start node, at a readable size."),
                     ("Auto shift", "When a node grows, nodes below shift on screen. Saved coordinates stay."),
                 ]},
-                {"title": "Creating nodes", "shot": True, "pts": [
+                {"title": "Creating nodes", "shot": "manual13/en-editor-add-node.jpg", "pts": [
                     ("Add", "<b>Right-click</b> the canvas or <b>Add node</b> in the inspector."),
                     ("Five types", "Start (one) · Process · Decision · End (one primary) · Subprocess."),
                     ("Rename", "Double-click or <code>F2</code>. <code>Enter</code> commits, <code>Shift+Enter</code> breaks the line."),
                     ("Copy · duplicate", "<code>Ctrl+C/V</code> across maps, <code>Ctrl</code>+drag duplicates. Duplicate names get (2)."),
                 ]},
-                {"title": "Connecting nodes", "shot": True, "pts": [
+                {"title": "Connecting nodes", "shot": "manual13/en-editor-connect.jpg", "pts": [
                     ("Drag a handle", "Dropping on a node's body connects to the default handle (snap preview)."),
                     ("Splits use a decision or a parallel exit", "One-of-several uses a <b>Decision</b> (Yes/No labels); concurrent work uses a right-click <b>Parallel exit</b> (two or more). Start is parallel by default."),
                     ("Edge labels", "Right-click or <code>F2</code>. Line breaks supported."),
                     ("Line style", "Per edge: curved / stepped / straight. Change all in the Map tab's <b>Edge style</b>."),
                     ("Drop zones", "Drag a node near another to insert before / after / swap / group."),
                 ]},
-                {"title": "Parallel exits and flow pulse", "shot": "manual8/en-parallel.jpg", "pts": [
+                {"title": "Parallel exits and flow pulse", "shot": "manual13/en-parallel.jpg", "pts": [
                     ("Turn on", "Right-click a node, <b>Parallel exit</b>. Subprocesses pick per end."),
                     ("Rule", "A parallel exit needs two or more connections. No insert prompt."),
                     ("Hover badge", "<b>N in parallel</b> above the node. A faint inner line once on, even before connecting."),
@@ -158,7 +159,7 @@ DECK = {
                     ("Group", "Select 2+ nodes, <code>Ctrl+G</code>. Double-click the title to rename, drag it to move."),
                     ("Group bulk edit", "Pick a field under Attributes / Metrics / I/O and set or clear it for every member."),
                 ]},
-                {"title": "Search &amp; following the flow", "shot": True, "pts": [
+                {"title": "Search &amp; following the flow", "shot": "manual13/en-editor-flow.jpg", "pts": [
                     ("Node search", "<code>/</code>. Korean <b>chosung</b> supported; matches jump and highlight."),
                     ("Outline", "Click an entry to focus that node."),
                     ("Along the flow", "<code>Tab</code>/<code>Shift+Tab</code> next/previous node, expanded children included."),
@@ -173,7 +174,7 @@ DECK = {
                     ("Editing needs", "A draft (#Draft / #Rejected) plus <b>your checkout</b>. Otherwise read-only."),
                     ("Pending downgrade", "While your permission downgrade is pending, checkout and submission are refused."),
                 ]},
-                {"title": "Leaving with unsaved edits", "shot": "manual10/en-leave-guard.jpg", "pts": [
+                {"title": "Leaving with unsaved edits", "shot": "manual13/en-leave-guard.jpg", "pts": [
                     ("When", "You navigate away before autosave (about 2 s) runs, or after a save failed."),
                     ("Three choices", "<b>Save and leave</b> · Leave without saving · Stay."),
                     ("While asking", "Autosave pauses, and resumes if you stay."),
@@ -182,7 +183,7 @@ DECK = {
                 ]},
                 {"title": "Shortcuts at a glance", "pts": [
                     ("Editing", "<code>Ctrl+C/V</code> copy · <code>Ctrl</code>+drag duplicate · <code>Ctrl+Z</code>/<code>Ctrl+Shift+Z</code> · <code>Delete</code> · <code>F2</code> rename · <code>Shift+Enter</code> line break"),
-                    ("Canvas", "<code>Space</code> pan · <code>Ctrl</code>+wheel zoom · <code>/</code> search · <code>S</code> subprocess list · <code>Esc</code> cancel / close"),
+                    ("Canvas", "<code>Space</code> pan · <code>Ctrl</code>+wheel zoom · <code>/</code> search · right-click + <code>S</code> subprocess list · <code>Esc</code> cancel / close"),
                     ("Tidying", "<code>Shift+L/K</code> auto layout · <code>Ctrl+G</code> group · <code>Alt+W/C/T/X</code> align · <code>Alt+R/V</code> distribute · <code>Shift</code>+drag axis lock"),
                     ("Navigation", "<code>Tab</code>/<code>Shift+Tab</code> along the flow · <code>]</code>/<code>[</code> highlight · <code>Alt+←/→</code> collapse panels · <code>Ctrl+Shift+E</code> PNG · <code>Ctrl+Enter</code> send"),
                     ("Run check", "Arrows nearest step · <code>N</code> next to do · <code>Enter</code> button row · <code>Esc</code> back"),
@@ -194,35 +195,35 @@ DECK = {
             "title": "Node Data", "short": "Node Data",
             "desc": "Attributes, per-run metrics, GMP classification, I/O &amp; conditions, and links.",
             "slides": [
-                {"title": "Node attributes", "shot": True, "pts": [
+                {"title": "Node attributes", "shot": "manual13/en-node-attrs.jpg", "pts": [
                     ("Title · description", "Double-click or F2 renames. Body double-click or <b>Edit info</b> opens the edit dialog."),
                     ("BPM attributes", "Assignee (org directory) · Role · department (auto) · System · color."),
                     ("Role", "A role name separate from the assignee. Catalog autocomplete, aliases become canonical."),
                     ("System", "List autocomplete, aliases become canonical. A value not in the list is saved as typed."),
                     ("GMP · link", "Direct / Indirect / Non-GMP pill locks the color. URLs show as a badge."),
                 ]},
-                {"title": "The node edit dialog (tiles)", "shot": True, "pts": [
+                {"title": "The node edit dialog (tiles)", "shot": "manual13/en-node-modal.jpg", "pts": [
                     ("Tiles", "Type &amp; color · <b>Attributes</b> · <b>seven metrics</b> · <b>I/O &amp; conditions</b>."),
                     ("In-place popover", "Click a tile and type where you clicked. Enter applies, Esc cancels."),
                     ("Instant sync", "Values reach the node and inspector immediately. The footer is just <b>Done</b>; undo is <code>Ctrl+Z</code>."),
                     ("Cost tile", "₩ / $ tabs pick one currency. The other clears on save."),
                     ("Previous / next nodes", "Dock cards on both sides slide into editing the neighbor."),
                 ]},
-                {"title": "Roles &amp; the system catalog", "shot": "manual12/en-system-other-input.png", "caption": "Inspector System field · Other input", "pts": [
+                {"title": "Roles &amp; the system catalog", "shot": "manual13/en-system-other.jpg", "caption": "Inspector System field · Other input", "pts": [
                     ("Role row", "Under Assignee in the inspector. Admin role list autocomplete; free text is kept."),
                     ("Assignee 2 : Role 1", "One tile row in the edit and SP designation dialogs. Filled tiles show only the chip."),
                     ("Other in System", "<b>Other</b> opens a text field in place. The typed name becomes the value; empty keeps Other."),
                     ("On canvas", "Role at rest, <b>assignee chip</b> about 1 s after hover or select."),
                     ("Warning color", "Departments or people missing from the org chart. Roles are not checked."),
                 ]},
-                {"title": "Per-run metrics (seven)", "shot": True, "pts": [
+                {"title": "Per-run metrics (seven)", "shot": "manual13/en-node-params.jpg", "pts": [
                     ("Per single run", "Duration · touch time · cost (₩/$) · headcount · annual volume · FTE."),
                     ("h.mm notation", "<code>1.30</code> = 1 h 30 m. Shown as typed while editing and in CSV/Excel, <code>1h30m</code> elsewhere."),
                     ("One currency", "₩ / $ toggle. Switching warns that the other value clears, with Undo."),
                     ("Section Save", "Metrics and I/O sections apply via their <b>section Save button</b>."),
                     ("Subprocess nodes", "Only annual volume and FTE are edited directly. The other five inherit."),
                 ]},
-                {"title": "Inputs, outputs &amp; conditions", "shot": True, "pts": [
+                {"title": "Inputs, outputs &amp; conditions", "shot": "manual13/en-node-io.jpg", "pts": [
                     ("Row layout", "Number / data-form pill / item name. Click the dotted slot to set the data form."),
                     ("Import from node…", "Pull an upstream output or downstream input and stay Linked. Disconnect detaches."),
                     ("Link cues", "Link icon with a direction tooltip. Hovering lights up the peer node on canvas."),
@@ -235,33 +236,33 @@ DECK = {
             "title": "Subprocesses", "short": "Subprocesses",
             "desc": "Reference another map as a single step. Preview it, expand it, manage registration.",
             "slides": [
-                {"title": "Adding as a link", "shot": True, "pts": [
+                {"title": "Adding as a link", "shot": "manual13/en-library-filter.jpg", "pts": [
                     ("A reference, not a copy", "Changes to the source map flow through."),
-                    ("Library", "<code>S</code>, chosung search. Designated maps by default."),
+                    ("Library", "Top-bar button, or right-click then <code>S</code>. Designated maps by default."),
                     ("Filter popover", "<b>Unregistered maps</b> switch · <b>Department</b> rows · <b>Role</b> pills."),
                     ("Version tracking", "New links follow the latest published version; pinning is possible. Duplicates are blocked."),
                     ("Subprocess tab", "On selection: designation info · maps linking this one · designated parameters."),
                 ]},
-                {"title": "Subprocess connections · exits per end", "shot": "manual8/en-sp-exits.jpg", "pts": [
+                {"title": "Subprocess connections · exits per end", "shot": "manual13/en-sp-exits.jpg", "pts": [
                     ("Incoming", "Any of the four sides. Handles show only while dragging in."),
                     ("Outgoing", "Starts from one exit point on the right."),
                     ("Pick the end", "With several ends, dropping asks <b>which end continues</b>."),
                     ("One per end", "Per-end parallel in the right-click <b>Parallel exit</b> submenu."),
                     ("End badge", "<code>2/3</code> after the title, red <code>+N</code> when over."),
                 ]},
-                {"title": "Preview peek · Node tab", "shot": True, "pts": [
+                {"title": "Preview peek · Node tab", "shot": "manual13/en-peek-node.jpg", "pts": [
                     ("Open the peek", "Click a library row (or hover 2.5 s). Map name · owner · version · framework path."),
                     ("Flow preview", "Wheel zoom (100–300%), drag to pan. <b>Add to map</b> · <b>Open this map</b> float above."),
                     ("Node tab", "A live mock of the node you'd add: attributes, metric chips, GMP, conditions, I/O."),
                     ("Drag it in", "Drag the mock straight onto the canvas. Locked maps can still be added."),
                     ("Department chip", "Hover for the org info card."),
                 ]},
-                {"title": "Preview peek · Details tab", "shot": True, "pts": [
+                {"title": "Preview peek · Details tab", "shot": "manual13/en-peek-details.jpg", "pts": [
                     ("Designated attributes", "Department · assignee · system and the <b>subprocess metrics</b>."),
                     ("Everything listed", "Conditions · I/O · GMP. Empty values tone down to dashes."),
                     ("Meta", "Published version (v-number) · publish time · framework path."),
                 ]},
-                {"title": "Expand in place (inline)", "shot": True, "pts": [
+                {"title": "Expand in place (inline)", "shot": "manual13/en-expand.jpg", "pts": [
                     ("Expand subprocess", "Right-click or the action bar. The published child embeds read-only in a tinted region."),
                     ("Region header", "Map name with an open icon. Framework maps add the 5-level path label."),
                     ("Right-click inside", "Open linked map (confirmation gate) · Collapse."),
@@ -274,14 +275,14 @@ DECK = {
                     ("Open linked map", "Last item of the context menu. Disabled without access; confirmed before leaving."),
                     ("No access", "Shown without permission on the linked map. Double-click edits annual volume and FTE only."),
                 ]},
-                {"title": "Linking unregistered maps", "shot": True, "pts": [
+                {"title": "Linking unregistered maps", "shot": "manual13/en-library-unregistered.jpg", "pts": [
                     ("Unregistered maps switch", "Top of the Filter popover. Shown with a <b>Not registered</b> badge."),
                     ("Registration request", "Drop, confirm the warning, then Send request / Link only."),
                     ("Owner's Inbox", "The request lands there. Once designated, the warning clears and you're notified."),
                     ("From the node", "<b>Request registration</b> button with a status badge and withdraw."),
                     ("Create map \"query\"", "Under the library search. Makes a new map and links it here."),
                 ]},
-                {"title": "Managing designation (owner)", "shot": True, "pts": [
+                {"title": "Managing designation (owner)", "shot": "manual13/en-settings-sp-designated.jpg", "pts": [
                     ("Subprocess designation", "Map Settings. Needs a published version. Values render live on every linking node."),
                     ("Three sections", "<b>Attributes</b> (department required) · <b>Metric tiles</b> (Σ suggestions) · <b>Detail tiles</b> (I/O data forms)."),
                     ("Reference values", "Annual volume and FTE. Each linking node keeps its own."),
@@ -294,7 +295,7 @@ DECK = {
             "title": "Versions &amp; Approval", "short": "Versions",
             "desc": "The draft → review → publish workflow, checkout, comments, and the inbox.",
             "slides": [
-                {"title": "Versions &amp; statuses", "shot": True, "pts": [
+                {"title": "Versions &amp; statuses", "shot": "manual13/en-settings-versions.jpg", "pts": [
                     ("Many versions", "As-Is / To-Be / free labels. A new one starts as a full copy."),
                     ("One draft at a time", "A new version only after the current one publishes. Numbers are assigned at publish."),
                     ("Statuses", "#Draft · #Pending · #Approved · #Published · #Rejected · #Expired (terminal)."),
@@ -323,13 +324,13 @@ DECK = {
                     ("Change summary", "Delta vs the published version (nodes and edges), collapsible."),
                     ("Rejection banner", "On top of a rejected version: who and why."),
                 ]},
-                {"title": "Approver landing &amp; Compare with published", "shot": True, "pts": [
+                {"title": "Approver landing &amp; Compare with published", "shot": "manual13/en-approver-landing.jpg", "pts": [
                     ("Landing", "A pending version awaiting you opens first (<code>?version=</code> still wins)."),
                     ("On another version", "An <b>Awaiting your approval: {version}</b> link plus an overlay on the workflow section."),
                     ("Compare with published", "Approval tab button on the pending version. Latest published ↔ pending, with the AI summary."),
                     ("Why the overlay", "So you never decide on the wrong version. Approve or reject after opening it."),
                 ]},
-                {"title": "The approvals inbox", "shot": True, "pts": [
+                {"title": "The approvals inbox", "shot": "manual13/en-inbox-approvals.jpg", "pts": [
                     ("Review queue", "Version approvals · checkout transfers · permission / visibility · renames · SP registration · confirm requests · slot changes."),
                     ("Act inline", "Approve / reject with a reason, Open map. The Inbox tab shows a pending-count badge."),
                     ("SP registration card", "<b>Designate &amp; approve</b>. Saving the form approves."),
@@ -342,33 +343,33 @@ DECK = {
             "title": "Comparing Versions", "short": "Compare",
             "desc": "Read differences in color, and summarize them in numbers.",
             "slides": [
-                {"title": "Opening &amp; picking versions", "shot": True, "pts": [
+                {"title": "Opening &amp; picking versions", "shot": "manual13/en-compare-open.jpg", "pts": [
                     ("Open", "<b>Compare</b> in the editor top bar (needs a published version) or the Map tab button."),
                     ("Base / Target", "Before / after captions. Echoed under the Changes panel."),
                     ("Dropdown rows", "Status pill and last-updated date. The other side's pick: <b>click to swap</b>."),
                     ("Layout", "Horizontal / vertical toggle. Drag overlapping nodes temporarily."),
                     ("First view", "Base = published, target = the newest other version. Resizable panel, eye icon for display fields."),
                 ]},
-                {"title": "Reading the diff", "shot": True, "pts": [
+                {"title": "Reading the diff", "shot": "manual13/en-compare-diff.jpg", "pts": [
                     ("Color rules", "Added = green · Removed = red · Changed = yellow. Edge labels too."),
-                    ("Per field", "New green, removed red struck-through. Parallel exit switches show as a field."),
+                    ("Per field", "New green, removed red struck-through. Numbers and times show whole, before → after."),
                     ("Node chips", "Role, department, system and metric chips plus conditions. I/O collapses to <b>+N −M</b>."),
                     ("All / Changes only", "Properties pane toggle (default Changes only). Unchanged nodes are dimmed."),
                     ("Change list", "All / Nodes / Edges filter, click to focus. <b>Apply To-Be</b> · <b>Export</b> (PNG)."),
                 ]},
-                {"title": "The Summary tab", "shot": True, "pts": [
+                {"title": "The Summary tab", "shot": "manual13/en-compare-summary.jpg", "pts": [
                     ("Version totals", "The seven metrics, base → target with deltas, plus contributing nodes."),
                     ("Sections", "Structure (node / edge counts) · Systems · Departments &amp; assignees · GMP."),
                     ("Summary items", "Top-right dropdown picks the visible sections."),
                 ]},
-                {"title": "The AI summary tab", "shot": True, "pts": [
+                {"title": "The AI summary tab", "shot": "manual13/en-compare-ai.jpg", "pts": [
                     ("Report for approvers", "Third tab. Opening it writes a bullet-style report (AI-enabled server)."),
                     ("Four blocks", "Revision summary · Flow &amp; control impact · Changes not in the submission comment · Questions before approval."),
                     ("Kept on the server", "Other approvers and reloads get the <b>saved report</b>. Draft edits regenerate it."),
                     ("Regenerate", "Title-row button discards the saved copy."),
                     ("Deep link", "<code>?base=&amp;target=</code>. Very large diffs send at most 200 nodes and 200 edges."),
                 ]},
-                {"title": "Compare PNG export", "shot": "manual10/en-compare-png-modal-document.jpg", "pts": [
+                {"title": "Compare PNG export", "shot": "manual13/en-compare-png.jpg", "pts": [
                     ("Open", "<b>Export</b> in the change list. An options dialog comes first."),
                     ("Format", "Canvas, or Document (white, Arial, square corners)."),
                     ("Status colors", "Added / changed / removed follow your color scheme; unchanged is neutral gray."),
@@ -381,63 +382,63 @@ DECK = {
             "title": "Run Check", "short": "Runs",
             "desc": "Walk a published map through one real job, step by step, logging progress and problems.",
             "slides": [
-                {"title": "Starting a run", "shot": "manual11/en-run-start.jpg", "caption": "The New run dialog", "pts": [
+                {"title": "Starting a run", "shot": "manual13/en-run-start.jpg", "caption": "The New run dialog", "pts": [
                     ("Run menu", "Open the published version, then <b>Run</b> → <b>New run</b>. Drafts show <b>Go to published version</b>."),
                     ("Just me · Shared", "Just me is visible only to you. Shared picks <b>Participants</b> who can view the map."),
                     ("Who can act", "Only participants change steps. Anyone who can view the map follows along."),
                     ("Past published", "Confirm once to start; a notice stays above the map while it runs."),
                     ("Separate records", "Run records live apart from the map. Map content and versions stay as they are."),
                 ]},
-                {"title": "The run screen &amp; statuses", "shot": "manual11/en-run-screen.jpg", "caption": "A run (3 done · 1 in progress)", "pts": [
+                {"title": "The run screen &amp; statuses", "shot": "manual13/en-run-screen.jpg", "caption": "A run (3 done · 1 in progress)", "pts": [
                     ("Read-only", "Nodes keep the published layout. Status colors and the run name as a watermark."),
                     ("Six statuses", "Waiting · Ready · In progress · Done · Problem · Skipped."),
                     ("Flowing dots", "Dots flow only on the edges toward the next step."),
                     ("Run bar", "Participants · <b>n of n done</b> · <b>Keep</b> · Just me / Shared · ⋯ menu."),
                     ("Locked", "The version pill locks and PNG export is off. Close with <b>×</b>."),
                 ]},
-                {"title": "Run history", "shot": "manual11/en-run-history.jpg", "caption": "The Run tab on the left; hover a group to light its step", "pts": [
+                {"title": "Run history", "shot": "manual13/en-run-history.jpg", "caption": "The Run tab on the left; hover a group to light its step", "pts": [
                     ("Where", "The Run tab of the <b>Outline · Run</b> switch in the left sidebar. Opens with the run."),
                     ("What", "Who started, completed, flagged or undid what and when, plus comments, newest first."),
                     ("Groups", "Consecutive rows of one step fold together. Names once, dates as dividers."),
                     ("This step · All", "All by default. Pick a step, then This step for just its history. Hover a group to light that step."),
                     ("Inspector", "Node properties stay on the right. Map and Approval tabs are off while running."),
                 ]},
-                {"title": "Working steps from the button row", "shot": "manual11/en-run-actions.jpg", "caption": "The button row on an in-progress step", "pts": [
+                {"title": "Working steps from the button row", "shot": "manual13/en-run-actions.jpg", "caption": "The button row on an in-progress step", "pts": [
                     ("Button row", "Click a node for <b>Complete · Start · Problem · Comments</b> beside it."),
                     ("Decisions", "One branch button completes and picks the path. Hover to light only that edge."),
                     ("Moving on", "With one next step the selection moves and flashes; with several, they flash."),
                     ("Finish first", "Hover the disabled Complete on a waiting step to see what to finish, then jump."),
                     ("Undo complete", "If later steps moved on, a confirm window undoes them too."),
                 ]},
-                {"title": "Undoing later steps too", "shot": "manual11/en-run-downstream.jpg", "caption": "Undo complete on Review documents", "pts": [
+                {"title": "Undoing later steps too", "shot": "manual13/en-run-downstream.jpg", "caption": "Undo complete on Review documents", "pts": [
                     ("When", "<b>Undo complete</b> on a step whose later steps have moved on."),
                     ("Confirm", "Lists the later steps that go too, then undoes them in one go."),
                     ("Mouse", "The confirm button opens under the pointer, so a second click finishes."),
                     ("Keyboard", "Opens in the middle with confirm focused. Press <code>Enter</code> again."),
                     ("What stays", "Comments stay. Sub map records are cleared as well."),
                 ]},
-                {"title": "Problems &amp; comments", "shot": "manual11/en-run-comments.jpg", "caption": "Comments after a problem (hovering my comment)", "pts": [
+                {"title": "Problems &amp; comments", "shot": "manual13/en-run-comments.jpg", "caption": "Comments after a problem (hovering my comment)", "pts": [
                     ("Problem", "Marks a blocked step and opens a <b>one-line note</b>."),
                     ("Note in the alert", "In a shared run, a note within a minute rides along with the problem alert."),
                     ("Resolve", "<b>Resolve</b> returns it to in progress, or <b>Complete</b> it directly."),
                     ("Comments", "The speech bubble shows who changed it and when, plus comments."),
                     ("My comments", "Hover for <b>Edit</b> · <b>Delete</b>. Delete takes two clicks in the same spot."),
                 ]},
-                {"title": "Running into a sub map", "shot": "manual11/en-run-submap.jpg", "caption": "End of the sub map → the outer step completes", "pts": [
+                {"title": "Running into a sub map", "shot": "manual13/en-run-submap.jpg", "caption": "End of the sub map → the outer step completes", "pts": [
                     ("Sub map button", "Expand a subprocess step and work the steps inside."),
                     ("Auto complete", "Reaching the sub map's end completes the outer step too. No second click."),
                     ("Complete directly", "Completing the outer step skips the rest of the sub map, read-only."),
                     ("Cancel together", "Undoing an outer step with sub map records clears them after a confirm."),
                     ("Hidden", "People who can't view the sub map don't see what's inside."),
                 ]},
-                {"title": "Running by keyboard", "shot": "manual11/en-run-legend.jpg", "caption": "The keyboard section of the Run legend", "pts": [
+                {"title": "Running by keyboard", "shot": "manual13/en-run-legend.jpg", "caption": "The keyboard section of the Run legend", "pts": [
                     ("Arrows · Tab", "Arrows go to the nearest step that way, Tab to the next step in the flow."),
                     ("N · Shift+N", "Next or previous step to do (in progress, problem, ready)."),
                     ("Ctrl+Z", "Undoes your last action on this screen, one at a time."),
                     ("Enter", "Into the button row. Move with <code>←</code> <code>→</code>, press with <code>Enter</code>."),
                     ("Esc", "Back to the step, then clear the selection."),
                 ]},
-                {"title": "All runs &amp; cleanup", "shot": "manual11/en-run-list.jpg", "caption": "The All runs window", "pts": [
+                {"title": "All runs &amp; cleanup", "shot": "manual13/en-run-list.jpg", "caption": "The All runs window", "pts": [
                     ("All runs", "The icon at the top right of the Run menu. Open · Ended · Summary tabs."),
                     ("Other maps", "The <b>This map · Other maps</b> strip. Click another map's run to go there."),
                     ("Finishing", "When every step is done or skipped the run ends: <b>Run complete</b>."),
@@ -450,42 +451,42 @@ DECK = {
             "title": "Import · Export · AI", "short": "Data",
             "desc": "Fill from CSV, export as PNG · Excel · CSV, and draw with the AI assistant.",
             "slides": [
-                {"title": "CSV import", "shot": True, "pts": [
+                {"title": "CSV import", "shot": "manual13/en-csv-import.jpg", "pts": [
                     ("Import CSV", "Top bar. Download the template, fill, upload. 25 columns, max 500 rows."),
                     ("Merge rule", "By name, edge spaces ignored. Keeps color, comments, groups, Start links; blanks keep values."),
                     ("File checks", "Unknown columns and unclosed quotes are errors. Non-UTF-8 files load as EUC-KR, flagged."),
                     ("Normalization", "Assignees match by name. Role and system aliases turn canonical; the rest stay as typed."),
                     ("Preview", "Added / Matched / Removed summary and warnings, then apply. A prompt for external AIs is provided."),
                 ]},
-                {"title": "PNG export · Options dialog", "shot": "manual10/en-png-export-modal-split.jpg", "pts": [
+                {"title": "PNG export · Options dialog", "shot": "manual13/en-png-split.jpg", "pts": [
                     ("Format", "<b>Canvas</b> (canvas look, 2× resolution) or Word document. <code>Ctrl+Shift+E</code>."),
                     ("Word document", "White background, Arial + Malgun Gothic. Three styles: Mono · Gray · Gray + Navy."),
                     ("Chips", "Parallel marks · Map info header · <b>Fan out connectors</b>. Crossings: None / Jump / Gap."),
                     ("Node details", "Applied only while exporting. Alignment you set on the canvas survives size changes."),
                     ("Preview", "A sample shows each choice at once. Choices are remembered in this browser."),
                 ]},
-                {"title": "Print size and the A4 guide", "shot": True, "pts": [
+                {"title": "Print size and the A4 guide", "shot": "manual13/en-a4-guide.jpg", "pts": [
                     ("Print size panel", "Opens for Word document. A4 portrait / landscape and <b>Figure width</b> (30 to 100%)."),
                     ("Readouts", "Size cm · dpi (300+ is print quality) · node text pt. Word inserts at the chosen width."),
                     ("Split", "Cuts between nodes so text stays 7pt or more; one ZIP of pieces, cut lines share a letter."),
                     ("A4 guide", "Top of the eye-icon card. Inside the 9pt line prints readable; past 7pt is too small."),
                     ("Narrowing", "Landscape at 100% width, or vertical auto layout <code>Shift+K</code>."),
                 ]},
-                {"title": "Excel export · Print-ready file", "shot": True, "pts": [
+                {"title": "Excel export · Print-ready file", "shot": "manual13/en-excel.jpg", "pts": [
                     ("Format", "<b>Process Map</b> / WBS, then pick columns. No, Name, Type, Parallel and Next always stay."),
                     ("Preview", "Shows the file as it will be: info rows (map, owning dept, owner, version, export time) and columns."),
                     ("Ready to print", "One A4 landscape page wide · header row on every page · Malgun Gothic · frozen header and name."),
                     ("Time values", "Duration and touch time are <code>[h]:mm</code>, so SUM adds up in hours and minutes."),
                     ("Next", "Targets by row number (<code>3. Review [Yes]</code>). 2,000-row cap."),
                 ]},
-                {"title": "CSV export · Preview and warnings", "shot": True, "pts": [
+                {"title": "CSV export · Preview and warnings", "shot": "manual13/en-csv-export.jpg", "pts": [
                     ("Preview", "First rows and the <b>file name</b>, right in the dialog."),
                     ("Columns", "Picked columns of the 25 import columns. Name, Parallel and Next always stay."),
                     ("Warnings", "What won't come back the same, unnamed steps and duplicate names, before you download."),
                     ("Formula cells", "Cells starting with <code>= + - @</code> get a <code>'</code> prefix, removed again on import."),
                     ("Time", "Duration stays in the typed form <code>1.30</code> for round trips."),
                 ]},
-                {"title": "AI assistant", "shot": True, "pts": [
+                {"title": "AI assistant", "shot": "manual13/en-ai-chat.jpg", "pts": [
                     ("Generate", "Flowcharts from plain language, attributes and metrics included. <b>Roles only</b>, never assignee names."),
                     ("Incremental edits", "Layout, colors and groups preserved. Nodes, links, inserts, labels, attributes, metrics, I/O, conditions, color, URL, parallel exits. Preview, then Apply."),
                     ("Analyze", "<b>Find issues</b> · summarize · walk-through · <b>Suggest improvements</b> · manual-grounded how-to."),
@@ -506,20 +507,20 @@ DECK = {
             "title": "Framework &amp; Linkage Canvas", "short": "Framework",
             "desc": "Browse maps through the company framework (L1–L5) and draw cross-process linkage on L5 canvases.",
             "slides": [
-                {"title": "The Framework view", "shot": True, "pts": [
+                {"title": "The Framework view", "shot": "manual13/en-framework-view.jpg", "pts": [
                     ("Switch views", "Toggle above the home list: <b>Departments</b> / <b>Framework</b>. One level at a time."),
                     ("Siblings | children", "Two columns under the breadcrumb. A sibling swaps the right column, a child goes down."),
                     ("L5 cards", "State (Confirmed / Draft / No canvas) · admin · maps · <b>Open / Create canvas</b>."),
                     ("L5 only", "Maps attach to leaf categories. Non-L5 assignment or transfer is blocked."),
                     ("Search", "Results group by L5. Your position survives reloads and searches."),
                 ]},
-                {"title": "The hierarchy explorer", "shot": True, "pts": [
+                {"title": "The hierarchy explorer", "shot": "manual13/en-framework-explorer.jpg", "pts": [
                     ("Open", "The <b>tree icon</b> by the breadcrumb. A floating panel that follows your drill-down."),
                     ("Tree tab", "Current path pre-expanded. Hovering a descendant highlights its ancestors."),
                     ("Diagram tab", "Ancestors → current → children → grandchildren, ERD-style. Right-click menu, <b>Whole tree</b> toggle."),
                     ("Search", "Substring and Korean initials. <b>Go</b> drills down."),
                 ]},
-                {"title": "The linkage canvas (L5)", "shot": True, "pts": [
+                {"title": "The linkage canvas (L5)", "shot": "manual13/en-l5-canvas.jpg", "pts": [
                     ("Special canvas", "The category's L6 processes as subprocess nodes. No Start / End."),
                     ("Charcoal background", "Button by the <b>Level 5 map</b> tag switches to light. Draft / Confirmed / Superseded stamp."),
                     ("Who edits", "Category admins, higher grants inheriting downward. Single-writer checkout."),
@@ -532,38 +533,38 @@ DECK = {
                     ("Server change guard", "After a slot change re-points the canvas, saving the old state is blocked with a reload notice."),
                     ("Version timeline", "Snapshots grouped by major, the newest labeled Latest confirmed."),
                 ]},
-                {"title": "Linkage canvas settings · Who can edit", "shot": True, "pts": [
+                {"title": "Linkage canvas settings · Who can edit", "shot": "manual13/en-l5-settings.jpg", "pts": [
                     ("Tabs", "Details · Who can edit · Visibility · Pending approvals · Checkout requests · Danger zone only."),
                     ("Who can edit", "Read-only. Category path, managing department, admins along the chain. Direct L5 admins carry <b>can confirm</b>."),
                     ("Change editors", "Adjust category admins or the managing department under Settings → Framework."),
                     ("Pending approvals", "This canvas's confirm and slot-change requests."),
                 ]},
-                {"title": "External L6 &amp; the L5 explorer", "shot": True, "pts": [
+                {"title": "External L6 &amp; the L5 explorer", "shot": "manual13/en-l5-explorer.jpg", "pts": [
                     ("L5 explorer", "Top-left. See where you are and move to another L5's canvas."),
-                    ("L6 picker", "Library button · right-click <b>Add L6 task</b> · <code>S</code>. Drag another category's L6 in."),
+                    ("L6 picker", "Library button · right-click <b>Add L6 task</b> (<code>S</code>). Drag another category's L6 in."),
                     ("Origin badge", "Click for that L5's drill-in peek. \"Search other frameworks\" opens the browse modal."),
                 ]},
-                {"title": "Confirm &amp; versions", "shot": True, "pts": [
+                {"title": "Confirm &amp; versions", "shot": "manual13/en-l5-approval.jpg", "pts": [
                     ("Six gates", "All L6 placed · no placeholders · no stale links · all L6 published · no exit-less loops · splits use a decision or a parallel exit."),
                     ("Who confirms", "The checkout holder if they are the <b>direct admin</b> (or a sysadmin). Higher admins send a confirm request."),
                     ("Request pending", "Requester goes read-only; only direct admins / sysadmins may check out. Can be withdrawn."),
                     ("Versions", "v1.0 → v1.1 …, <b>Major</b> makes v2.0. Snapshots are read-only and comparable."),
                     ("Changes required", "Layout-only moves can't confirm. The section shows changes since the last confirm."),
                 ]},
-                {"title": "Placeholders &amp; replacement", "shot": True, "pts": [
+                {"title": "Placeholders &amp; replacement", "shot": "manual13/en-l5-placeholder.jpg", "pts": [
                     ("Dashed node", "An unregistered L6 slot. The bottom banner's <b>Connect</b> opens the dialog."),
                     ("Framework tree", "Auto-expanded to the guided L5. Click a map → preview → <b>Connect</b>."),
                     ("Outside the guided L5", "Asks for confirmation. Maps already on the canvas show as <b>placed</b>."),
                     ("Create placeholder", "Bottom of the L6 picker. The gate holds until it is connected."),
                 ]},
-                {"title": "Replacing stale links &amp; slot history", "shot": True, "pts": [
+                {"title": "Replacing stale links &amp; slot history", "shot": "manual13/en-l5-stale.jpg", "pts": [
                     ("Three banners", "\"Removed from the framework\" · \"Handed over to (map)\" · \"Deleted\". Each offers <b>replace</b>."),
                     ("Stale links gate", "Dashed node, caught by the confirm checklist, as is another L5's \"Designation revoked\" L6."),
                     ("Successor pinned", "Click the banner: the successor map is pinned as a recommendation card."),
                     ("Recently handed over", "Badge for 14 days on a node that just took over a slot."),
                     ("Slot history", "Hover an L6 node for assign · move · unassign · delete · hand-over with timestamps."),
                 ]},
-                {"title": "Drill-in peek &amp; browsing", "shot": True, "pts": [
+                {"title": "Drill-in peek &amp; browsing", "shot": "manual13/en-l5-picker.jpg", "pts": [
                     ("Classification peek", "Origin badges on external L6s and folder pills on SP nodes."),
                     ("Search other frameworks", "A tree opened to the current path, with category and map search."),
                     ("Travel", "Clicking a map leaves the editor through a confirmation gate."),
@@ -574,19 +575,19 @@ DECK = {
             "title": "Notifications · Notices · Collaboration", "short": "Staying in Sync",
             "desc": "Rich notifications, notices, feedback, and user groups.",
             "slides": [
-                {"title": "Notifications", "shot": True, "pts": [
+                {"title": "Notifications", "shot": "manual13/en-inbox-notifications.jpg", "pts": [
                     ("Rich sentences", "Map name, version and actor in your language. Actor pill = person card, version chip = version card."),
                     ("Bell", "Refreshes every 5 s. Opens the tab; run notifications open the run itself."),
                     ("Notifications tab", "Mark all read, category filters, bulk delete by selection / read / date (permanent)."),
                     ("Map in trash", "Run notifications of a trashed map get a chip and don't open."),
                     ("Retention", "100 per person. Run notifications go first; unread approvals are kept."),
                 ]},
-                {"title": "Notices &amp; the manual", "shot": True, "pts": [
+                {"title": "Notices &amp; the manual", "shot": "manual13/en-notices.jpg", "pts": [
                     ("Notices tab", "All / Important / General filters, search, Markdown bodies."),
                     ("Read mark", "Stored only in this browser (device)."),
                     ("Manual", "Top bar button. Document dropdown (KO/EN), searchable TOC and body."),
                 ]},
-                {"title": "Feedback &amp; user groups", "shot": True, "pts": [
+                {"title": "Feedback &amp; user groups", "shot": "manual13/en-feedback.jpg", "pts": [
                     ("Feedback", "Bug / Suggestion / Question / Other with your screen and open map attached. Track it on the Feedback page."),
                     ("Notes", "Anyone adds running memos. Edits keep history, deletion archives."),
                     ("User groups", "Request with 2+ members and 1+ manager, active after admin approval. Grant map access in one step."),

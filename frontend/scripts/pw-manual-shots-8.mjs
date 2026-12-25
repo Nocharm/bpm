@@ -66,7 +66,7 @@ const target = await createMap(L(`견적 검토 ${tag}`, `Quote review ${tag}`))
 await api("PUT", `/api/versions/${target.draft.id}/graph`, {
   nodes: [
     { id: nid("t-s"), title: "", node_type: "start", pos_x: 0, pos_y: 160 },
-    { id: nid("t-a"), title: L("검토 수행", "Review"), node_type: "process", pos_x: 250, pos_y: 160 },
+    { id: nid("t-a"), title: L("검토 결과?", "Review result?"), node_type: "decision", pos_x: 250, pos_y: 160 },
     { id: nid("t-ok"), title: L("승인", "Approved"), node_type: "end", pos_x: 600, pos_y: 20, is_primary_end: true },
     { id: nid("t-no"), title: L("반려", "Rejected"), node_type: "end", pos_x: 600, pos_y: 160 },
     { id: nid("t-hold"), title: L("보류", "On hold"), node_type: "end", pos_x: 600, pos_y: 300 },
