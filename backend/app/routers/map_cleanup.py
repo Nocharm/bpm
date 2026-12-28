@@ -48,6 +48,7 @@ async def get_map_cleanup(
         if map_cleanup.get_live_state(n, facts.get(n.map_id)) == map_cleanup.SCHEDULED
     }
     kept = await map_cleanup.load_kept(session)
+    answered = kept.keys() | await map_cleanup.load_restored_ids(session)  # 남기겠다고 답한 맵은 미리 고르지 않는다
     picked: list[tuple[map_cleanup.MapFacts, list[str]]] = []
     for found in facts.values():
         if found.map.id in notices:
@@ -78,7 +79,7 @@ async def get_map_cleanup(
             reasons=reasons, recipients=[CleanupPersonOut(login_id=p.login_id, name=p.name) for p in people],
             kept_at=kept.get(m.id),
             preselected=(
-                notice is None and bool(people) and m.id not in kept and map_cleanup.should_preselect(reasons)
+                notice is None and bool(people) and m.id not in answered and map_cleanup.should_preselect(reasons)
             ),
             due_at=notice.due_at if notice else None, noticed_at=notice.created_at if notice else None,
         )

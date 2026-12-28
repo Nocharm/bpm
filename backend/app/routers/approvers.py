@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import get_current_user
 from app.db import get_session
+from app.map_cleanup import close_notice_as_edited
 from app.models import MapApprover, ProcessMap
 from app.permissions import governance
 from app.permissions.access import get_effective_role
@@ -69,6 +70,7 @@ async def set_approvers(
             detail="cannot change approvers while a version is under approval",
         )
 
+    await close_notice_as_edited(session, map_id, user)
     await session.execute(delete(MapApprover).where(MapApprover.map_id == map_id))
     unique_ids = sorted({uid for uid in payload.user_ids if uid})
     for uid in unique_ids:

@@ -3212,7 +3212,7 @@ class MapCleanupOut(BaseModel):
 
 
 class CleanupSendIn(BaseModel):
-    map_ids: list[int] = Field(min_length=1, max_length=500)
+    map_ids: list[int] = Field(min_length=1, max_length=5000)  # "모두 선택"으로 한 번에 보내야 알림이 사람당 한 건이다
     grace_days: int = Field(14, ge=1, le=90)
     quiet_days: int = Field(14, ge=1, le=365)
 

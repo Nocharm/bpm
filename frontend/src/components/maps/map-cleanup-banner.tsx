@@ -29,8 +29,10 @@ export function MapCleanupBanner({ mapId, dueAt, canKeep, onKept, isStrip = fals
     setBusy(true);
     setError(null);
     try {
-      await keepCleanupMaps([mapId]);
-      onKept();
+      const { map_ids: kept } = await keepCleanupMaps([mapId]);
+      // 열어 둔 사이 새벽 작업이 옮겼거나 예고가 닫혔으면 빈 목록이 온다 — 남았다고 알리면 7일 뒤 영구 삭제된다
+      if (kept.includes(mapId)) onKept();
+      else setError(t("cleanup.keepMissed"));
     } catch (err) {
       setError(humanizeApiError(err, t));
     } finally {

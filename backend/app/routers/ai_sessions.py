@@ -8,6 +8,7 @@ from app.app_settings import get_ai_chat_retention_days
 from app.auth import get_current_user
 from app.chat_history import parse_proposal_payload, prune_expired_chat_sessions
 from app.db import get_session
+from app.map_cleanup import close_notice_as_edited
 from app.models import AiChatMessage, AiChatSession, ProcessMap
 from app.permissions.access import get_effective_role, load_my_roles
 from app.permissions.logic import role_rank
@@ -125,5 +126,6 @@ async def delete_chat_session(
 ) -> None:
     """본인 세션 삭제 — 메시지는 ORM cascade로 동반 삭제."""
     row = await _get_owned_session(session, session_id, user)
+    await close_notice_as_edited(session, row.map_id, user)
     await session.delete(row)
     await session.commit()

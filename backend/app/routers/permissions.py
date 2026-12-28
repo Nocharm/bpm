@@ -21,6 +21,7 @@ from app.framework_slots import (
     remaining_sides,
     validate_slot_change,
 )
+from app.map_cleanup import close_notice_as_edited
 from app.models import ApprovalRequest, MapPermission, ProcessMap, _now
 from app.permissions import governance, logic
 from app.permissions.access import (
@@ -189,6 +190,7 @@ async def add_permission(
             status_code=409,
             detail="department already owns this map - editor role is derived",
         )
+    await close_notice_as_edited(session, map_id, user)
     # 맵 행 잠금 — 같은 사람을 동시에 두 번 추가하면 둘 다 존재 검사를 통과해 행이 둘 생겼다(PG, 리뷰 확인 필요 항목)
     await session.get(ProcessMap, map_id, with_for_update=True, populate_existing=True)
     existing = await session.scalar(
@@ -249,6 +251,7 @@ async def update_permission(
             status_code=409,
             detail="public maps grant editor only - everyone can already view",
         )
+    await close_notice_as_edited(session, map_id, user)
     # 오너(=sysadmin 포함, effective_role 단계에서 owner로 해석)는 다운그레이드 승인 없이 즉시 적용
     actor_role = await get_effective_role(session, user, map_id)
     if logic.requires_downgrade_approval(grant.role, new_role) and actor_role != "owner":
@@ -307,6 +310,7 @@ async def delete_permission(
             status_code=409, detail="owner grant removal goes through owner transfer"
         )
     await _assert_user_not_in_workflow(session, map_id, grant)
+    await close_notice_as_edited(session, map_id, user)
     # 오너(=sysadmin 포함)는 editor 제거 승인 없이 즉시 삭제
     actor_role = await get_effective_role(session, user, map_id)
     if logic.requires_downgrade_approval(grant.role, None) and actor_role != "owner":

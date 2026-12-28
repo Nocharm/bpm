@@ -24,6 +24,7 @@ from app.permissions.access import (
 )
 from app.permissions.deps import require_map_role, require_version_map_role
 from app.permissions.logic import is_sysadmin
+from app.map_cleanup import close_notice_as_edited
 from app.models import (
     ApprovalRequest,
     CheckoutRequest,
@@ -378,6 +379,7 @@ async def rename_version(
             status_code=423, detail=f"version checked out by {version.checked_out_by}"
         )
     version.label = payload.label
+    await close_notice_as_edited(session, version.map_id, user)
     await session.commit()
     await session.refresh(version)
     return version
@@ -558,6 +560,7 @@ async def delete_version(
     if bundled is not None:
         bundled.status = "withdrawn"
 
+    await close_notice_as_edited(session, version.map_id, user)
     await session.delete(version)
     await session.commit()
 

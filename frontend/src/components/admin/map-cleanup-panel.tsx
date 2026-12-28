@@ -130,8 +130,8 @@ export function MapCleanupPanel({ onToast }: MapCleanupPanelProps) {
   const [busy, setBusy] = useState(false);
   // 처음 열 때와 기간을 바꿨을 때만 추천 맵을 미리 고른다 — 보내기·취소 뒤 다시 읽을 때 고르면 일부러 뺀 맵이 되살아난다
   const shouldPreselectRef = useRef(true);
-  // 예정일 미리보기 기준 시각 — 렌더 중 Date.now()는 순수성 규칙 위반이라 열 때 고정한다
-  const [nowMs] = useState(() => Date.now());
+  // 예정일 미리보기 기준 시각 — 렌더 중 Date.now()는 순수성 규칙 위반이라 열 때와 확인 창을 열 때 적는다(자정을 넘긴 탭)
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const quietDays = parseDays(quietText, QUIET_DAYS_MAX);
   const graceDays = parseDays(graceText, GRACE_DAYS_MAX);
@@ -177,6 +177,10 @@ export function MapCleanupPanel({ onToast }: MapCleanupPanelProps) {
       return next;
     });
   };
+  // 보냈거나 취소한 맵은 선택에서 뺀다 — 남기면 취소한 맵이 체크된 채 후보로 돌아와 다음 예고에 섞인다
+  const unpick = (ids: readonly number[]) => {
+    setPicked((prev) => new Set([...prev].filter((id) => !ids.includes(id))));
+  };
   const toggleListed = () => {
     const isAll = listedChosen.length === rows.length;
     setPicked((prev) => {
@@ -194,6 +198,7 @@ export function MapCleanupPanel({ onToast }: MapCleanupPanelProps) {
     setBusy(true);
     try {
       const result = await sendCleanupNotices(chosen.map((row) => row.map_id), graceDays, quietDays);
+      unpick(result.created);
       const sent = t("cleanup.sent", { n: result.created.length, people: result.notified });
       onToast(result.skipped.length > 0 ? `${sent} ${t("cleanup.sentSkipped", { n: result.skipped.length })}` : sent);
       setReloadKey((key) => key + 1);
@@ -209,6 +214,7 @@ export function MapCleanupPanel({ onToast }: MapCleanupPanelProps) {
     setBusy(true);
     try {
       await cancelCleanupNotices([mapId]);
+      unpick([mapId]);
       onToast(t("cleanup.cancelled"));
       setReloadKey((key) => key + 1);
     } catch (err) {
@@ -335,7 +341,10 @@ export function MapCleanupPanel({ onToast }: MapCleanupPanelProps) {
             type="button"
             data-id="cleanup-send"
             disabled={busy || chosen.length === 0 || graceDays === null || quietDays === null}
-            onClick={() => setIsConfirming(true)}
+            onClick={() => {
+              setNowMs(Date.now());
+              setIsConfirming(true);
+            }}
             className="inline-flex items-center gap-1.5 rounded-sm bg-accent px-3 py-1.5 text-caption font-semibold text-on-accent hover:bg-accent-focus disabled:opacity-40"
           >
             <BellRing size={14} strokeWidth={1.5} />

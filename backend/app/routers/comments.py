@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import get_current_user
 from app.db import get_session
+from app.map_cleanup import close_notice_as_edited
 from app.models import Comment, MapVersion, Node
 from app.permissions.deps import require_comment_map_role, require_version_map_role
 from app.schemas import CommentCreate, CommentOut, CommentUpdate
@@ -105,5 +106,7 @@ async def delete_comment(
     comment = await _get_comment_or_404(session, comment_id)
     if comment.author != user:
         raise HTTPException(status_code=403, detail="only the author can delete")
+    version = await _get_version_or_404(session, comment.version_id)
+    await close_notice_as_edited(session, version.map_id, user)
     await session.delete(comment)
     await session.commit()

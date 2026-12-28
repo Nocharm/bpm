@@ -264,7 +264,7 @@ Collects maps that were made as a test and forgotten, notifies their owners, and
   - **No edits for over 90 days**
 - **Maps left out**: edited within the last 14 days (you can change this on the screen), published or in approval, connected to the framework or an L5 canvas, designated as a subprocess or used by another map, with run records or a pending request, or imported by a consultant.
 - **Sending notices**: select maps, set the **grace period** (14 days by default, 1 to 90), and send. The owner and directly added editors or above receive **one notification per person** that lists their maps. People who can edit only through a department or group are not notified. Maps with nobody to notify (a departed owner, for example) are not preselected, so check them before picking.
-- **What keeps a map**: editing it or answering **Keep using** within the grace period takes it off the list. Just opening a map does not count as an edit. Maps someone chose to keep still show up as candidates later, but are not preselected.
+- **What keeps a map**: editing it or answering **Keep using** within the grace period takes it off the list. Changing the map settings, collaborators, or approvers, commenting, and AI chats also count as edits. Just opening a map does not. Maps someone chose to keep or restored from the trash still show up as candidates later, but are not preselected.
 - **Scheduled**: maps with a notice and the date they move. **Cancel notice** takes one back.
 - **The move**: a job at 03:30 KST on the due date moves the maps and leaves its result on the Batch jobs card. The same people get one notification listing the moved maps, and owners can restore them from the trash for 7 days.
 

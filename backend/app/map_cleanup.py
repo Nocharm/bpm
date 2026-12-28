@@ -10,13 +10,14 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
 from app import workflow
 from app.catalog_values import VALUE_STANDARDIZED_EVENT
 from app.clock import convert_to_kst
+from app.clock import now as get_now
 from app.models import (
     AiChatSession,
     ApprovalRequest,
@@ -45,7 +46,7 @@ _PRESELECT_REASONS = frozenset({"few_nodes", "few_steps"})
 _APPROVAL_STATUSES = (workflow.PENDING, workflow.APPROVED)
 _PUBLISHED_STATUSES = (workflow.PUBLISHED, workflow.EXPIRED, workflow.CONFIRMED)
 
-OPEN, KEPT, TRASHED, CANCELLED = "open", "kept", "trashed", "cancelled"
+OPEN, KEPT, EDITED, TRASHED, CANCELLED = "open", "kept", "edited", "trashed", "cancelled"
 SCHEDULED = "scheduled"  # open 예고가 아직 유효함 — 저장하지 않는 계산 상태
 
 
@@ -125,7 +126,7 @@ def get_live_state(notice: MapCleanupNotice, facts: MapFacts | None) -> str:
     if facts is None or facts.map.deleted_at is not None:
         return "deleted"
     if facts.last_activity > convert_to_kst(notice.created_at):
-        return "edited"
+        return EDITED
     return "excluded" if facts.is_protected else SCHEDULED
 
 
@@ -304,8 +305,29 @@ async def load_kept(session: AsyncSession) -> dict[int, datetime]:
     return {map_id: stamp for map_id, stamp in rows.all()}
 
 
+async def load_restored_ids(session: AsyncSession) -> set[int]:
+    """정리로 옮긴 적이 있는 맵 — 지금 목록에 있으면 누군가 휴지통에서 되살린 것이다."""
+    return set((await session.scalars(
+        select(MapCleanupNotice.map_id).where(MapCleanupNotice.status == TRASHED).distinct()
+    )).all())
+
+
 def close_notice(notice: MapCleanupNotice, status: str, now: datetime, actor: str | None = None) -> None:
     notice.status, notice.closed_at, notice.closed_by = status, now, actor
+
+
+async def close_notice_as_edited(session: AsyncSession, map_id: int, actor: str) -> None:
+    """맵을 손댔다는 답으로 열린 예고를 바로 닫는다. commit은 호출자.
+
+    남는 시각이 없는 조치(공유·승인자·버전 이름)와, 판정 근거를 지우는 조치(버전·코멘트·AI 대화 삭제)에서 부른다.
+    뒤쪽은 지우고 나면 앞서 수정한 흔적까지 사라져, 읽을 때 다시 계산하는 판정이 "손대지 않음"으로 되돌아간다.
+    맵 행을 잠그기 전에 불러야 한다. 새벽 작업은 예고 → 맵 순서로 잠근다.
+    """
+    await session.execute(
+        update(MapCleanupNotice)
+        .where(MapCleanupNotice.map_id == map_id, MapCleanupNotice.status == OPEN)
+        .values(status=EDITED, closed_at=get_now(), closed_by=actor)
+    )
 
 
 async def _notify_grouped(

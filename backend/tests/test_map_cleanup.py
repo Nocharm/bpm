@@ -18,6 +18,7 @@ from app.map_cleanup import (
     run_map_cleanup,
 )
 from app.models import (
+    AiChatSession,
     ApprovalRequest,
     Edge,
     MapCleanupNotice,
@@ -385,6 +386,106 @@ def test_fixing_stale_references_counts_as_an_edit(client: TestClient, cleanup_e
 
     assert _run(_fix) == 2
     assert _find(_list(client)["scheduled"], created["id"]) is None
+
+
+def _get_notice_status(map_id: int) -> str:
+    return _run(lambda s: s.scalar(select(MapCleanupNotice.status).where(MapCleanupNotice.map_id == map_id)))
+
+
+@pytest.mark.parametrize("case", ["share", "role", "unshare", "approvers", "rename_version"])
+def test_owner_actions_without_an_edit_time_keep_the_map(client: TestClient, cleanup_env: None, case: str) -> None:
+    created = _create_map(client)
+    map_id, headers = created["id"], as_user(client, OWNER)
+    grant_id = None
+    if case in ("role", "unshare"):
+        _grant_editor(client, map_id)
+        grants = client.get(f"/api/maps/{map_id}/permissions", headers=headers).json()
+        grant_id = next(g["id"] for g in grants if g["principal_id"] == EDITOR)
+        _age(map_id, 30)
+    _send(client, [map_id])
+
+    if case == "share":
+        _grant_editor(client, map_id)
+    elif case == "role":
+        done = client.patch(f"/api/maps/{map_id}/permissions/{grant_id}", json={"role": "viewer"}, headers=headers)
+        assert done.status_code == 200, done.text
+    elif case == "unshare":
+        done = client.delete(f"/api/maps/{map_id}/permissions/{grant_id}", headers=headers)
+        assert done.status_code == 200, done.text
+    elif case == "approvers":
+        done = client.put(f"/api/maps/{map_id}/approvers", json={"user_ids": [EDITOR]}, headers=headers)
+        assert done.status_code == 200, done.text
+    else:
+        version_id = created["versions"][0]["id"]
+        done = client.patch(f"/api/versions/{version_id}", json={"label": "As-Is 2"}, headers=headers)
+        assert done.status_code == 200, done.text
+
+    assert _get_notice_status(map_id) == "edited"
+    assert _run_job(clock.now() + timedelta(days=30)) == "trashed 0 · released 0"
+
+
+def test_deleting_the_edited_version_does_not_undo_the_edit(client: TestClient, cleanup_env: None) -> None:
+    created = _create_map(client)
+    map_id, headers = created["id"], as_user(client, OWNER)
+
+    async def _add_version(session) -> int:
+        version = MapVersion(map_id=map_id, label="To-Be")
+        session.add(version)
+        await session.flush()
+        return version.id
+
+    second = _run(_add_version)
+    _age(map_id, 30)
+    _send(client, [map_id])
+    assert client.post(f"/api/versions/{second}/checkout", json={}, headers=headers).status_code == 200
+    saved = client.put(f"/api/versions/{second}/graph", json={"nodes": [], "edges": [], "groups": []}, headers=headers)
+    assert saved.status_code == 200, saved.text
+
+    assert client.delete(f"/api/versions/{second}", headers=headers).status_code == 204
+
+    assert _get_notice_status(map_id) == "edited"
+    assert _run_job(clock.now() + timedelta(days=30)) == "trashed 0 · released 0"
+
+
+def test_deleting_a_comment_does_not_undo_the_answer(client: TestClient, cleanup_env: None) -> None:
+    created = _create_map(client)
+    map_id, version_id, headers = created["id"], created["versions"][0]["id"], as_user(client, OWNER)
+    node_id = _run(lambda s: s.scalar(select(Node.id).where(Node.version_id == version_id)))
+    _send(client, [map_id])
+    comment = client.post(
+        f"/api/versions/{version_id}/comments", json={"node_id": node_id, "body": "still ours"}, headers=headers
+    )
+    assert comment.status_code == 201, comment.text
+
+    assert client.delete(f"/api/comments/{comment.json()['id']}", headers=headers).status_code == 204
+
+    assert _get_notice_status(map_id) == "edited"
+
+
+def test_deleting_an_ai_chat_does_not_undo_the_answer(client: TestClient, cleanup_env: None) -> None:
+    created = _create_map(client)
+    _send(client, [created["id"]])
+
+    async def _add_chat(session) -> int:
+        row = AiChatSession(map_id=created["id"], login_id=OWNER, title="chat")
+        session.add(row)
+        await session.flush()
+        return row.id
+
+    chat_id = _run(_add_chat)
+    assert client.delete(f"/api/ai/chat-sessions/{chat_id}", headers=as_user(client, OWNER)).status_code == 204
+    assert _get_notice_status(created["id"]) == "edited"
+
+
+def test_restored_map_is_not_preselected_again(client: TestClient, cleanup_env: None) -> None:
+    created = _create_map(client)
+    map_id, headers = created["id"], as_user(client, OWNER)
+    _send(client, [map_id], grace_days=1)
+    assert _run_job(clock.now() + timedelta(days=5)) == "trashed 1 · released 0"
+    assert client.post(f"/api/maps/{map_id}/restore", headers=headers).status_code == 200
+    _age(map_id, 30)
+    row = _find(_list(client)["candidates"], map_id)
+    assert row is not None and row["preselected"] is False
 
 
 def test_admin_can_cancel(client: TestClient, cleanup_env: None) -> None:
