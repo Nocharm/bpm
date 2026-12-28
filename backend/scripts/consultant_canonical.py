@@ -87,6 +87,8 @@ class CanonicalMap(BaseModel):
     system: str = Field(default="", max_length=100)
     start_condition: str = ""
     end_condition: str = ""
+    # GMP 분류(sp_gmp) — ""=전달 없음. 임포터는 맵 값이 비어 있을 때만 채운다
+    gmp: Literal["", "direct", "indirect", "non_gmp"] = ""
     # 태스크 오너 역할(rows[].ownerRole) → 맵 지정값 sp_assignee_role(String 100) (사용자 결정 2026-09-12)
     assignee_role: str = Field(default="", max_length=100)
     visibility: Literal["public", "private"] = "public"

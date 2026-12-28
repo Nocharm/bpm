@@ -354,7 +354,8 @@ def test_map_fields_promoted_and_description_shrunk() -> None:
     assert m.start_condition == "교정 주기 도래 시 EAM에서 작업지시 자동 발생"
     assert m.end_condition == "준비 목록 나오면 끝"
     assert m.system == "EAM"
-    # gmp·frequency·total_time·touch_time 원문은 받기만 하고 싣지 않는다 (원문 폴백 제거 2026-12-14)
+    # frequency·total_time·touch_time 원문과 3값으로 안 읽히는 gmp 글은 받기만 하고 싣지 않는다
+    assert m.gmp == ""
     assert "GMP 문서 맞음" not in m.description and "주 1회" not in m.description
 
     # 손타이핑 모호 — done_criterial 표기도 같은 자리로 수용 (실파일 대조 전 이중 수용)

@@ -49,7 +49,8 @@
 | `systems` | `sp_system`(100자). 시스템 카탈로그로 정규화(`commit_system`: 별칭→정식 표기, 미일치→trim한 원문 그대로). 에디터 commitSystem과 같은 규칙 |
 | `total_time_min` | `sp_duration` — 분 → H.MM (`90` → `1.30`) |
 | `touch_time_min` | `sp_touch_time` — 같은 H.MM 계약 |
-| `total_time` / `touch_time` / `frequency` / `gmp` | 받기만 하고 싣지 않는다(원문 폴백 컬럼 폐기 2026-12-14). **`sp_gmp`(검토 선정값)는 임포트가 안 건드린다** |
+| `total_time` / `touch_time` / `frequency` | 받기만 하고 싣지 않는다(원문 폴백 컬럼 폐기 2026-12-14) |
+| `gmp` | `sp_gmp` — 3값(direct·indirect·non_gmp)으로 읽히고 맵 값이 비어 있을 때만 채운다. 이미 있는 값과 다르면 두고 warning(2026-12-28) |
 | `annual_count` / `fte` | 맵 지정 참고치 `sp_annual_count`/`sp_fte`(2026-09-03, 재전달 시 다른 SP 필드처럼 덮어씀) + **L5 연계 캔버스 SP 노드**의 `annual_count`/`fte`(빈 값만 채움) |
 | `headcount` | `sp_headcount` |
 | `artifact_role` | 맵 설명 `[Interview]` 섹션 `Artifact role:` 줄 |
@@ -150,7 +151,7 @@ dry-run 경고를 반드시 읽어야 하는 지점.
 | **맵 이름이 기존 맵과 중복** | 차단하지 않는다 — 양쪽 다 살아남는다 | `duplicate map name ...` |
 | **휴지통에 있는 맵과 같은 taskId** | 파일 error — 되살리지 않는다 | `map is in trash` |
 | **기존 맵에 새 department** | **자동 적용되지 않는다** — 리포트 "Governance changes" 섹션에서 교체(Replace)로 고른 것만 교체, 유지(Keep)는 현재값 유지(2026-09-03; 2026-09-08부터 체크박스 대신 드롭다운, 굵은 값 = 적용 뒤 값. 오너·승인자·임포트 노트 행은 2026-12-14 폐지) | governance 차이 행 + 교체 선택 시 `governance` 리포트 행 |
-| **`sp_gmp`(검토 선정값)** | 재전달이 절대 못 덮는다 — `gmp`는 fallback 컬럼에만 | 없음(설계 의도) |
+| **`sp_gmp`(검토 선정값)** | 재전달이 절대 못 덮는다 — 전달 `gmp`는 빈 칸만 채운다 | 없음(설계 의도) |
 | **내용이 같은 재임포트** | `unchanged`로 끝나 **좌표·엣지 변이 갱신되지 않는다**(레이아웃은 시그니처 밖) | 없음 — 재정렬하려면 내용이 바뀌거나 에디터 "자동 정렬" |
 | **동명 IO 항목이 여러 상류에 있음** | 최근접 상류 **하나만** 연결된다(한 항목=링크 1개) | 없음 |
 | **인풋 항목에 이미 링크가 있음** | 자동 연결이 건너뛴다(사용자 편집 보존) | 없음 |

@@ -10,6 +10,7 @@ from typing import Any
 
 from app.framework_interview.canvas import BRANCH_PREFIX, END_ID, START_ID
 from app.framework_interview.contracts import ROW_FIELD_KEYS as CONTRACT_ROW_FIELD_KEYS
+from app.gmp import parse_gmp
 
 QUESTION_KINDS = {"single", "multi", "text", "ordered"}
 KIND_SYNONYMS = {
@@ -237,6 +238,10 @@ def normalize_row(raw: Any) -> dict:
             minutes = _minutes(value)
             if minutes is not None:
                 fields[name] = minutes
+        elif name == "gmp":
+            gmp = parse_gmp(value)
+            if gmp:
+                fields[name] = gmp
         elif name in ROW_MULTILINE_KEYS and isinstance(value, list):
             joined = "\n".join(_text(v) for v in value if _text(v))
             if joined:

@@ -1476,6 +1476,12 @@ async def import_delivery(
         delivered_cost = bool(params.cost_krw or params.cost_usd)
         cost_krw = params.cost_krw if delivered_cost else (found_map.sp_cost_krw or "")
         cost_usd = params.cost_usd if delivered_cost else (found_map.sp_cost_usd or "")
+        # GMP는 검토 선정값이 이긴다(design 2026-08-19 §4.1) — 비어 있을 때만 채우고, 다르면 두고 알린다
+        current_gmp = found_map.sp_gmp or ""
+        if cmap.gmp and current_gmp and cmap.gmp != current_gmp:
+            # 문구는 FE interview-report.ts PATTERNS(gmp-kept)와 계약
+            report.add(cmap.code, "warning", f"gmp '{cmap.gmp}' not applied - kept '{current_gmp}'")
+        sp_gmp = current_gmp or cmap.gmp
         fields_changed = (
             found_map.name != cmap.name
             or found_map.category_id != category_ids[cmap.category]
@@ -1490,7 +1496,8 @@ async def import_delivery(
             # 담당자 참고치 — 맵 지정값에도 착지(연계 캔버스 SP 노드 채움과 별개) (design 2026-09-03 §4)
             or (found_map.sp_annual_count or "") != params.annual_count
             or (found_map.sp_fte or "") != params.fte
-            # 승격 필드 — sp_gmp(검토 선정값)는 전달분에 없어 비교·갱신 모두 제외 (design 2026-08-19 §4.1)
+            or current_gmp != sp_gmp
+            # 승격 필드 (design 2026-08-19 §4.1)
             or (found_map.sp_touch_time or "") != params.touch_time
             or (found_map.sp_system or "") != cmap.system
             or (found_map.sp_start_condition or "") != cmap.start_condition
@@ -1522,6 +1529,7 @@ async def import_delivery(
             found_map.sp_system = cmap.system
             found_map.sp_start_condition = cmap.start_condition
             found_map.sp_end_condition = cmap.end_condition
+            found_map.sp_gmp = sp_gmp or None
             found_map.sp_assignee_role = cmap.assignee_role
             found_map.sp_changed_by = actor
             found_map.sp_changed_at = now_kst()

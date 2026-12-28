@@ -2,6 +2,8 @@
 
 import asyncio
 
+import pytest
+
 from app import ai_client
 from app.framework_interview.ai import ask_schema
 from app.framework_interview.contracts import PlanOut, QuestionnaireOut, RelationsOut, RowOut
@@ -218,6 +220,16 @@ def test_normalize_row_keeps_minutes_aliases_and_parallel_gateway() -> None:
 def test_normalize_row_drops_minutes_that_are_not_whole_numbers() -> None:
     out = normalize_row({"fields": {"total_time_min": "1시간", "touch_time_min": -5}, "actions": []})
     assert out["fields"] == {}
+
+
+@pytest.mark.parametrize(("raw", "expected"), [
+    ("direct", "direct"), ("GMP Direct", "direct"), ("GMP 간접", "indirect"), ("Non-GMP", "non_gmp"), ("비GMP", "non_gmp"),
+    # 직접인지 간접인지 못 가르는 말은 비운다
+    ("GMP 대상", None), ("GMP 직접 또는 간접", None), (True, None), ("", None),
+])
+def test_normalize_row_keeps_only_a_clear_gmp_class(raw: object, expected: str | None) -> None:
+    out = normalize_row({"fields": {"gmp": raw}, "actions": []})
+    assert out["fields"].get("gmp") == expected
 
 
 def test_normalize_row_joins_field_io_lists_with_newlines() -> None:

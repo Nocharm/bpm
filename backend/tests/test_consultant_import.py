@@ -1217,6 +1217,38 @@ def test_map_promoted_fields_land_and_gmp_review_survives(client) -> None:
     assert m3.sp_gmp == "direct" and m3.sp_end_condition == "목록 재검토"
 
 
+def test_delivered_gmp_fills_blank_only_and_reports_conflict(client) -> None:
+    from sqlalchemy import select
+
+    from app.db import SessionLocal
+    from app.models import ProcessMap
+
+    _seed_import_employees()
+
+    def _make(gmp: str):
+        return _canonical_map(code="IV-G1", name="GMP 착지", gmp=gmp)
+
+    async def _load_gmp():
+        async with SessionLocal() as session:
+            return (await session.scalars(
+                select(ProcessMap.sp_gmp).where(ProcessMap.consultant_code == "IV-G1"))).one()
+
+    # 전달 없음 → 미분류
+    assert _run(_import_once(maps=[_make("")])).counts() == {"created": 1}
+    assert _run(_load_gmp()) is None
+    # 빈 칸은 채우고, 같은 재전달은 무변경
+    assert _run(_import_once(maps=[_make("indirect")])).counts() == {"updated": 1}
+    assert _run(_load_gmp()) == "indirect"
+    assert _run(_import_once(maps=[_make("indirect")])).counts() == {"unchanged": 1}
+    # 이미 있는 값과 다르거나 비어 오면 그대로 두고, 다를 때만 알린다
+    conflict = _run(_import_once(maps=[_make("direct")]))
+    assert conflict.counts() == {"unchanged": 1}
+    assert ("IV-G1", "warning", "gmp 'direct' not applied - kept 'indirect'") in conflict.rows
+    blank = _run(_import_once(maps=[_make("")]))
+    assert not [row for row in blank.rows if row[2].startswith("gmp ")]
+    assert _run(_load_gmp()) == "indirect"
+
+
 # 항상 승계(조건 None) 필드별 게시본 편집값 — D1 승계 목록과 1:1로 맞춘다(아래 핀 테스트)
 _ALWAYS_INHERITED_VALUES: dict[str, object] = {
     "gmp": "direct",

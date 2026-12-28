@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 
 from pydantic import ValidationError
 
+from app.gmp import parse_gmp
 from scripts.consultant_canonical import (
     CanonicalCategory,
     CanonicalEdge,
@@ -947,7 +948,9 @@ def convert_interview(raw: object) -> AdapterResult:
                 start_condition=_clean(fields.get("start_condition")),
                 # done_criteria/done_criterial 이중 수용 — 표기 모호(실파일 대조 전)
                 end_condition=_clean(fields.get("done_criteria")) or _clean(fields.get("done_criterial")),
-                # gmp·frequency·total_time·touch_time 원문은 받기만 하고 싣지 않는다 — 착지하던 원문 폴백 컬럼이
+                # 3값으로 읽히는 GMP만 싣는다 — "GMP 대상" 같은 글은 분류를 못 갈라 비운다
+                gmp=parse_gmp(fields.get("gmp")),
+                # frequency·total_time·touch_time 원문은 받기만 하고 싣지 않는다 — 착지하던 원문 폴백 컬럼이
                 # 없어졌다(사용자 결정 2026-12-14). 대표값은 *_min·annual_count가 맡는다
                 params=params,
                 nodes=nodes,

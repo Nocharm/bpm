@@ -213,6 +213,7 @@ def _apply_map_scope_fields(row: dict, process_map: ProcessMap) -> None:
         ("fte", process_map.sp_fte),
         ("artifact_role", _artifact_role_of(process_map.description)),
         ("systems", process_map.sp_system),
+        ("gmp", process_map.sp_gmp),
     )
     for key, value in text_pairs:
         text = (value or "").strip()

@@ -191,7 +191,9 @@ _ROW_FIELDS_RULE = (
     " total_time·touch_time에는 답의 원문 표현을 그대로 둔다.\n"
     "- input_data·output_data는 개행으로 구분한 문자열 또는 배열(한 항목 = 한 줄)."
     " frequency는 수행 빈도 원문, annual_count(연간 수행 횟수)·headcount·fte는 숫자,"
-    " gmp는 GMP 해당 여부 원문, artifact_role은 이 L6 산출물의 역할 한 줄.\n"
+    " artifact_role은 이 L6 산출물의 역할 한 줄.\n"
+    "- gmp는 direct(GMP 직접)·indirect(GMP 간접)·non_gmp(GMP 아님) 중 하나."
+    " 답이나 자료로 직접인지 간접인지 가를 수 없으면(예: GMP 대상이라고만 함) 추측하지 말고 gmp를 적지 않는다.\n"
 )
 
 # 동결 맵 꼬리표 — 캔버스에 하위 맵 링크가 있어 역변환할 수 없는 L6 (existing.load_existing_l6)

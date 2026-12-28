@@ -12,6 +12,7 @@ import { CircleCheck, FolderX, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getApiErrorDetail, listCategoryNodes, type InterviewImportResult } from "@/lib/api";
+import { formatGmp } from "@/lib/gmp";
 import { useI18n } from "@/lib/i18n";
 import {
   buildReportRelations,
@@ -113,6 +114,10 @@ function useDescribe(): Describe {
       case "system-normalized": {
         const canonical = /normalized to ['"](.*)['"]$/.exec(raw)?.[1] ?? "";
         return `${t("framework.importMsgSystemNormalized")}: ${subject} → ${canonical}`;
+      }
+      case "gmp-kept": {
+        const kept = /kept '(.*)'$/.exec(raw)?.[1] ?? "";
+        return `${t("framework.importMsgGmpKept")}: ${formatGmp(kept)} (← ${formatGmp(subject)})`;
       }
       // 파일 이슈(어댑터) — subject는 뷰모델이 단계 이름으로 바꿔 둔다(a0N → actions 라벨)
       case "file-self-edge":

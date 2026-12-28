@@ -3534,6 +3534,7 @@ const en = {
   "framework.importExternalCountPlaceholder": "{count} placeholder",
   "framework.importExternalHint": "Placeholders block L5 confirmation - connect them from the node banner (Connect) on the canvas.",
   "framework.importMsgSystemNormalized": "System matched to the catalog spelling",
+  "framework.importMsgGmpKept": "GMP already set, kept as is",
   // ── dry-run 리포트 2열(A안) — 요약 카드·섹션 i 설명·L5 헤더·L6 목록·필터 바 (components/admin/import-report/) ──
   "framework.report.summaryTitle": "Summary",
   "framework.report.summaryMetaDry": "{files} files · dry run",
@@ -7167,6 +7168,7 @@ const ko: Record<MessageKey, string> = {
   "framework.importExternalCountPlaceholder": "자리표 {count}",
   "framework.importExternalHint": "자리표가 남아 있으면 그 L5는 확정할 수 없다. 캔버스 노드 배너의 Connect로 연결한다.",
   "framework.importMsgSystemNormalized": "시스템을 관리 목록 표기로 맞춤",
+  "framework.importMsgGmpKept": "이미 정한 GMP라 그대로 둠",
   "framework.report.summaryTitle": "요약",
   "framework.report.summaryMetaDry": "파일 {files}개 · 드라이런",
   "framework.report.summaryMetaApplied": "파일 {files}개 · 적용됨",

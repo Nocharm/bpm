@@ -102,7 +102,7 @@ def test_every_contract_field_survives_the_ai_gate_and_lands_in_the_adapter(clie
         "start_condition": "요청서 도착", "input_data": ["요청서", "첨부"], "output_data": "접수증",
         "done_criteria": "접수증 발급", "systems": "ERP", "frequency": "주 2회",
         "total_time": "반나절", "total_time_min": 90, "touch_time": "45분", "touch_time_min": 45,
-        "annual_count": 100, "headcount": 2, "fte": 0.5, "gmp": "GMP 대상", "artifact_role": "접수 기록",
+        "annual_count": 100, "headcount": 2, "fte": 0.5, "gmp": "GMP 직접", "artifact_role": "접수 기록",
     }
     assert set(raw_fields) == set(ROW_FIELD_KEYS)
 
@@ -119,6 +119,7 @@ def test_every_contract_field_survives_the_ai_gate_and_lands_in_the_adapter(clie
     params = result.maps[0].params
     assert (params.duration, params.touch_time) == ("1.30", "0.45")
     assert params.input == "요청서\n첨부"
+    assert result.maps[0].gmp == "direct"
 
 
 # 이전 행: 접수에서 검토·보관으로 동시에 가는 병행 갈래

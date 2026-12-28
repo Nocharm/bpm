@@ -280,7 +280,7 @@ FULL_FIELDS_ROW = {
         "total_time_min": 90, "touch_time_min": 45,
         "total_time": "반나절", "touch_time": "45분 내외",
         "frequency": "주 2회", "headcount": 2, "annual_count": 120, "fte": 0.5,
-        "gmp": "GMP 대상", "artifact_role": "품질 기록",
+        "gmp": "indirect", "artifact_role": "품질 기록",
     },
     "actions": [
         {"seq": 1, "label": "요청 확인", "kind": "action"},
@@ -318,11 +318,11 @@ def test_keep_row_carries_every_map_field(client: TestClient) -> None:
     assert row["fields"] == {
         "start_condition": "점검 요청 접수", "done_criteria": "점검 보고서 발행",
         "input_data": "점검 요청서", "output_data": "점검 보고서",
-        # 카탈로그 미등록 시스템은 입력 그대로 저장된다. 시간·빈도·GMP 원문은 착지 컬럼이 없어 돌아오지 않는다(2026-12-14)
+        # 카탈로그 미등록 시스템은 입력 그대로 저장된다. 시간·빈도 원문은 착지 컬럼이 없어 돌아오지 않는다(2026-12-14)
         "systems": "LIMS",
         "total_time_min": 90, "touch_time_min": 45,
         "headcount": "2", "annual_count": "120", "fte": "0.5",
-        "artifact_role": "품질 기록",
+        "gmp": "indirect", "artifact_role": "품질 기록",
     }
 
     # 유지 행을 그대로 다시 넣으면 무변경이어야 한다(그래프·맵 필드 양쪽)
@@ -332,7 +332,7 @@ def test_keep_row_carries_every_map_field(client: TestClient) -> None:
     assert (m.sp_input, m.sp_output, m.sp_duration, m.sp_touch_time) == (
         "점검 요청서", "점검 보고서", "1.30", "0.45")
     assert (m.sp_headcount, m.sp_annual_count, m.sp_fte) == ("2", "120", "0.5")
-    assert m.sp_system == "LIMS"
+    assert m.sp_system == "LIMS" and m.sp_gmp == "indirect"
 
 
 REVISE_ROW = {

@@ -38,6 +38,8 @@ AI L5 캠페인 조립 문서(`backend/app/framework_interview/assemble.py`)의 
 `start_condition` · `input_data` · `output_data` · `done_criteria` · `systems` · `frequency` · `total_time` · `total_time_min` · `touch_time` · `touch_time_min` · `annual_count` · `headcount` · `fte` · `gmp` · `artifact_role`
 
 - `total_time_min`/`touch_time_min`은 분 단위 정수(1시간 30분이면 90)로 회당 소요·실작업 시간의 대표값이다. `total_time`/`touch_time`은 답의 원문 표현 그대로다.
+- `gmp`는 `direct`·`indirect`·`non_gmp` 중 하나("GMP 직접"·"비GMP" 같은 표기도 받는다). 맵의 GMP가 비어 있을 때만 채우고, 이미 다른 값이 있으면 두고 warning으로 알린다. 셋으로 읽히지 않는 글("GMP 대상" 등)은 경고 없이 버린다(2026-12-28).
+- `frequency`와 `total_time`/`touch_time` 원문은 받기만 하고 저장하지 않는다.
 - `input_data`/`output_data`는 개행으로 구분한 문자열 또는 문자열 배열(한 항목 = 한 줄)을 받는다. 배열은 개행으로 합쳐 저장한다.
 
 ## 2-3. 재전달·유지 행 (2026-10-19)
