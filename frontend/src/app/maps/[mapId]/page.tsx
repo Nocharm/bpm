@@ -120,6 +120,7 @@ import { SelfPublishPopover } from "@/components/self-publish-popover";
 import { Tooltip } from "@/components/tooltip";
 import { formatVersionMarker } from "@/lib/version-name";
 import { isSoleSelfApprover, runSelfPublishChain } from "@/lib/self-publish";
+import { MapCleanupBanner } from "@/components/maps/map-cleanup-banner";
 import { MapDetailCard } from "@/components/maps/map-detail-card";
 import { ProcessLibraryPanel } from "@/components/process-library-panel";
 import type { PeekAddPayload } from "@/components/subprocess-preview-peek";
@@ -1271,6 +1272,8 @@ function MapEditor({ mapId }: { mapId: number }) {
   const [mapOwningDept, setMapOwningDept] = useState<string | null>(null);
   const [mapCategoryId, setMapCategoryId] = useState<number | null>(null);
   const [mapCategoryPath, setMapCategoryPath] = useState<string | null>(null);
+  // 맵 정리 예정일 — 저장하면 서버도 예고를 무효로 보므로 배너를 바로 내린다 (design 2026-12-28)
+  const [cleanupDueAt, setCleanupDueAt] = useState<string | null>(null);
   // 캔버스 전용 — 결착 카테고리(칩 소스·자동 보강 호출) + 뷰어 미반영 L6 수 (design 2026-08-28)
   const [linkageCategoryId, setLinkageCategoryId] = useState<number | null>(null);
   const [linkageCategoryPath, setLinkageCategoryPath] = useState<string | null>(null);
@@ -2293,6 +2296,7 @@ function MapEditor({ mapId }: { mapId: number }) {
       dirtyRef.current = false;
       setSaveState("saved");
       setSaveErrorDetail(null); // 저장 성공 — 실패 상세 배너 해제
+      setCleanupDueAt(null);
       refreshFullGraph();
     } catch (err) {
       setSaveState("error");
@@ -2573,6 +2577,7 @@ function MapEditor({ mapId }: { mapId: number }) {
       : outcome.graph;
     try {
       const saved = await saveGraph(versionId, payload, pickBaseStandardizedRev(standardizedRevRef.current, versionId));
+      setCleanupDueAt(null);
       standardizedRevRef.current = { versionId, rev: saved.standardized_rev ?? 0 };
       standardizedBaselineRef.current = buildStandardizedBaseline(saved.nodes);
       previewRef.current = null;
@@ -2932,6 +2937,7 @@ function MapEditor({ mapId }: { mapId: number }) {
         setMapOwningDept(detail.owning_department ?? null);
         setMapCategoryId(detail.category_id ?? null);
         setMapCategoryPath(detail.category_path ?? null);
+        setCleanupDueAt(detail.cleanup_due_at ?? null);
         setLinkageCategoryId(detail.linkage_category_id ?? null);
         setLinkageCategoryPath(detail.linkage_category_path ?? null);
         setMyRole(detail.my_role);
@@ -10262,6 +10268,19 @@ function MapEditor({ mapId }: { mapId: number }) {
             {saveErrorDetail} - {t("editor.saveRetryHint")}
           </span>
         </div>
+      )}
+
+      {cleanupDueAt && (
+        <MapCleanupBanner
+          isStrip
+          mapId={mapId}
+          dueAt={cleanupDueAt}
+          canKeep={isEditorRole}
+          onKept={() => {
+            setCleanupDueAt(null);
+            showToast(t("cleanup.keptToast"));
+          }}
+        />
       )}
 
       {/* 실행 바 — 실행 모드에선 게시본 읽기 전용 배너 대신(실행 바가 버전 안내 줄을 따로 가진다) */}

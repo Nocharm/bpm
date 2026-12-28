@@ -54,6 +54,7 @@ import {
   SubprocessDesignationModal,
   type DesignationForm,
 } from "@/components/permissions/subprocess-designation-modal";
+import { MapCleanupNoticeList } from "@/components/maps/map-cleanup-notice-list";
 import { clampToViewport } from "@/lib/clamp-viewport";
 import { useDirectory } from "@/lib/directory";
 import { isSlotAction, SLOT_ACTION_KEY } from "@/lib/framework-slot-state";
@@ -1122,6 +1123,14 @@ function NotificationDetail({
             ))}
           </div>
         </div>
+      )}
+      {notification.type.startsWith("map_cleanup_") && notification.payload?.maps && notification.payload.maps.length > 0 && (
+        // key — 다른 알림을 고르면 체크와 상태를 새로 시작한다
+        <MapCleanupNoticeList
+          key={notification.id}
+          entries={notification.payload.maps}
+          isTrashed={notification.type === "map_cleanup_trashed"}
+        />
       )}
       <div className="mt-3 flex items-center gap-2">
         <TimePills iso={notification.created_at} nowMs={nowMs} />

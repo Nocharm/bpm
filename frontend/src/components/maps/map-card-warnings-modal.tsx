@@ -5,11 +5,12 @@
 
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { Building2, Link2, TriangleAlert, X } from "lucide-react";
+import { Building2, CalendarClock, Link2, TriangleAlert, X } from "lucide-react";
 
 import { ModalBackdrop } from "@/components/modal-backdrop";
 import { useI18n } from "@/lib/i18n";
 import type { MapCardWarning } from "@/lib/map-card-warnings";
+import { formatDay } from "@/lib/map-cleanup";
 
 interface MapCardWarningsModalProps {
   mapId: number;
@@ -61,7 +62,9 @@ export function MapCardWarningsModal({ mapId, mapName, warnings, onClose }: MapC
               className="flex gap-2.5 rounded-sm border border-error/25 bg-error/5 px-3 py-2.5"
             >
               <span className="mt-0.5 shrink-0 text-error">
-                {w.kind === "owning_missing" ? (
+                {w.kind === "cleanup" ? (
+                  <CalendarClock size={14} strokeWidth={1.5} />
+                ) : w.kind === "owning_missing" ? (
                   <Building2 size={14} strokeWidth={1.5} />
                 ) : (
                   <Link2 size={14} strokeWidth={1.5} />
@@ -69,15 +72,21 @@ export function MapCardWarningsModal({ mapId, mapName, warnings, onClose }: MapC
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-caption-title text-ink">
-                  {w.kind === "owning_missing"
-                    ? t("home.warnings.owningTitle")
-                    : t("home.warnings.staleTitle", { n: w.count })}
+                  {w.kind === "cleanup"
+                    ? t("home.warnings.cleanupTitle", { due: formatDay(w.dueAt) })
+                    : w.kind === "owning_missing"
+                      ? t("home.warnings.owningTitle")
+                      : t("home.warnings.staleTitle", { n: w.count })}
                 </span>
                 <span className="text-fine leading-snug text-ink-secondary">
-                  {w.kind === "owning_missing" ? t("home.owningMissingNote") : t("home.staleRefsNote", { n: w.count })}
+                  {w.kind === "cleanup"
+                    ? t("home.warnings.cleanupNote")
+                    : w.kind === "owning_missing"
+                      ? t("home.owningMissingNote")
+                      : t("home.staleRefsNote", { n: w.count })}
                 </span>
                 {/* 낡은 참조는 Draft에서 직접 고치는 대신 설정의 고아 참조 탭에서 한꺼번에 바꾼다 */}
-                {w.kind !== "owning_missing" && (
+                {w.kind === "stale_refs" && (
                   <Link
                     href="/settings?tab=refs"
                     data-id="map-warnings-open-refs"

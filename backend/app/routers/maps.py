@@ -15,6 +15,7 @@ from app.app_settings import commit_system, get_systems
 from app.clock import now as now_kst
 from app.auth import get_current_user
 from app.db import get_session
+from app.map_cleanup import load_due_dates
 from app.framework_confirm import load_confirm_draft, perform_framework_confirm
 from app.framework_slots import (
     SlotChange,
@@ -279,6 +280,8 @@ async def list_maps(
         ).all()
     )
 
+    cleanup_due = await load_due_dates(session)
+
     def _set_card_metrics(m: ProcessMap) -> None:
         """홈 카드 표시용 파생값 주입 (목록 응답 전용 transient attr)."""
         m.latest_version_status = latest_status.get(m.id)
@@ -292,6 +295,7 @@ async def list_maps(
         m.owner_name = owner_name.get(owner_login) if owner_login else None
         m.category_path = category_paths.get(m.category_id) if m.category_id else None
         m.stale_ref_count = stale_counts.get(m.id, 0)
+        m.cleanup_due_at = cleanup_due.get(m.id)
         if m.mode == "framework" and m.id in linkage_cat_by_map:
             m.linkage_category_id = linkage_cat_by_map[m.id]
             m.linkage_category_path = category_paths.get(m.linkage_category_id)
@@ -657,6 +661,7 @@ async def get_map(
         raise HTTPException(status_code=404, detail=f"map {map_id} not found")
     # 호출자의 서버 산정 역할을 응답에 부착 — 프론트 게이팅 단일 소스
     found_map.my_role = await get_effective_role(session, user, map_id)
+    found_map.cleanup_due_at = (await load_due_dates(session, [map_id])).get(map_id)
     # 소유자 직원명 — 목록 응답과 동일 소스(Employee)·동일 기준(owner_id 우선). PNG 정보 카드 등 상세 표기용.
     owner_login = found_map.owner_id or found_map.created_by
     if owner_login:

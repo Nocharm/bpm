@@ -612,6 +612,7 @@ async def replace_graph(
     for edge in payload.edges:
         session.add(Edge(version_id=version_id, **edge.model_dump()))
 
+    version.content_edited_at = now  # 맵 정리의 "수정 없음" 판정 — updated_at과 달리 체크아웃 폴링이 올리지 않는다
     version.updated_at = now  # 그래프 내용 갱신도 버전 갱신 시각에 반영 — 인터뷰 충돌 경고의 신호원 (final review C1)
     await session.commit()
     # 잠금 안에서 잰 rev를 돌려준다 — 커밋 뒤에 다시 읽으면 그 사이 관리자 변경의 새 rev가 옛 노드 값에 붙어

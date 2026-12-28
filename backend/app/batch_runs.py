@@ -7,6 +7,7 @@ from app.models import BatchJobRun
 
 JOB_HR_SYNC = "hr_sync"
 JOB_RUN_RETENTION = "run_retention"
+JOB_MAP_CLEANUP = "map_cleanup"
 # 'db_backup'은 scripts/db-backup.sh(psql)가 기록 — 백엔드에선 조회만.
 
 

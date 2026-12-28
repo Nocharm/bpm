@@ -83,6 +83,8 @@ export interface MapSummary {
   owning_department?: string | null;
   // 낡은 부서·담당자 참조 수 — 홈 배지·Issues 필터 (design 2026-09-09)
   stale_ref_count?: number;
+  // 맵 정리 예정일 — 이날 새벽 휴지통으로 옮긴다. 유효한 예고가 없으면 null (design 2026-12-28)
+  cleanup_due_at?: string | null;
   // 맵 모드 — normal | framework(L5 연계 캔버스). 홈 분리(lib/map-mode)에 필요
   mode?: string;
   // 컨설턴트 업무 체계 카테고리 연결 — null=미연결(레거시). category_path는 응답 시 서버가 조립(비영속) (Phase 2)
@@ -672,6 +674,94 @@ export function restoreMap(mapId: number): Promise<MapSummary> {
 // 휴지통 즉시 영구삭제 — sysadmin 전용, 7일 보존 대기 없이 바로 제거
 export function purgeMap(mapId: number): Promise<void> {
   return request<void>(`/maps/${mapId}/permanent`, { method: "DELETE" });
+}
+
+// ── 맵 정리(테스트 맵 일괄 정리) — 설계: docs/design/2026-12-28-map-cleanup-design.md ──
+
+export type CleanupReason = "few_nodes" | "few_steps" | "no_edges" | "test_name" | "stale_draft";
+
+export interface CleanupMapRow {
+  map_id: number;
+  name: string;
+  owner_id: string | null;
+  owner_name: string | null;
+  owning_department: string | null;
+  created_at: string;
+  last_activity_at: string;
+  version_count: number;
+  node_count: number; // 노드가 가장 많은 버전 기준
+  step_count: number; // 위에서 Start·End를 뺀 수
+  edge_count: number;
+  reasons: CleanupReason[];
+  preselected: boolean;
+  recipients: { login_id: string; name: string }[];
+  kept_at: string | null; // 전에 "계속 사용"으로 답한 시각
+  due_at: string | null; // 예고한 맵만
+  noticed_at: string | null;
+}
+
+export interface MapCleanupLists {
+  candidates: CleanupMapRow[];
+  scheduled: CleanupMapRow[];
+}
+
+export interface CleanupSendResult {
+  created: number[];
+  notified: number;
+  skipped: { map_id: number; reason: "scheduled" | "not_eligible" }[];
+}
+
+export type CleanupState =
+  | "scheduled"
+  | "kept"
+  | "edited"
+  | "excluded"
+  | "deleted"
+  | "cancelled"
+  | "trashed"
+  | "restored";
+
+export interface CleanupNoticeState {
+  notice_id: number;
+  map_id: number;
+  name: string;
+  due_at: string;
+  state: CleanupState;
+}
+
+export function getMapCleanup(quietDays: number): Promise<MapCleanupLists> {
+  return request<MapCleanupLists>(`/admin/map-cleanup?quiet_days=${quietDays}`);
+}
+
+export function sendCleanupNotices(
+  mapIds: number[],
+  graceDays: number,
+  quietDays: number,
+): Promise<CleanupSendResult> {
+  return request<CleanupSendResult>("/admin/map-cleanup/notices", {
+    method: "POST",
+    body: JSON.stringify({ map_ids: mapIds, grace_days: graceDays, quiet_days: quietDays }),
+  });
+}
+
+export function cancelCleanupNotices(mapIds: number[]): Promise<{ map_ids: number[] }> {
+  return request<{ map_ids: number[] }>("/admin/map-cleanup/cancel", {
+    method: "POST",
+    body: JSON.stringify({ map_ids: mapIds }),
+  });
+}
+
+export function listCleanupNoticeStates(noticeIds: number[]): Promise<CleanupNoticeState[]> {
+  const params = new URLSearchParams(noticeIds.map((id) => ["ids", String(id)]));
+  return request<CleanupNoticeState[]>(`/map-cleanup/notices?${params.toString()}`);
+}
+
+/** 고른 맵을 정리 대상에서 뺀다 — 실제로 빠진 맵 id만 돌아온다(권한 없음·이미 닫힌 예고는 제외). */
+export function keepCleanupMaps(mapIds: number[]): Promise<{ map_ids: number[] }> {
+  return request<{ map_ids: number[] }>("/map-cleanup/keep", {
+    method: "POST",
+    body: JSON.stringify({ map_ids: mapIds }),
+  });
 }
 
 export function deleteMap(mapId: number): Promise<void> {
@@ -2186,6 +2276,7 @@ export interface NotificationMapEntry {
   map_approver?: number;
   map_grant?: number;
   map_collab?: number;
+  notice_id?: number; // map_cleanup_* — 예고 id. 목록이 이 id로 현재 상태를 되묻는다
 }
 
 // 알림 구조화 컨텍스트 — 백엔드 create_notifications payload 계약(유형별 부분 집합).
@@ -2215,6 +2306,7 @@ export interface NotificationPayload {
   actors?: string[]; // run_steps_done — 묶인 완료를 한 사람들의 login
   days?: number; // run_stopped(자동 중단 방치 일수)·run_idle_warning(자동 중단까지 남은 날)
   auto?: boolean; // run_stopped — 방치로 자동 중단됐는가
+  due_date?: string; // map_cleanup_scheduled — 휴지통으로 옮기는 날(YYYY-MM-DD, KST)
 }
 
 export interface NotificationItem {

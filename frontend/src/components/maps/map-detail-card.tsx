@@ -50,6 +50,7 @@ import { getCurrentUser, subscribeCurrentUser } from "@/lib/current-user";
 import { DeleteMapDialog } from "@/components/maps/delete-map-dialog";
 import { deptLeaf, deptLevelRank, DeptLevelIcon } from "@/components/maps/dept-level-icon";
 import { FrameworkAssignModal } from "@/components/maps/framework-assign-modal";
+import { MapCleanupBanner } from "@/components/maps/map-cleanup-banner";
 import { MapDetailDescription } from "@/components/maps/map-detail-description";
 import { MapDetailSpSection } from "@/components/maps/map-detail-sp-section";
 import { ModalBackdrop } from "@/components/modal-backdrop";
@@ -174,6 +175,8 @@ interface MapDetailCardProps {
   onFrameworkChanged?: () => void;
   // 슬롯 있는 맵 삭제(SlotDeleteDialog)가 즉시 적용됐을 때 — 원본이 소프트삭제되므로 목록도 갱신(page.tsx만 전달).
   onSlotChangeApplied?: () => void;
+  // 정리 예고에 "계속 사용"으로 답했을 때 — 목록 카드의 경고도 지우도록 상위가 다시 조회한다.
+  onCleanupKept?: () => void;
   // 슬롯 변경 요청/적용 토스트 — 카드엔 토스트 UI가 없어 상위(page.tsx)로 위임. 없으면 무시.
   onToast?: (message: string) => void;
 }
@@ -188,6 +191,7 @@ export function MapDetailCard({
   onGoToVersion,
   onFrameworkChanged,
   onSlotChangeApplied,
+  onCleanupKept,
   onToast,
   currentVersionId,
 }: MapDetailCardProps) {
@@ -791,6 +795,18 @@ export function MapDetailCard({
             </span>
           )}
         </div>
+      )}
+      {detail.cleanup_due_at && (
+        <MapCleanupBanner
+          mapId={mapId}
+          dueAt={detail.cleanup_due_at}
+          canKeep={detail.my_role === "owner" || detail.my_role === "editor"}
+          onKept={() => {
+            setDetail({ ...detail, cleanup_due_at: null });
+            onToast?.(t("cleanup.keptToast"));
+            onCleanupKept?.();
+          }}
+        />
       )}
       {/* 헤더 — 좌: 타이틀 / 우: 공개·역할·오우닝 부서 필 (Open 버튼 제거 — 열기는 카드 타이틀 링크) */}
       <div className="flex items-start justify-between gap-2">

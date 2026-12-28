@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime
 
@@ -13,10 +13,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import doc_files
 from app.app_settings import get_exposed_positions, is_ai_access_enabled
 from app.auth import get_current_user
-from app.batch_runs import JOB_RUN_RETENTION, record_batch_run
+from app.batch_runs import JOB_MAP_CLEANUP, JOB_RUN_RETENTION, record_batch_run
 from app.clock import KST
 from app.clock import now as now_kst
 from app.db import SessionLocal, get_session, init_models
+from app.map_cleanup import CleanupRunResult, run_map_cleanup
 from app.models import Employee, HrSyncRun, LoginRecord
 from app.orgchart import load_dept_index, resolve_org_path
 from app.permissions import logic
@@ -48,6 +49,7 @@ from app.routers import (
     library,
     local_accounts,
     manual,
+    map_cleanup,
     maps,
     me_dashboard,
     notices,
@@ -61,6 +63,7 @@ from app.routers import (
 from app.run_retention import (
     RETENTION_HOUR_KST,
     RETENTION_MINUTE_KST,
+    RetentionResult,
     get_seconds_until_kst,
     run_run_retention,
 )
@@ -116,27 +119,35 @@ async def _run_hr_sync_loop() -> None:
             logger.exception("scheduled HR sync failed - retrying next interval")
 
 
+async def _run_daily_job(
+    job: str, run: Callable[[AsyncSession, datetime], Awaitable[RetentionResult | CleanupRunResult]]
+) -> None:
+    """새벽 작업 하나를 돌리고 결과를 batch_job_runs에 남긴다 — 실패해도 예외를 올리지 않아 뒤 작업과 다음 날이 이어진다."""
+    try:
+        async with SessionLocal() as session:
+            try:
+                result = await run(session, now_kst())
+            except Exception as exc:  # noqa: BLE001 -- 하루치 실패가 루프를 죽이면 안 됨. 기록하고 다음 새벽에 다시
+                logger.exception("daily job %s failed - retrying next day", job)
+                await session.rollback()
+                await record_batch_run(session, job, "failure", str(exc)[:500])
+            else:
+                logger.info("daily job %s: %s", job, result.format_detail())
+                await record_batch_run(session, job, "success", result.format_detail())
+    except asyncio.CancelledError:
+        raise
+    except Exception:  # noqa: BLE001 -- 결과 기록마저 못 남겨도(DB 장애) 스케줄러는 산다
+        logger.exception("daily job %s could not record its outcome - retrying next day", job)
+
+
 async def _run_run_retention_loop() -> None:
-    """실행 체크 하루 한 번 정리 — 매일 새벽 KST 3:30에 돌고 결과를 batch_job_runs에 남긴다(설정 Batch jobs 탭)."""
+    """하루 한 번 정리 — 매일 새벽 KST 3:30에 실행 체크 보존 정리와 맵 정리를 차례로 돌린다(결과는 설정 Batch jobs 탭)."""
     while True:
         delay = get_seconds_until_kst(RETENTION_HOUR_KST, RETENTION_MINUTE_KST, now_kst())
-        logger.info("run retention: next run in %d s", int(delay))
+        logger.info("daily jobs: next run in %d s", int(delay))
         await asyncio.sleep(delay)
-        try:
-            async with SessionLocal() as session:
-                try:
-                    result = await run_run_retention(session, now_kst())
-                except Exception as exc:  # noqa: BLE001 -- 하루치 실패가 루프를 죽이면 안 됨. 기록하고 다음 새벽에 다시
-                    logger.exception("run retention failed - retrying next day")
-                    await session.rollback()
-                    await record_batch_run(session, JOB_RUN_RETENTION, "failure", str(exc)[:500])
-                else:
-                    logger.info("run retention: %s", result.format_detail())
-                    await record_batch_run(session, JOB_RUN_RETENTION, "success", result.format_detail())
-        except asyncio.CancelledError:
-            raise
-        except Exception:  # noqa: BLE001 -- 결과 기록마저 못 남겨도(DB 장애) 스케줄러는 산다
-            logger.exception("run retention could not record its outcome - retrying next day")
+        await _run_daily_job(JOB_RUN_RETENTION, run_run_retention)
+        await _run_daily_job(JOB_MAP_CLEANUP, run_map_cleanup)
 
 
 @asynccontextmanager
@@ -186,6 +197,8 @@ app.include_router(ai_prompts.router)
 app.include_router(auth_router.router)
 app.include_router(categories.router)
 app.include_router(embed.router)
+app.include_router(map_cleanup.admin_router)
+app.include_router(map_cleanup.router)
 app.include_router(maps.router)
 app.include_router(me_dashboard.router)
 app.include_router(slot_changes.router)

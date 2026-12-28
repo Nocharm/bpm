@@ -729,6 +729,8 @@ class MapOut(BaseModel):
     owning_department: str | None = None
     # 낡은 부서·담당자 참조 수(게시본/드래프트 노드 + SP 지정값) — 홈 카드 배지·Issues 필터 (design 2026-09-09)
     stale_ref_count: int = 0
+    # 맵 정리 예정일 — 유효한 예고가 있을 때만(목록·상세 응답에서 채움) (design 2026-12-28)
+    cleanup_due_at: datetime | None = None
     # 맵 모드 — normal | framework(L5 연계 캔버스, design 2026-08-28)
     mode: str = "normal"
     # 컨설턴트 체계 소속 — category_id 존재가 소속 판정, consultant_code는 임포트 출처 (design 2026-08-08)
@@ -3175,3 +3177,71 @@ class RunShareIn(BaseModel):
 class RunParticipantsIn(BaseModel):
     add: list[RunLogin] = Field(default_factory=list, max_length=100)
     remove: list[RunLogin] = Field(default_factory=list, max_length=100)
+
+
+class CleanupPersonOut(BaseModel):
+    login_id: str
+    name: str
+
+
+class CleanupMapOut(BaseModel):
+    """맵 정리 화면의 한 줄 — 후보면 due_at이 없고, 예고한 맵이면 예정일이 있다."""
+
+    map_id: int
+    name: str
+    owner_id: str | None
+    owner_name: str | None
+    owning_department: str | None
+    created_at: datetime
+    last_activity_at: datetime
+    version_count: int
+    node_count: int
+    step_count: int
+    edge_count: int
+    reasons: list[str]
+    preselected: bool = False
+    recipients: list[CleanupPersonOut]
+    kept_at: datetime | None = None  # 전에 "계속 사용"으로 답한 시각
+    due_at: datetime | None = None
+    noticed_at: datetime | None = None
+
+
+class MapCleanupOut(BaseModel):
+    candidates: list[CleanupMapOut]
+    scheduled: list[CleanupMapOut]
+
+
+class CleanupSendIn(BaseModel):
+    map_ids: list[int] = Field(min_length=1, max_length=500)
+    grace_days: int = Field(14, ge=1, le=90)
+    quiet_days: int = Field(14, ge=1, le=365)
+
+
+class CleanupSkippedOut(BaseModel):
+    map_id: int
+    reason: str  # scheduled | not_eligible
+
+
+class CleanupSendOut(BaseModel):
+    created: list[int]
+    notified: int
+    skipped: list[CleanupSkippedOut]
+
+
+class CleanupMapIdsIn(BaseModel):
+    map_ids: list[int] = Field(min_length=1, max_length=500)
+
+
+class CleanupChangedOut(BaseModel):
+    map_ids: list[int]  # 실제로 바뀐 맵
+
+
+class CleanupNoticeStateOut(BaseModel):
+    """알림 속 맵 목록의 현재 상태."""
+
+    notice_id: int
+    map_id: int
+    name: str
+    due_at: datetime
+    # scheduled|kept|edited|excluded|deleted|cancelled|trashed|restored
+    state: str

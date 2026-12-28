@@ -4,7 +4,7 @@
 
 > 생성 파일 — 손으로 고치지 말고 `node scripts/build-component-catalog.mjs`(frontend/)로 재생성한다. 컴포넌트를 추가·이동·삭제하거나 사용처가 바뀌면 같은 커밋에서 재생성. `--check`는 최신 여부만 검사. 역할 열이 비어 있으면 그 파일에 머리 주석(한 줄 역할 설명)이 없다는 뜻 — 주석을 채운다.
 
-총 333개 · 2026-12-28 기준
+총 336개 · 2026-12-28 기준
 
 ## components/
 
@@ -28,7 +28,7 @@
 | `branch-icon.tsx` | `BranchGlyph` | 분기(Yes/No/Other) 아이콘 | `app/maps/[mapId]/page.tsx`, `components/edge-branch-modal.tsx`, `components/edge-select-modal.tsx`, `components/swap-outputs-modal.tsx` |
 | `canvas-zoom-scale.tsx` | `CanvasZoomScale` | 캔버스 줌 컨트롤 pill | `app/maps/[mapId]/page.tsx` |
 | `change-summary-section.tsx` | `ChangeSummaryDisclosure`, `ChangeSummarySection` | 기준 버전 대비 변경 요약 | `app/maps/[mapId]/page.tsx`, `components/framework-confirm-section.tsx` |
-| `check-input.tsx` | `CheckInput` | 앱 공통 체크박스 | `app/maps/[mapId]/compare/page.tsx`, `components/admin/employee-table.tsx`, `components/admin/local-account-table.tsx`, `components/admin/notification-purge-modal.tsx`, `components/export-column-picker.tsx`, `components/feedback-notes-flyout.tsx`, `components/framework-confirm-section.tsx`, `components/framework-interview/questionnaire-form.tsx`, `components/library-dept-flyout.tsx`, `components/notices/notice-edit-modal.tsx`, `components/permissions/create-map-dialog.tsx`, `components/process-library-panel.tsx`, `components/ref-audit/ref-detail-lines.tsx`, `components/run/run-list-modal.tsx`, `components/settings/catalog-nonstandard-section.tsx` |
+| `check-input.tsx` | `CheckInput` | 앱 공통 체크박스 | `app/maps/[mapId]/compare/page.tsx`, `components/admin/employee-table.tsx`, `components/admin/local-account-table.tsx`, `components/admin/map-cleanup-panel.tsx`, `components/admin/notification-purge-modal.tsx`, `components/export-column-picker.tsx`, `components/feedback-notes-flyout.tsx`, `components/framework-confirm-section.tsx`, `components/framework-interview/questionnaire-form.tsx`, `components/library-dept-flyout.tsx`, `components/maps/map-cleanup-notice-list.tsx`, `components/notices/notice-edit-modal.tsx`, `components/permissions/create-map-dialog.tsx`, `components/process-library-panel.tsx`, `components/ref-audit/ref-detail-lines.tsx`, `components/run/run-list-modal.tsx`, `components/settings/catalog-nonstandard-section.tsx` |
 | `checkout-panel.tsx` | `CheckoutPanel` | 점유권 탭 | `components/approval-panel.tsx` |
 | `clamped-block.tsx` | `ClampedBlock` | 긴 글을 몇 줄에서 접고 "더 보기"로 펴는 읽기 전용 블록 | `app/maps/[mapId]/page.tsx` |
 | `clip-body.tsx` | `ClipBody`, `ClipToggle` | 고정 높이 클립 본문 | `components/maps/map-detail-description.tsx` |
@@ -36,7 +36,7 @@
 | `compare-ai-summary.tsx` | `CompareAiSummary` | 비교 화면 AI 보고서 탭 본문 | `app/maps/[mapId]/compare/page.tsx` |
 | `compare-field-diff.tsx` | `FieldDiffValues`, `FieldDiffHoverable` | 비교 필드 diff 공용 렌더 | `app/maps/[mapId]/compare/page.tsx`, `components/process-node.tsx` |
 | `compare-png-export-modal.tsx` | `ComparePngExportModal` | 비교 화면 PNG 내보내기 옵션 창 | `app/maps/[mapId]/compare/page.tsx` |
-| `confirm-dialog.tsx` | `ConfirmDialog` | 범용 확인 모달 | `app/framework/consult/[sessionId]/page.tsx`, `app/inbox/page.tsx`, `app/maps/[mapId]/compare/page.tsx`, `app/maps/[mapId]/consult/page.tsx`, `app/maps/[mapId]/page.tsx`, `components/admin/deleted-groups-panel.tsx`, `components/admin/deleted-maps-panel.tsx`, `components/admin/framework-panel.tsx`, `components/admin/local-account-table.tsx`, `components/admin/table-viewer.tsx`, `components/ai-chat-panel.tsx`, `components/bpm-attribute-picker.tsx`, `components/feedback-detail-modal.tsx`, `components/framework-browse-modal.tsx`, `components/framework-confirm-section.tsx`, `components/framework-connect-dialog.tsx`, `components/framework-interview/relations-canvas.tsx`, `components/framework-interview/relations-step.tsx`, `components/framework-interview/task-panel.tsx`, `components/groups/group-actions.tsx`, `components/groups/group-detail.tsx`, `components/interview/interview-panel.tsx`, `components/interview/interview-preview.tsx`, `components/map-inspector-tab.tsx`, `components/map-name-dropdown.tsx`, `components/notices/notice-edit-modal.tsx`, `components/permissions/create-map-dialog.tsx`, `components/permissions/subprocess-designation-panel.tsx`, `components/ref-audit/ref-detail-dialog.tsx`, `components/run/run-bar.tsx`, `components/settings/ai-prompts-panel.tsx`, `components/settings/kb-manage-panel.tsx`, `components/settings/manual-manage-panel.tsx`, `components/subprocess-inspector-card.tsx`, `components/version/approve-confirm-dialog.tsx`, `components/version/approver-status-lines.tsx`, `components/version/publish-confirm-dialog.tsx`, `components/version/reject-dialog.tsx`, `components/version/submit-confirm-dialog.tsx`, `components/version/version-switch-confirm.tsx`, `components/version/withdraw-confirm-dialog.tsx` |
+| `confirm-dialog.tsx` | `ConfirmDialog` | 범용 확인 모달 | `app/framework/consult/[sessionId]/page.tsx`, `app/inbox/page.tsx`, `app/maps/[mapId]/compare/page.tsx`, `app/maps/[mapId]/consult/page.tsx`, `app/maps/[mapId]/page.tsx`, `components/admin/deleted-groups-panel.tsx`, `components/admin/deleted-maps-panel.tsx`, `components/admin/framework-panel.tsx`, `components/admin/local-account-table.tsx`, `components/admin/map-cleanup-panel.tsx`, `components/admin/table-viewer.tsx`, `components/ai-chat-panel.tsx`, `components/bpm-attribute-picker.tsx`, `components/feedback-detail-modal.tsx`, `components/framework-browse-modal.tsx`, `components/framework-confirm-section.tsx`, `components/framework-connect-dialog.tsx`, `components/framework-interview/relations-canvas.tsx`, `components/framework-interview/relations-step.tsx`, `components/framework-interview/task-panel.tsx`, `components/groups/group-actions.tsx`, `components/groups/group-detail.tsx`, `components/interview/interview-panel.tsx`, `components/interview/interview-preview.tsx`, `components/map-inspector-tab.tsx`, `components/map-name-dropdown.tsx`, `components/notices/notice-edit-modal.tsx`, `components/permissions/create-map-dialog.tsx`, `components/permissions/subprocess-designation-panel.tsx`, `components/ref-audit/ref-detail-dialog.tsx`, `components/run/run-bar.tsx`, `components/settings/ai-prompts-panel.tsx`, `components/settings/kb-manage-panel.tsx`, `components/settings/manual-manage-panel.tsx`, `components/subprocess-inspector-card.tsx`, `components/version/approve-confirm-dialog.tsx`, `components/version/approver-status-lines.tsx`, `components/version/publish-confirm-dialog.tsx`, `components/version/reject-dialog.tsx`, `components/version/submit-confirm-dialog.tsx`, `components/version/version-switch-confirm.tsx`, `components/version/withdraw-confirm-dialog.tsx` |
 | `context-menu.tsx` | `ContextMenu`, `EdgeSidesPad` | 마우스 커서 위치에 뜨는 컨텍스트 메뉴 | `app/maps/[mapId]/page.tsx`, `components/framework-interview/plan-editor.tsx`, `components/framework-interview/relations-canvas.tsx`, `components/library-dept-flyout.tsx`, `components/maps/map-card-menu.tsx`, `components/maps/map-detail-card.tsx`, `components/maps/version-timeline.tsx` |
 | `cost-unit.tsx` | `CostUnitTabs`, `CurrencyPill` | 비용 단위(₩/$) 공용 조각 | `components/maps/map-detail-sp-section.tsx`, `components/node-summary-modal.tsx`, `components/permissions/subprocess-designation-modal.tsx`, `components/subprocess-inspector-card.tsx`, `components/subprocess-usage-tab.tsx` |
 | `csv-create-modal.tsx` | `CsvCreateModal` | CSV로 새 맵 만들기 | `app/page.tsx` |
@@ -174,9 +174,9 @@
 
 | 파일 | 컴포넌트 | 역할 | 사용처 |
 |------|----------|------|--------|
-| `admin-table.tsx` | `TableCard`, `RolePill` | 어드민 콘솔 표 공통 셸 | `components/admin/department-table.tsx`, `components/admin/employee-table.tsx`, `components/admin/framework-overview.tsx`, `components/admin/local-account-table.tsx` |
+| `admin-table.tsx` | `TableCard`, `RolePill` | 어드민 콘솔 표 공통 셸 | `components/admin/department-table.tsx`, `components/admin/employee-table.tsx`, `components/admin/framework-overview.tsx`, `components/admin/local-account-table.tsx`, `components/admin/map-cleanup-panel.tsx` |
 | `approval-queue.tsx` | `ApprovalQueue` | 시스템 관리자 승인 큐 | `app/settings/page.tsx` |
-| `batch-runs-panel.tsx` | `BatchRunsPanel` | 배치 작업(DB 백업·HR 동기화·실행 보존 정리) 최근 실행 상태 | `app/settings/page.tsx` |
+| `batch-runs-panel.tsx` | `BatchRunsPanel` | 배치 작업(DB 백업·HR 동기화·실행 보존 정리·맵 정리) 최근 실행 상태 | `app/settings/page.tsx` |
 | `category-dept-modal.tsx` | `CategoryDeptModal` | 카테고리 관리 부서 지정 모달 | `components/admin/framework-panel.tsx` |
 | `deleted-groups-panel.tsx` | `DeletedGroupsPanel` | 삭제 예정(휴지통) | `app/settings/page.tsx` |
 | `deleted-maps-panel.tsx` | `DeletedMapsPanel` | 삭제 예정(휴지통) | `app/settings/page.tsx` |
@@ -189,6 +189,7 @@
 | `fw-level-actions.tsx` | `FwLevelActions` | 관리 패널 레벨별 타일 액션 | `components/admin/framework-panel.tsx` |
 | `hr-sync-history.tsx` | `HrSyncHistory` | HR 전체 동기화 회차 이력 | `components/admin/batch-runs-panel.tsx` |
 | `local-account-table.tsx` | `LocalAccountTable` | 로컬 계정(외부 컨설턴트) 관리 | `app/settings/page.tsx` |
+| `map-cleanup-panel.tsx` | `MapCleanupPanel` | 맵 정리 | `app/settings/page.tsx` |
 | `notification-purge-modal.tsx` | `NotificationPurgeModal` | 알림 기간 퍼지 모달 | `components/admin/table-viewer.tsx` |
 | `table-viewer.tsx` | `TableViewer` | DB 테이블 뷰어 | `app/settings/page.tsx` |
 
@@ -296,6 +297,8 @@
 | `map-card-menu.tsx` | `MapCardMenu` | 홈 맵 카드 우클릭 메뉴 | `app/page.tsx` |
 | `map-card-warnings-modal.tsx` | `MapCardWarningsModal` | 홈 맵 카드 경고 모달 | `components/maps/map-card.tsx` |
 | `map-card.tsx` | `MapCard` | 홈 프로세스맵 카드 | `app/page.tsx`, `components/maps/my-dept-favorites.tsx`, `components/maps/org-accordion.tsx` |
+| `map-cleanup-banner.tsx` | `MapCleanupBanner` | 맵 정리 예고 안내 줄 | `app/maps/[mapId]/page.tsx`, `components/maps/map-detail-card.tsx` |
+| `map-cleanup-notice-list.tsx` | `MapCleanupNoticeList` | 맵 정리 알림 속 맵 목록 | `app/inbox/page.tsx` |
 | `map-detail-card.tsx` | `MapDetailCard` | 선택된 맵 상세 | `app/maps/[mapId]/page.tsx`, `app/page.tsx`, `components/map-inspector-tab.tsx` |
 | `map-detail-description.tsx` | `MapDetailDescription` | 홈 맵 상세 | `components/maps/map-detail-card.tsx` |
 | `map-detail-sp-section.tsx` | `MapDetailSpSection` | 홈 맵 상세 | `components/maps/map-detail-card.tsx` |
@@ -397,7 +400,7 @@
 | `kb-manage-panel.tsx` | `KbManagePanel` | 설정 · 지식기반 라이브러리(P2) | `app/settings/page.tsx` |
 | `manual-manage-panel.tsx` | `ManualManagePanel` | 설정 · 매뉴얼 편집·게시 | `app/settings/page.tsx` |
 | `run-settings-panel.tsx` | `RunSettingsPanel` | 실행 체크(Run) 숫자 설정(sysadmin) | `app/settings/page.tsx` |
-| `settings-tab-header.tsx` | `SettingsTabHeader` | 설정 탭 머리글 한 벌(제목 · 한 줄 설명 · 오른쪽 동작) | `app/settings/page.tsx`, `components/admin/batch-runs-panel.tsx`, `components/admin/department-table.tsx`, `components/admin/employee-table.tsx`, `components/admin/framework-panel.tsx`, `components/admin/local-account-table.tsx`, `components/admin/table-viewer.tsx`, `components/groups/groups-panel.tsx`, `components/notices/notices-manage-panel.tsx`, `components/settings/ai-chat-settings-panel.tsx`, `components/settings/ai-prompts-panel.tsx`, `components/settings/catalogs-panel.tsx`, `components/settings/kb-manage-panel.tsx`, `components/settings/manual-manage-panel.tsx`, `components/settings/run-settings-panel.tsx` |
+| `settings-tab-header.tsx` | `SettingsTabHeader` | 설정 탭 머리글 한 벌(제목 · 한 줄 설명 · 오른쪽 동작) | `app/settings/page.tsx`, `components/admin/batch-runs-panel.tsx`, `components/admin/department-table.tsx`, `components/admin/employee-table.tsx`, `components/admin/framework-panel.tsx`, `components/admin/local-account-table.tsx`, `components/admin/map-cleanup-panel.tsx`, `components/admin/table-viewer.tsx`, `components/groups/groups-panel.tsx`, `components/notices/notices-manage-panel.tsx`, `components/settings/ai-chat-settings-panel.tsx`, `components/settings/ai-prompts-panel.tsx`, `components/settings/catalogs-panel.tsx`, `components/settings/kb-manage-panel.tsx`, `components/settings/manual-manage-panel.tsx`, `components/settings/run-settings-panel.tsx` |
 
 ## components/version/
 

@@ -5,7 +5,8 @@
 //   Groups(모두) · Directory/조직(role=admin) · Permissions/권한(sysadmin)
 // 백엔드 무변경 — 서버 엔드포인트 가드(require_admin·sysadmin)가 최종 보호.
 
-import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
+import { Fragment, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 
 import { getPendingCheckoutRequests, listPendingApprovalRequests, listPendingGroups } from "@/lib/api";
 import { getCachedAuthMode, type AuthMode } from "@/lib/auth-mode";
@@ -21,6 +22,7 @@ import { EmployeeTable } from "@/components/admin/employee-table";
 import { ApprovalQueue } from "@/components/admin/approval-queue";
 import { DepartmentTable } from "@/components/admin/department-table";
 import { LocalAccountTable } from "@/components/admin/local-account-table";
+import { MapCleanupPanel } from "@/components/admin/map-cleanup-panel";
 import { TableViewer } from "@/components/admin/table-viewer";
 import { DeletedMapsPanel } from "@/components/admin/deleted-maps-panel";
 import { DeletedGroupsPanel } from "@/components/admin/deleted-groups-panel";
@@ -43,6 +45,7 @@ type TabId =
   | "queue"
   | "depts"
   | "refs"
+  | "cleanup"
   | "localAccounts"
   | "tables"
   | "batch"
@@ -110,7 +113,11 @@ const CATEGORIES: Category[] = [
     // 점검 — 고아 참조(누구나 자기 범위만, 빨간 점이 상단 바에서 여기로 안내한다). 구 조직 분류의 sysadmin 탭을 대체
     labelKey: "admin.catChecks",
     access: "everyone",
-    tabs: [{ id: "refs", labelKey: "admin.refAuditTab" }],
+    // 맵 정리는 sysadmin만 — 아래 visibleCategories가 거른다
+    tabs: [
+      { id: "refs", labelKey: "admin.refAuditTab" },
+      { id: "cleanup", labelKey: "cleanup.tab" },
+    ],
   },
   {
     // 승인큐 — 누구나 접근(추후 개인별 승인 모음 페이지). 현재 큐 내용은 sysadmin만, 그 외는 준비중 안내.
@@ -141,14 +148,25 @@ const CATEGORIES: Category[] = [
 // ── 메인 / Main ────────────────────────────────────────────────────
 
 export default function SettingsPage() {
+  // useSearchParams는 프리렌더 때 가장 가까운 Suspense까지 클라이언트 렌더로 미룬다 — 경계가 없으면 빌드가 실패한다
+  return (
+    <Suspense fallback={null}>
+      <SettingsConsole />
+    </Suspense>
+  );
+}
+
+function SettingsConsole() {
   const { t } = useI18n();
   const user = useSyncExternalStore(subscribeCurrentUser, getCurrentUser, () => null);
-  // 딥링크(?tab=framework|refs) — framework는 캠페인 페이지 "관리로 돌아가기"류, refs는 홈 경고 모달·빨간 점 진입점용.
+  // 딥링크(?tab=framework|refs|trash) — framework는 캠페인 페이지 "관리로 돌아가기"류, refs는 홈 경고 모달·빨간 점,
+  // trash는 맵 정리 알림 진입점용.
   // 화이트리스트 값만 허용, 그 외는 기존처럼 첫 가용 탭 폴백에 맡긴다.
+  // window.location은 앱 안 이동의 첫 렌더에서 아직 이전 주소라 쓰지 않는다(링크로 오면 늘 첫 탭이 열렸다).
+  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<TabId | null>(() => {
-    if (typeof window === "undefined") return null;
-    const tab = new URLSearchParams(window.location.search).get("tab");
-    return tab === "framework" || tab === "refs" ? tab : null;
+    const tab = searchParams.get("tab");
+    return tab === "framework" || tab === "refs" || tab === "trash" ? tab : null;
   });
   // 고아 참조 탭 옆 빨간 점 — 상단 바와 같은 요약(직접 고칠 곳이 있을 때만)
   const refActionable = useRefAuditSummary(Boolean(user));
@@ -201,7 +219,10 @@ export default function SettingsPage() {
     .map((c) => ({
       ...c,
       // 로컬 계정 탭은 ldap 모드 전용 — 다른 모드에선 백엔드도 404를 반환한다(설계 §5)
-      tabs: c.tabs.filter((tab) => tab.id !== "localAccounts" || authMode === "ldap"),
+      tabs: c.tabs.filter(
+        (tab) =>
+          (tab.id !== "localAccounts" || authMode === "ldap") && (tab.id !== "cleanup" || Boolean(user?.isSysadmin)),
+      ),
     }))
     .filter((c) => c.tabs.length > 0);
   const allTabs = visibleCategories.flatMap((c) => c.tabs);
@@ -334,6 +355,7 @@ export default function SettingsPage() {
             />
           )}
           {current === "refs" && <RefAuditPage onToast={(message) => showToast({ id: genId(), message })} />}
+          {current === "cleanup" && <MapCleanupPanel onToast={(message) => showToast({ id: genId(), message })} />}
           {current === "localAccounts" && (
             <LocalAccountTable onToast={(message) => showToast({ id: genId(), message })} />
           )}

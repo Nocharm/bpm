@@ -6,6 +6,7 @@ import {
   ArrowLeftRight,
   BadgeCheck,
   Bell,
+  CalendarClock,
   CircleAlert,
   CircleCheck,
   CircleX,
@@ -53,6 +54,7 @@ const KNOWN_TYPES = new Set([
   "fw_slot_requested", "fw_slot_applied", "fw_slot_rejected",
   "fw_external_linked", "fw_admin_removed",
   "ref_fix_requested", "owner_assigned",
+  "map_cleanup_scheduled", "map_cleanup_trashed",
   "run_invited", "run_steps_done", "run_problem", "run_resolved", "run_finished", "run_stopped", "run_idle_warning",
 ]);
 
@@ -84,7 +86,8 @@ export function getNotificationIcon(type: string): LucideIcon {
   if (type.startsWith("permission_")) return ShieldCheck;
   if (type.startsWith("sp_designation") || type === "subprocess_registered") return Network;
   if (type === "map_copied") return Copy;
-  if (type === "map_retired") return Trash2;
+  if (type === "map_cleanup_scheduled") return CalendarClock;
+  if (type === "map_retired" || type === "map_cleanup_trashed") return Trash2;
   if (type.startsWith("feedback_")) return MessageSquareReply;
   if (type === "notice") return Megaphone;
   if (type === "ref_fix_requested") return TriangleAlert;
@@ -158,6 +161,7 @@ function buildBody(
     run: overrides.run ?? p.run_name ?? "",
     node: overrides.node ?? p.node_title ?? "",
     days: p.days ?? "",
+    due: p.due_date ?? "",
     others: Math.max((p.actors?.length ?? 0) - 1, 0),
   };
   // permission_requested는 kind(visibility_change)별 문구, 실행 알림은 payload 모양별 문구 분기

@@ -48,6 +48,18 @@ describe("formatNotification", () => {
     expect(parts).toContainEqual({ chip: "일탈 종결 및 효과성 평가", kind: "name" });
   });
 
+  it("map_cleanup_scheduled - 여러 맵을 한 건으로, 개수와 예정일을 본문에 싣는다", () => {
+    const item: NotificationItem = {
+      ...base, type: "map_cleanup_scheduled", map_id: null, version_id: null, message: "2 map(s) look unused",
+      payload: { count: 2, due_date: "2027-01-12", maps: [{ id: 1, name: "A", notice_id: 11 }, { id: 2, name: "B", notice_id: 12 }] },
+    };
+    const ko = formatNotification(item, makeT("ko"));
+    expect(ko.title).toBe("맵 정리 예정");
+    expect(ko.body).toContain("맵 2개");
+    expect(ko.body).toContain("2027-01-12");
+    expect(formatNotification(item, makeT("en")).body).toContain("2 map(s)");
+  });
+
   it("published - 제목=맵 이름, 본문에 버전(v번호)·행위자, 언어 토글 반영", () => {
     const item: NotificationItem = {
       ...base, type: "published", message: "'Release 5' was published",

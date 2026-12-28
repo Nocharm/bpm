@@ -44,11 +44,12 @@ All admin surfaces live under **Settings**. The left rail shows extra categories
 | **Employees** | Settings → Directory | Org directory table: HR-webhook full sync, sysadmin tags, CSV export |
 | **Departments** | Settings → Directory | Org-basis department table, department heads and exposed positions, CSV export |
 | **Orphaned refs** | Settings → Checks | Open to everyone (each person sees only what they can normally change); card-based replace/remove with a per-place preview; notifications to whoever can fix the rest (see section 7) |
+| **Map cleanup** | Settings → Checks | Pick maps made as tests, notify their owners, and move the ones nobody touches during the grace period to the trash (see section 9) |
 | **Catalogs** | Settings → Directory | Manages the autocomplete lists for node **Role** and **System** (canonical spelling + aliases), CSV import. Editing is sysadmin-only (see section 7) |
 | **Local Accounts** | Settings → Directory | ldap auth mode only. Local login accounts for external consultants (see section 7) |
 | **Framework** | Settings → Framework | Work-framework category management (Manage / Status views), admin appointment, AI L5 campaigns. Pilot stage (see section 13). Delegated category admins get the same screen scoped to their subtree |
 | **Tables** | Settings → Database | Read-only DB browser (incl. login records), server-side CSV export |
-| **Batch jobs** | Settings → Database | Latest run status (success/failure) of DB backups, HR sync, and run retention, **Backup now** and backup-file download, HR sync run history (who changed) |
+| **Batch jobs** | Settings → Database | Latest run status (success/failure) of DB backups, HR sync, run retention, and map cleanup, **Backup now** and backup-file download, HR sync run history (who changed) |
 | **Approval Queue** | Settings → Approvals | Cross-map pending requests |
 | **Dashboard** | Settings → Analytics | Operational metrics from the live database. Access can be delegated to others (see section 8) |
 | **Groups** | Settings → Groups | Approve group requests, see all groups |
@@ -203,7 +204,7 @@ Selecting `notifications` in **Tables** adds a from–to date range and a **Dele
 
 ### Batch Job Status (Settings → Database → Batch jobs)
 
-Shows the latest attempts of the **DB backup**, the **HR (people) sync**, and **Run retention**, per job. The last **success** and the last **failure** each keep their time and summary, so you can tell at a glance in the morning whether the overnight batches ran clean. A failure row newer than the last success is your signal to act.
+Shows the latest attempts of the **DB backup**, the **HR (people) sync**, **Run retention**, and **Map cleanup**, per job. The last **success** and the last **failure** each keep their time and summary, so you can tell at a glance in the morning whether the overnight batches ran clean. A failure row newer than the last success is your signal to act.
 
 - **Backup now (on demand)**: the **Backup now** button on the DB backup card makes a backup outside the daily schedule. In production (postgres) the backend drops a request file that the sidecar picks up within seconds to run `pg_dump`, so after the "Backup requested" notice, re-check the list a moment later; local sqlite copies immediately. If it says "The backup request could not be written", the sidecar has not restarted with the new script yet: run `docker compose up -d --force-recreate db-backup` once on the server.
 - **Backup files and download**: the same card lists the backup files in `${BACKUP_DIR}`, and each can be **downloaded** for an off-server copy (sysadmin only).
@@ -250,6 +251,22 @@ Deleting a map or group is a **soft delete**. It moves to the trash and is perma
 - After the 7-day window the purge is permanent. There is no undo beyond that point.
 - **Instant purge (sysadmin only)**: the instant-delete button on a trash row removes a map immediately without waiting out the 7 days. It only works on maps already in the trash (soft-deleted), and **cannot be undone**, so use with care.
 - While a map is in the trash, its run check does not open, and its run notifications carry a **Map in trash** chip. Restoring the map brings everything back as it was, and a permanent delete (instant or 7-day expiry) deletes the run records and run notifications with it.
+
+### Map cleanup (Settings → Checks → Map cleanup)
+
+Collects maps that were made as a test and forgotten, notifies their owners, and moves only the maps nobody touches during the grace period to the trash. Notices go out only when an admin sends them.
+
+- **Candidates**: maps that match at least one reason below, longest untouched first. Narrow the list with the reason pills and sort by column header. Maps matching the first two reasons are preselected, and you pick the rest yourself.
+  - **2 nodes or fewer**: only Start and End, or not even those
+  - **1 step or fewer**: at most one node besides Start and End
+  - **No connections**
+  - **Test-like name**: test, dummy, and similar
+  - **No edits for over 90 days**
+- **Maps left out**: edited within the last 14 days (you can change this on the screen), published or in approval, connected to the framework or an L5 canvas, designated as a subprocess or used by another map, with run records or a pending request, or imported by a consultant.
+- **Sending notices**: select maps, set the **grace period** (14 days by default, 1 to 90), and send. The owner and directly added editors or above receive **one notification per person** that lists their maps. People who can edit only through a department or group are not notified. Maps with nobody to notify (a departed owner, for example) are not preselected, so check them before picking.
+- **What keeps a map**: editing it or answering **Keep using** within the grace period takes it off the list. Just opening a map does not count as an edit. Maps someone chose to keep still show up as candidates later, but are not preselected.
+- **Scheduled**: maps with a notice and the date they move. **Cancel notice** takes one back.
+- **The move**: a job at 03:30 KST on the due date moves the maps and leaves its result on the Batch jobs card. The same people get one notification listing the moved maps, and owners can restore them from the trash for 7 days.
 
 ---
 

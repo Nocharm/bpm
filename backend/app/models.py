@@ -14,6 +14,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -239,6 +240,11 @@ class MapVersion(Base):
     submitted_by: Mapped[str | None] = mapped_column(String(100), default=None)
     # 최신 반려 사유만 보관 (전이 이력 로그는 두지 않음)
     reject_reason: Mapped[str | None] = mapped_column(String(500), default=None)
+    # 그래프를 마지막으로 저장한 시각 — updated_at은 에디터를 열어 두기만 해도 체크아웃 폴링이 올려
+    # "수정 없음" 판정(맵 정리)에 쓸 수 없다
+    content_edited_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=_now
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
@@ -1248,3 +1254,27 @@ class RunEvent(Base):
     node_id: Mapped[str | None] = mapped_column(String(50), default=None)
     node_title: Mapped[str] = mapped_column(String(200), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class MapCleanupNotice(Base):
+    """맵 정리 예고 한 건 — 유예가 끝날 때까지 후속 조치가 없으면 새벽 작업이 맵을 휴지통으로 옮긴다 (design 2026-12-28)."""
+
+    __tablename__ = "map_cleanup_notices"
+    __table_args__ = (
+        # 맵마다 열린 예고는 하나 — 두 관리자가 동시에 보내도 두 번 예고되지 않는다
+        Index(
+            "uq_map_cleanup_open", "map_id", unique=True,
+            postgresql_where=text("status = 'open'"), sqlite_where=text("status = 'open'"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    map_id: Mapped[int] = mapped_column(ForeignKey("process_maps.id", ondelete="CASCADE"), index=True)
+    # open|kept|edited|excluded|deleted|cancelled|trashed — open의 실제 상태는 읽을 때 다시 계산한다(map_cleanup)
+    status: Mapped[str] = mapped_column(String(20), default="open")
+    reasons: Mapped[list[str]] = mapped_column(JSON, default=list)  # 예고 당시 걸린 기준
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    closed_by: Mapped[str | None] = mapped_column(String(100), default=None)  # None = 새벽 작업이 닫음
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)

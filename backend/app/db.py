@@ -164,6 +164,7 @@ _ADDED_COLUMNS: list[tuple[str, str, str]] = [
     ("framework_interview_sessions", "feedback_log", "JSON"),
     ("framework_interview_tasks", "mode", "VARCHAR(10) DEFAULT 'new'"),
     ("run_comments", "edited_at", "TIMESTAMPTZ"),  # 실행 코멘트 수정 표시(2026-11-05), NULL = 고친 적 없음
+    ("map_versions", "content_edited_at", "TIMESTAMPTZ"),  # 그래프 저장 시각 — 맵 정리 판정, 기존 행은 아래 스텝이 채운다
 ]
 
 # 기존 테이블에 추가된 인덱스 보강 — create_all은 이미 존재하는 테이블의 인덱스를 만들지 않는다.
@@ -193,6 +194,13 @@ def _add_missing_indexes(conn: Connection) -> None:
         if table not in tables:
             continue  # 신규 테이블은 create_all이 __table_args__ 인덱스 포함해 생성
         conn.execute(text(f"CREATE INDEX IF NOT EXISTS {index_name} ON {table} {cols}"))
+
+
+def _backfill_content_edited_at(conn: Connection) -> None:
+    """content_edited_at이 빈 기존 버전을 updated_at으로 채운다 — 비워 두면 열어 보기만 해도 수정으로 읽힌다."""
+    conn.execute(text(
+        "UPDATE map_versions SET content_edited_at = updated_at WHERE content_edited_at IS NULL"
+    ))
 
 
 def _enforce_interview_seq_unique(conn: Connection) -> None:
@@ -542,6 +550,7 @@ async def init_models() -> None:
     # 정리성 보강 스텝은 트랜잭션 분리 + 비치명 — Postgres는 트랜잭션 내 오류가 이후 문장까지
     # 오염시키고, 스키마 보강 실패가 서비스 전체 기동을 막아선 안 된다(락이 1차 방어라 축소 동작 가능).
     for step in (
+        _backfill_content_edited_at,
         _enforce_interview_seq_unique,
         _enforce_version_approval_unique,
         _report_duplicate_rows,

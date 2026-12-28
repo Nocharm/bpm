@@ -695,6 +695,7 @@ export default function MapListPage() {
                 onGoToVersion={(vid) => router.push(`/maps/${processMap.id}?version=${vid}`)}
                 onFrameworkChanged={handleFrameworkChanged}
                 onSlotChangeApplied={() => void refresh()}
+                onCleanupKept={() => void refresh()}
                 onToast={(m) => showToast(m)}
               />
             </div>
@@ -1154,6 +1155,7 @@ export default function MapListPage() {
                   onGoToVersion={(vid) => router.push(`/maps/${effectiveSelected}?version=${vid}`)}
                   onFrameworkChanged={handleFrameworkChanged}
                   onSlotChangeApplied={() => void refresh()}
+                onCleanupKept={() => void refresh()}
                   onToast={(m) => showToast(m)}
                 />
               ) : selectedCategoryId !== null ? (
