@@ -48,6 +48,7 @@ import { ModalBackdrop } from "@/components/modal-backdrop";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { PrincipalPicker, PrincipalIcon } from "@/components/permissions/principal-picker";
 import type { PrincipalOption } from "@/components/permissions/principal-picker";
+import { RequiredBadge } from "@/components/permissions/required-badge";
 import { RolePopover } from "@/components/permissions/role-popover";
 import { CheckInput } from "@/components/check-input";
 
@@ -538,12 +539,20 @@ export function CreateMapDialog({ onClose, onCreated, csv, initialName, onCreate
   const retireBlocked =
     retire && (spUsage === null || (spUsage.designated && !spConfirm));
 
+  // ── 필수 항목 — 라벨 옆 필과 하단 "남은 필수 항목"이 같은 판정을 쓴다 ──
+  const hasName = name.trim().length > 0;
+  const hasOwningDept = owningDept !== null;
+  const hasApprover = approvers.length >= 1;
+  const missingRequired = [
+    ...(hasName ? [] : [t("perm.createDialog.nameLabel")]),
+    ...(hasOwningDept ? [] : [t("perm.owningDept.label")]),
+    ...(hasApprover ? [] : [t("perm.createDialog.approversLabel")]),
+  ];
+
   // ── 버튼 활성 / button enabled ──
   const canCreate =
     currentUser !== null &&
-    name.trim().length > 0 &&
-    approvers.length >= 1 &&
-    owningDept !== null &&
+    missingRequired.length === 0 &&
     !submitting &&
     (!copy || copyVersionId !== undefined) &&
     !retireBlocked;
@@ -642,8 +651,9 @@ export function CreateMapDialog({ onClose, onCreated, csv, initialName, onCreate
 
         {/* 이름 / name */}
         <div className="flex flex-col gap-1">
-          <label className="text-caption text-ink-secondary">
+          <label className="flex items-center gap-1.5 text-caption text-ink-secondary">
             {t("perm.createDialog.nameLabel")}
+            <RequiredBadge filled={hasName} dataId="create-map-required-name" />
           </label>
           <input
             type="text"
@@ -717,8 +727,9 @@ export function CreateMapDialog({ onClose, onCreated, csv, initialName, onCreate
 
         {/* 오우닝 부서(필수) — 선택 전 피커, 선택 후 잠금 표시 행 + X(재선택) */}
         <div className="flex flex-col gap-1">
-          <label className="text-caption text-ink-secondary">
+          <label className="flex items-center gap-1.5 text-caption text-ink-secondary">
             {t("perm.owningDept.label")}
+            <RequiredBadge filled={hasOwningDept} dataId="create-map-required-dept" />
           </label>
           {owningDept === null ? (
             <PrincipalPicker
@@ -1146,8 +1157,9 @@ export function CreateMapDialog({ onClose, onCreated, csv, initialName, onCreate
           ref={approversRef}
           className={`flex flex-col gap-1.5 rounded-sm ${flashApprovers ? "motion-safe:animate-[picker-flash_1400ms_ease-in-out]" : ""}`}
         >
-          <span className="text-caption text-ink-secondary">
+          <span className="flex items-center gap-1.5 text-caption text-ink-secondary">
             {t("perm.createDialog.approversLabel")}
+            <RequiredBadge filled={hasApprover} dataId="create-map-required-approver" />
           </span>
           {/* pills를 피커 위로 표시(실시간 추가가 드롭다운에 안 가려지게) — col-reverse */}
           <div className="flex flex-col-reverse gap-1.5">
@@ -1203,13 +1215,10 @@ export function CreateMapDialog({ onClose, onCreated, csv, initialName, onCreate
 
         {/* 버튼 행 / action row */}
         <div className="flex items-center justify-end gap-2">
-          {!canCreate && approvers.length === 0 && name.trim().length > 0 && owningDept !== null && (
-            <p className="mr-auto text-fine text-error">
-              {t("perm.createDialog.approversHint")}
+          {missingRequired.length > 0 && (
+            <p data-id="create-map-missing" className="mr-auto min-w-0 text-fine leading-snug text-error">
+              {t("perm.createDialog.missingRequired", { fields: missingRequired.join(" · ") })}
             </p>
-          )}
-          {name.trim().length > 0 && owningDept === null && (
-            <p className="mr-auto text-fine text-error">{t("perm.owningDept.requiredHint")}</p>
           )}
           <button
             type="button"

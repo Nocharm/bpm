@@ -35,6 +35,8 @@ interface MapCardProps {
   // 마스터-디테일 선택 — 클릭 시 우측 상세 패널 대상 / select for the detail panel.
   selected?: boolean;
   onSelect?: (mapId: number) => void;
+  // 우클릭 메뉴 — 좌표만 올리고 메뉴·삭제 창은 페이지가 하나만 띄운다. 없으면 브라우저 기본 메뉴.
+  onOpenMenu?: (map: MapSummary, x: number, y: number) => void;
   nameRanges?: MatchRange[];
   // 복사 직후 강조 — 쉬머 링 + 자동 스크롤 (F12).
   highlighted?: boolean;
@@ -46,6 +48,7 @@ export function MapCard({
   map,
   selected = false,
   onSelect,
+  onOpenMenu,
   nameRanges,
   highlighted = false,
   recentOpenedAt,
@@ -235,6 +238,14 @@ export function MapCard({
         e.stopPropagation(); // 카드 선택은 배경(선택 해제)으로 버블링 방지
         closeModalNow(); // 클릭(선택) 시 대기 타이머 취소 + 모달 닫기
         onSelect?.(map.id);
+      }}
+      onContextMenu={(e) => {
+        // 포털(경고 모달·인물 카드)의 우클릭도 React 트리로 올라온다 — 카드 안에서 누른 것만 받는다
+        if (!onOpenMenu || !rootRef.current?.contains(e.target as Node)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        closeModalNow();
+        onOpenMenu(map, e.clientX, e.clientY);
       }}
       onMouseEnter={onCardEnter}
       onMouseLeave={closeModalSoft}

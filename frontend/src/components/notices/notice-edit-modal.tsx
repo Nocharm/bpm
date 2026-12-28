@@ -1,6 +1,7 @@
 "use client";
 
 // 공지 등록/수정 모달 — 제목·중요도·게시기간(캘린더·무제한)·본문(md)·전체 알림. (design 2026-07-05)
+// 게시기간이 덜 찼으면 게시를 막지 않고 확인 창에서 오늘을 제안하고 바로 고쳐 게시한다(사용자 요청 2026-12-28).
 // 본문은 배포에 실린 공지 초안 파일(docs/notices)에서 불러올 수 있다(새 글·수정 모두, 사용자 결정 2026-11-05).
 
 import { FileDown, X } from "lucide-react";
@@ -17,6 +18,7 @@ import {
 } from "@/lib/api";
 import { formatKst } from "@/lib/datetime";
 import { useI18n } from "@/lib/i18n";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DateRangeCalendar } from "@/components/notices/date-range-calendar";
 import { ModalBackdrop } from "@/components/modal-backdrop";
 import { CheckInput } from "@/components/check-input";
@@ -27,6 +29,20 @@ function toStartIso(date: string): string {
 }
 function toEndIso(date: string): string {
   return `${date}T23:59:59+09:00`;
+}
+
+function getTodayKst(): string {
+  return formatKst(new Date().toISOString()).slice(0, 10);
+}
+
+interface NoticePeriod {
+  start: string;
+  end: string;
+  unlimited: boolean;
+}
+
+function isPeriodComplete({ start, end, unlimited }: NoticePeriod): boolean {
+  return start !== "" && (unlimited || (end !== "" && end >= start));
 }
 
 const IMPORTANCES: NoticeImportance[] = ["important", "normal"];
@@ -60,12 +76,14 @@ export function NoticeEditModal({
   const [draftsOpen, setDraftsOpen] = useState(false);
   const [drafts, setDrafts] = useState<NoticeDraft[] | "error" | null>(null);
   const [loadedFile, setLoadedFile] = useState<string | null>(null);
+  // 게시기간 확인 창 — null=닫힘. missing은 연 까닭(문구), today는 연 순간의 KST 날짜
+  const [periodDraft, setPeriodDraft] = useState<
+    (NoticePeriod & { missing: "start" | "end"; today: string }) | null
+  >(null);
 
   const bodyTooLong = bodyMd.length > BODY_MAX;
   const canSave =
     title.trim().length > 0 &&
-    startDate !== "" &&
-    (unlimited || endDate !== "") &&
     !bodyTooLong &&
     !busy;
 
@@ -90,16 +108,35 @@ export function NoticeEditModal({
     }
   };
 
-  const handleSave = async () => {
+  const handlePublish = () => {
     if (!canSave) return;
+    const period = { start: startDate, end: endDate, unlimited };
+    if (isPeriodComplete(period)) {
+      void save(period);
+      return;
+    }
+    const today = getTodayKst();
+    setPeriodDraft({ ...period, start: startDate || today, missing: startDate ? "end" : "start", today });
+  };
+
+  const handleConfirmPeriod = () => {
+    if (periodDraft === null || !isPeriodComplete(periodDraft)) return;
+    setStartDate(periodDraft.start);
+    setEndDate(periodDraft.end);
+    setUnlimited(periodDraft.unlimited);
+    setPeriodDraft(null);
+    void save(periodDraft);
+  };
+
+  const save = async (period: NoticePeriod) => {
     setBusy(true);
     try {
       const input = {
         title: title.trim(),
         body_md: bodyMd,
         importance,
-        starts_at: toStartIso(startDate),
-        ends_at: unlimited ? null : toEndIso(endDate),
+        starts_at: toStartIso(period.start),
+        ends_at: period.unlimited ? null : toEndIso(period.end),
       };
       if (notice) {
         await updateNotice(notice.id, input);
@@ -208,16 +245,18 @@ export function NoticeEditModal({
                 </span>
               ) : null}
             </div>
-            {!unlimited && (
-              <DateRangeCalendar
-                start={startDate}
-                end={endDate}
-                onChange={(s, e) => {
-                  setStartDate(s);
-                  setEndDate(e);
-                }}
-              />
+            {unlimited && (
+              <p className="text-fine leading-snug text-ink-tertiary">{t("noticeEdit.pickStartHint")}</p>
             )}
+            <DateRangeCalendar
+              start={startDate}
+              end={endDate}
+              startOnly={unlimited}
+              onChange={(s, e) => {
+                setStartDate(s);
+                setEndDate(e);
+              }}
+            />
           </div>
 
           {/* 본문 */}
@@ -301,7 +340,8 @@ export function NoticeEditModal({
           </button>
           <button
             type="button"
-            onClick={handleSave}
+            data-id="notice-publish"
+            onClick={handlePublish}
             disabled={!canSave}
             className="rounded-sm bg-accent px-4 py-1.5 text-caption text-on-accent hover:bg-accent-focus disabled:opacity-40"
           >
@@ -309,6 +349,58 @@ export function NoticeEditModal({
           </button>
         </footer>
       </div>
+      {periodDraft && (
+        <ConfirmDialog
+          dialogId="notice-period-confirm"
+          title={t("noticeEdit.confirmPeriodTitle")}
+          message={
+            periodDraft.missing === "start"
+              ? t("noticeEdit.confirmStartToday", { date: periodDraft.today })
+              : t("noticeEdit.confirmEndMissing")
+          }
+          confirmLabel={t("noticeEdit.publish")}
+          cancelLabel={t("common.cancel")}
+          confirmDisabled={!isPeriodComplete(periodDraft)}
+          onConfirm={handleConfirmPeriod}
+          onClose={() => setPeriodDraft(null)}
+        >
+          <div className="flex w-full flex-col gap-3 text-left">
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex flex-col gap-1 text-fine text-ink-secondary">
+                {t("noticeEdit.startDate")}
+                <input
+                  type="date"
+                  data-id="notice-confirm-start"
+                  value={periodDraft.start}
+                  onChange={(event) => setPeriodDraft({ ...periodDraft, start: event.target.value })}
+                  className="rounded-sm border border-hairline bg-surface px-2 py-1.5 text-caption text-ink focus:border-accent focus:outline-none"
+                />
+              </label>
+              {!periodDraft.unlimited && (
+                <label className="flex flex-col gap-1 text-fine text-ink-secondary">
+                  {t("noticeEdit.endDate")}
+                  <input
+                    type="date"
+                    data-id="notice-confirm-end"
+                    value={periodDraft.end}
+                    min={periodDraft.start}
+                    onChange={(event) => setPeriodDraft({ ...periodDraft, end: event.target.value })}
+                    className="rounded-sm border border-hairline bg-surface px-2 py-1.5 text-caption text-ink focus:border-accent focus:outline-none"
+                  />
+                </label>
+              )}
+            </div>
+            <label className="flex items-center gap-2 text-caption text-ink-secondary">
+              <CheckInput
+                data-id="notice-confirm-unlimited"
+                checked={periodDraft.unlimited}
+                onChange={() => setPeriodDraft({ ...periodDraft, unlimited: !periodDraft.unlimited })}
+              />
+              {t("noticeEdit.unlimited")}
+            </label>
+          </div>
+        </ConfirmDialog>
+      )}
     </ModalBackdrop>
   );
 }

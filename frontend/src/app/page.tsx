@@ -30,10 +30,13 @@ import { isMapKind } from "@/lib/map-kind";
 import { FrameworkSearchGroups } from "@/components/maps/framework-search-groups";
 import { SelectedMapStrip } from "@/components/maps/selected-map-strip";
 import { FrameworkMapCard } from "@/components/maps/framework-map-card";
+import { DeleteMapDialog } from "@/components/maps/delete-map-dialog";
 import { MapCard } from "@/components/maps/map-card";
+import { MapCardMenu } from "@/components/maps/map-card-menu";
 import { MapDetailCard } from "@/components/maps/map-detail-card";
 import { MyDeptFavorites } from "@/components/maps/my-dept-favorites";
 import { OrgAccordion } from "@/components/maps/org-accordion";
+import { SlotDeleteDialog } from "@/components/maps/slot-delete-dialog";
 import { WelcomePlaceholder } from "@/components/maps/welcome-placeholder";
 import { SearchBox } from "@/components/search-box";
 import { ToastStack, type ToastItem } from "@/components/toast-stack";
@@ -75,6 +78,11 @@ export default function MapListPage() {
   const [sortKey, setSortKey] = useState<MapSortKey>(DEFAULT_MAP_SORT);
   // 맵 복사 — CreateMapDialog copy 모드(버전 선택·오너 알림 안내·원본 은퇴). 상세 카드가 detail 통째 전달 (F12 재편).
   const [copyTarget, setCopyTarget] = useState<MapDetail | null>(null);
+  // 맵 카드 우클릭 메뉴와 거기서 연 삭제 창 — 상세 하단 버튼과 같은 창을 쓴다
+  const [cardMenu, setCardMenu] = useState<{ map: MapSummary; x: number; y: number } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MapSummary | null>(null);
+  // 메뉴로 낸 슬롯 삭제 요청이 열려 있는 상세의 결재 대기에 바로 보이도록 상세를 다시 읽힌다
+  const [detailVersion, setDetailVersion] = useState(0);
 
   // 브라우즈 좌측 컬럼 — 내 정보(부서 즐겨찾기)·디렉터리(조직도 트리) + 아코디언 펼침 상태 /
   // browse-mode left column: my info (dept favorites) + directory (org tree) + accordion expansion.
@@ -666,6 +674,7 @@ export default function MapListPage() {
         map={processMap}
         selected={effectiveSelected === processMap.id}
         onSelect={selectMap}
+        onOpenMenu={(map, x, y) => setCardMenu({ map, x, y })}
         nameRanges={nameRanges}
         recentOpenedAt={recentAt}
       />
@@ -679,7 +688,7 @@ export default function MapListPage() {
           {effectiveSelected === processMap.id && (
             <div className="mt-2 rounded-sm border border-hairline bg-surface-alt">
               <MapDetailCard
-                key={processMap.id}
+                key={`${processMap.id}:${detailVersion}`}
                 mapId={processMap.id}
                 onDelete={(id) => void handleDelete(id)}
                 onCopy={handleCopyOpen}
@@ -1138,7 +1147,7 @@ export default function MapListPage() {
             >
               {effectiveSelected !== null ? (
                 <MapDetailCard
-                  key={effectiveSelected}
+                  key={`${effectiveSelected}:${detailVersion}`}
                   mapId={effectiveSelected}
                   onDelete={(id) => void handleDelete(id)}
                   onCopy={handleCopyOpen}
@@ -1246,6 +1255,39 @@ export default function MapListPage() {
           onToast={(m) => showToast(m)}
         />
       )}
+
+      {cardMenu && (
+        <MapCardMenu
+          map={cardMenu.map}
+          x={cardMenu.x}
+          y={cardMenu.y}
+          onDelete={setDeleteTarget}
+          onClose={() => setCardMenu(null)}
+        />
+      )}
+      {deleteTarget &&
+        (deleteTarget.category_id != null ? (
+          <SlotDeleteDialog
+            mapId={deleteTarget.id}
+            mapName={deleteTarget.name}
+            onDone={(result) => {
+              setDeleteTarget(null);
+              showToast(result.mode === "requested" ? t("slot.requestedToast") : t("slot.appliedToast"));
+              if (result.mode === "applied") void refresh();
+              else setDetailVersion((v) => v + 1);
+            }}
+            onClose={() => setDeleteTarget(null)}
+          />
+        ) : (
+          <DeleteMapDialog
+            mapName={deleteTarget.name}
+            onConfirm={() => {
+              setDeleteTarget(null);
+              void handleDelete(deleteTarget.id);
+            }}
+            onClose={() => setDeleteTarget(null)}
+          />
+        ))}
 
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
     </div>

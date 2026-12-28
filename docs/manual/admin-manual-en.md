@@ -61,7 +61,7 @@ All admin surfaces live under **Settings**. The left rail shows extra categories
 Create and manage announcements shown on every user's **Notices** tab.
 
 1. Go to **Settings → Content → Notices**.
-2. **New notice**: title, importance (**Important** / General), posted period (start–end, or **No end date**), and a **Markdown** body.
+2. **New notice**: title, importance (**Important** / General), posted period (start–end, or **No end date**), and a **Markdown** body. With no end date you still pick the start date on the calendar. If you press **Publish** with dates missing, a window asks whether to publish from today, and you can change the dates there and publish right away.
 3. Check **Notify all users on publish** to push a notification to everyone's Inbox.
 
 - **Load from file**: the button to the right of the body (in both the new and the edit window) lists the notice drafts shipped with the deployment (`docs/notices/*.md` in the repository, newest first). Picking one fills the title and body. The first `#` heading becomes the title, and `<!-- -->` comments kept as publishing notes are dropped. Press **Publish** to make it live. Bodies are limited to 20,000 characters.
