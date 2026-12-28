@@ -276,7 +276,22 @@ def test_map_referenced_by_another_map_is_excluded(client: TestClient, cleanup_e
     _add_nodes(parent["versions"][0]["id"], 1, linked_map_id=target["id"])
     candidates = _list(client)["candidates"]
     assert _find(candidates, target["id"]) is None
-    assert _find(candidates, parent["id"]) is not None
+    row = _find(candidates, parent["id"])
+    assert row is not None and row["linked_map_names"] == [target["name"]]
+
+
+def test_row_shows_latest_version(client: TestClient, cleanup_env: None) -> None:
+    created = _create_map(client)
+
+    async def _add_rejected_version(session) -> None:
+        session.add(MapVersion(map_id=created["id"], label="To-Be", status="rejected"))
+
+    _run(_add_rejected_version)
+    _age(created["id"], 30)
+    row = _find(_list(client)["candidates"], created["id"])
+    assert row is not None
+    assert (row["latest_version_label"], row["latest_version_status"]) == ("To-Be", "rejected")
+    assert row["version_count"] == 2 and row["linked_map_names"] == []
 
 
 def test_map_without_active_people_is_listed_but_not_preselected(client: TestClient, cleanup_env: None) -> None:

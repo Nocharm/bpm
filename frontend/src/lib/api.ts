@@ -689,6 +689,9 @@ export interface CleanupMapRow {
   created_at: string;
   last_activity_at: string;
   version_count: number;
+  latest_version_label: string | null; // 가장 나중에 만든 버전
+  latest_version_status: VersionStatus | null;
+  linked_map_names: string[]; // 이 맵이 서브프로세스로 쓰는 다른 맵
   node_count: number; // 노드가 가장 많은 버전 기준
   step_count: number; // 위에서 Start·End를 뺀 수
   edge_count: number;

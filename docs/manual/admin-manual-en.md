@@ -262,6 +262,7 @@ Collects maps that were made as a test and forgotten, notifies their owners, and
   - **No connections**
   - **Test-like name**: test, dummy, and similar
   - **No edits for over 90 days**
+- **The line under the map name** shows the status and name of the newest version. The **Subprocesses used** column lists the other maps this map uses. Hover it to see the full list.
 - **Maps left out**: edited within the last 14 days (you can change this on the screen), published or in approval, connected to the framework or an L5 canvas, designated as a subprocess or used by another map, with run records or a pending request, or imported by a consultant.
 - **Sending notices**: select maps, set the **grace period** (14 days by default, 1 to 90), and send. The owner and directly added editors or above receive **one notification per person** that lists their maps. People who can edit only through a department or group are not notified. Maps with nobody to notify (a departed owner, for example) are not preselected, so check them before picking.
 - **What keeps a map**: editing it or answering **Keep using** within the grace period takes it off the list. Changing the map settings, collaborators, or approvers, commenting, and AI chats also count as edits. Just opening a map does not. Maps someone chose to keep or restored from the trash still show up as candidates later, but are not preselected.

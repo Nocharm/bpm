@@ -3195,6 +3195,9 @@ class CleanupMapOut(BaseModel):
     created_at: datetime
     last_activity_at: datetime
     version_count: int
+    latest_version_label: str | None = None
+    latest_version_status: str | None = None
+    linked_map_names: list[str] = []  # 이 맵이 서브프로세스로 쓰는 다른 맵
     node_count: int
     step_count: int
     edge_count: int

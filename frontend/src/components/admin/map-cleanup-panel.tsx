@@ -37,6 +37,7 @@ import {
   type CleanupSortKey,
 } from "@/lib/map-cleanup";
 import { useInfiniteSlice } from "@/lib/use-infinite-slice";
+import { VERSION_STATUS_LABEL_EN, VERSION_STATUS_TONE } from "@/lib/version-status";
 import { ADMIN_HEAD_ROW, ADMIN_ROW, ADMIN_TD, ADMIN_TH, TableCard } from "./admin-table";
 
 const DAY_INPUT_CLASS =
@@ -67,12 +68,38 @@ function ReasonChips({ reasons }: { reasons: CleanupReason[] }) {
   );
 }
 
+/** 맵 이름 아래 둘째 줄 — 가장 나중 버전의 상태·이름과 나머지 버전 수. 열로 두면 1440px에서 표가 넘친다. */
+function VersionLine({ row }: { row: CleanupMapRow }) {
+  const { t } = useI18n();
+  const status = row.latest_version_status;
+  return (
+    <div
+      data-id={`cleanup-version-${row.map_id}`}
+      className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-fine text-ink-secondary"
+    >
+      {status && (
+        <span title={t("cleanup.latestVersion")} className={`rounded-full px-2 py-0.5 ${VERSION_STATUS_TONE[status].pill}`}>
+          {VERSION_STATUS_LABEL_EN[status]}
+        </span>
+      )}
+      {row.latest_version_label && (
+        <span className="max-w-[12rem] truncate leading-snug" title={row.latest_version_label}>
+          {row.latest_version_label}
+        </span>
+      )}
+      {row.version_count > 1 && (
+        <span className="text-ink-tertiary">{t("cleanup.moreVersions", { n: row.version_count - 1 })}</span>
+      )}
+    </div>
+  );
+}
+
 /** 맵 이름 셀 — 새 창으로 열어 고르던 목록을 잃지 않게 한다. */
 function MapNameCell({ row }: { row: CleanupMapRow }) {
   const { t } = useI18n();
   return (
     <td className={ADMIN_TD}>
-      <div className="flex max-w-[22rem] items-center gap-2">
+      <div className="flex max-w-[20rem] items-center gap-2">
         <Link
           href={`/maps/${row.map_id}`}
           target="_blank"
@@ -91,6 +118,27 @@ function MapNameCell({ row }: { row: CleanupMapRow }) {
           </span>
         )}
       </div>
+      <VersionLine row={row} />
+    </td>
+  );
+}
+
+/** 이 맵이 서브프로세스로 쓰는 다른 맵 — 첫 이름과 나머지 수, 전체는 툴팁. */
+function LinkedMapsCell({ row }: { row: CleanupMapRow }) {
+  const { t } = useI18n();
+  const [first, ...others] = row.linked_map_names;
+  return (
+    <td className={ADMIN_TD} data-id={`cleanup-linked-${row.map_id}`}>
+      {first === undefined ? (
+        <span className="text-ink-tertiary">{t("cleanup.noLinked")}</span>
+      ) : (
+        <div className="flex items-center gap-1.5 whitespace-nowrap" title={row.linked_map_names.join(", ")}>
+          <span className="max-w-[8rem] truncate">{first}</span>
+          {others.length > 0 && (
+            <span className="text-fine text-ink-tertiary">{t("cleanup.moreLinked", { n: others.length })}</span>
+          )}
+        </div>
+      )}
     </td>
   );
 }
@@ -288,6 +336,9 @@ export function MapCleanupPanel({ onToast }: MapCleanupPanelProps) {
             {t("cleanup.quietAfter")}
           </label>
         </div>
+        <p data-id="cleanup-excluded-hint" className="text-fine leading-snug text-ink-tertiary">
+          {t("cleanup.excludedHint")}
+        </p>
         {quietDays === null && (
           <p className="text-right text-fine text-error">{t("cleanup.daysInvalid", { max: QUIET_DAYS_MAX })}</p>
         )}
@@ -368,6 +419,7 @@ export function MapCleanupPanel({ onToast }: MapCleanupPanelProps) {
               </th>
               {renderSortHead("name", "cleanup.col.map")}
               <th className={ADMIN_TH}>{t("cleanup.col.reasons")}</th>
+              <th className={ADMIN_TH} title={t("cleanup.col.linkedTip")}>{t("cleanup.col.linked")}</th>
               {renderSortHead("node_count", "cleanup.col.nodes", t("cleanup.col.nodesTip"))}
               {renderSortHead("last_activity_at", "cleanup.col.lastEdit")}
               {renderSortHead("created_at", "cleanup.col.created")}
@@ -390,6 +442,7 @@ export function MapCleanupPanel({ onToast }: MapCleanupPanelProps) {
                 <td className={ADMIN_TD}>
                   <ReasonChips reasons={row.reasons} />
                 </td>
+                <LinkedMapsCell row={row} />
                 <td className={`${ADMIN_TD} whitespace-nowrap tabular-nums`}>
                   {t("cleanup.nodesSteps", { nodes: row.node_count, steps: row.step_count })}
                 </td>
@@ -400,12 +453,12 @@ export function MapCleanupPanel({ onToast }: MapCleanupPanelProps) {
             ))}
             {hasMore && (
               <tr ref={sentinelRef}>
-                <td className={ADMIN_TD} colSpan={7} />
+                <td className={ADMIN_TD} colSpan={8} />
               </tr>
             )}
             {lists !== null && rows.length === 0 && (
               <tr>
-                <td data-id="cleanup-empty" className={`${ADMIN_TD} text-center text-ink-tertiary`} colSpan={7}>
+                <td data-id="cleanup-empty" className={`${ADMIN_TD} text-center text-ink-tertiary`} colSpan={8}>
                   {t("cleanup.empty")}
                 </td>
               </tr>
@@ -423,6 +476,7 @@ export function MapCleanupPanel({ onToast }: MapCleanupPanelProps) {
             <tr className={ADMIN_HEAD_ROW}>
               <th className={ADMIN_TH}>{t("cleanup.col.map")}</th>
               <th className={ADMIN_TH}>{t("cleanup.col.reasons")}</th>
+              <th className={ADMIN_TH} title={t("cleanup.col.linkedTip")}>{t("cleanup.col.linked")}</th>
               <th className={ADMIN_TH}>{t("cleanup.col.due")}</th>
               <th className={ADMIN_TH}>{t("cleanup.col.people")}</th>
               <th className={ADMIN_TH} />
@@ -435,6 +489,7 @@ export function MapCleanupPanel({ onToast }: MapCleanupPanelProps) {
                 <td className={ADMIN_TD}>
                   <ReasonChips reasons={row.reasons} />
                 </td>
+                <LinkedMapsCell row={row} />
                 <td className={`${ADMIN_TD} whitespace-nowrap tabular-nums`}>{formatDay(row.due_at)}</td>
                 <PeopleCell row={row} />
                 <td className={`${ADMIN_TD} text-right`}>
@@ -452,7 +507,7 @@ export function MapCleanupPanel({ onToast }: MapCleanupPanelProps) {
             ))}
             {lists !== null && scheduled.length === 0 && (
               <tr>
-                <td className={`${ADMIN_TD} text-center text-ink-tertiary`} colSpan={5}>
+                <td className={`${ADMIN_TD} text-center text-ink-tertiary`} colSpan={6}>
                   {t("cleanup.scheduledEmpty")}
                 </td>
               </tr>

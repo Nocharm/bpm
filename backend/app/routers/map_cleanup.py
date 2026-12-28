@@ -58,6 +58,7 @@ async def get_map_cleanup(
             if reasons:
                 picked.append((found, reasons))
     recipients = await map_cleanup.load_recipients(session, [found.map for found, _ in picked])
+    linked_names = await map_cleanup.load_linked_map_names(session, [found.map.id for found, _ in picked])
     owners = {found.map.owner_id or found.map.created_by for found, _ in picked}
     owner_names = dict(
         (await session.execute(
@@ -75,6 +76,8 @@ async def get_map_cleanup(
             map_id=m.id, name=m.name, owner_id=owner, owner_name=owner_names.get(owner) if owner else None,
             owning_department=m.owning_department, created_at=m.created_at,
             last_activity_at=found.last_activity, version_count=found.version_count,
+            latest_version_label=found.latest_label, latest_version_status=found.latest_status,
+            linked_map_names=linked_names.get(m.id, []),
             node_count=found.node_count, step_count=found.step_count, edge_count=found.edge_count,
             reasons=reasons, recipients=[CleanupPersonOut(login_id=p.login_id, name=p.name) for p in people],
             kept_at=kept.get(m.id),

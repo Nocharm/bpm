@@ -60,6 +60,8 @@ class MapFacts:
     node_count: int = 0  # 노드가 가장 많은 버전 기준
     step_count: int = 0  # 위와 같되 Start·End 제외
     edge_count: int = 0
+    latest_label: str | None = None  # 가장 나중에 만든 버전
+    latest_status: str | None = None
     is_protected: bool = False
 
 
@@ -161,16 +163,17 @@ async def load_facts(session: AsyncSession, map_ids: Iterable[int] | None = None
 
     versions = await session.execute(_limit_to(
         select(
-            MapVersion.map_id, MapVersion.status, MapVersion.version_number,
+            MapVersion.map_id, MapVersion.label, MapVersion.status, MapVersion.version_number,
             func.coalesce(MapVersion.content_edited_at, MapVersion.updated_at),
-        ),
+        ).order_by(MapVersion.id),
         MapVersion.map_id, ids,
     ))
-    for map_id, status, number, edited_at in versions.all():
+    for map_id, label, status, number, edited_at in versions.all():
         found = facts.get(map_id)
         if found is None:
             continue
         found.version_count += 1
+        found.latest_label, found.latest_status = label, status
         note_activity(map_id, edited_at)
         if number is not None or status in _PUBLISHED_STATUSES or status in _APPROVAL_STATUSES:
             found.is_protected = True
@@ -271,6 +274,21 @@ async def load_recipients(session: AsyncSession, maps: Iterable[ProcessMap]) -> 
         map_id: [active[login_id] for login_id in dict.fromkeys(group) if login_id in active]
         for map_id, group in logins.items()
     }
+
+
+async def load_linked_map_names(session: AsyncSession, map_ids: Iterable[int]) -> dict[int, list[str]]:
+    """맵이 서브프로세스로 불러 쓰는 다른 맵 이름(모든 버전 합산, 이름순). 반대 방향(남이 쓰는 맵)은 후보에서 이미 빠진다."""
+    rows = await session.execute(
+        select(MapVersion.map_id, ProcessMap.id, ProcessMap.name)
+        .join(Node, Node.version_id == MapVersion.id)
+        .join(ProcessMap, ProcessMap.id == Node.linked_map_id)
+        .where(MapVersion.map_id.in_(list(map_ids)), ProcessMap.id != MapVersion.map_id)
+        .distinct().order_by(ProcessMap.name, ProcessMap.id)
+    )
+    names: dict[int, list[str]] = defaultdict(list)
+    for map_id, _linked_id, name in rows.all():
+        names[map_id].append(name)
+    return names
 
 
 async def load_open_notices(
