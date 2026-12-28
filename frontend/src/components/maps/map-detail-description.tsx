@@ -27,7 +27,8 @@ export function MapDetailDescription({ description, collapsed, onToggle }: MapDe
   return (
     <section
       data-id="map-detail-description-section"
-      className="flex min-h-0 flex-col rounded-md border border-hairline bg-surface p-3"
+      // shrink-0: 부모가 세로 flex 스크롤이라, 줄어들 수 있으면 아래 서브프로세스를 펼칠 때 이 카드만 눌려 글이 밖으로 나온다
+      className="flex shrink-0 flex-col rounded-md border border-hairline bg-surface p-3"
     >
       <SectionHeader
         dataId="map-detail-description-toggle"
@@ -43,7 +44,7 @@ export function MapDetailDescription({ description, collapsed, onToggle }: MapDe
       />
       {!collapsed && (
         <ClipBody bodyRef={ref} maxHeight={DETAIL_CLIP_HEIGHT_PX} open={open} overflowing={overflowing} className="mt-2">
-          <div data-id="map-detail-description" className="whitespace-pre-wrap text-caption text-ink">
+          <div data-id="map-detail-description" className="whitespace-pre-wrap text-caption text-ink [overflow-wrap:anywhere]">
             {description ? description : <span className="text-ink-tertiary">{t("home.descEmpty")}</span>}
           </div>
         </ClipBody>
