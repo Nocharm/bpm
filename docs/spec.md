@@ -215,6 +215,6 @@ run_events     run_id, actor(None=정리 잡), action, scope_path, node_id, node
 설계: `docs/design/2026-12-28-map-cleanup-design.md`. 기준·제외·판정은 `app/map_cleanup.py` 한 곳.
 
 - **흐름**: sysadmin이 후보를 골라 예고(`map_cleanup_notices`, 맵당 열린 예고 1건은 부분 유니크 인덱스) → 유예(기본 14일, 1~90) 안에 수정하거나 "계속 사용"이면 제외 → 나머지는 예정일 03:30 KST 작업(`batch_job_runs` `map_cleanup`)이 휴지통으로 옮긴다.
-- **수정 판정은 `map_versions.content_edited_at`**(그래프 저장 때만 갱신). `updated_at`은 에디터를 열어 두기만 해도 check out 폴링이 올리므로 쓰지 않는다. 열어 본 기록은 서버에 없어 후속 조치로 치지 않는다.
+- **수정 판정은 `map_versions.content_edited_at`**(그래프 저장과 고아 참조 정리로 노드를 고칠 때만 갱신. 카탈로그 일괄 표준화는 뺀다). `updated_at`은 에디터를 열어 두기만 해도 check out 폴링이 올리므로 쓰지 않는다. 열어 본 기록은 서버에 없어 후속 조치로 치지 않는다.
 - **알림은 사람당 1건**(사용자 결정 2026-12-28): `payload.maps`에 자기 맵 목록을 싣고, 알림함에서 체크박스로 계속 쓸 맵을 고른다. 대상은 오너와 직접 부여된 오너·에디터(재직자).
 - **API**: `GET /api/admin/map-cleanup` · `POST …/notices` · `POST …/cancel`(sysadmin), `GET /api/map-cleanup/notices` · `POST /api/map-cleanup/keep`(editor 이상). 맵 목록·상세는 `cleanup_due_at`.

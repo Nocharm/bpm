@@ -389,7 +389,7 @@ class _ApplyRun:
 async def write_node_values(
     session: AsyncSession, version_id: int, source: str, from_value: str, to_name: str, mode: str
 ) -> int:
-    """버전 노드의 낡은 값 하나를 바꾸거나 지운다 → 바뀐 노드 수. 쓴 버전은 updated_at을 올린다.
+    """버전 노드의 낡은 값 하나를 바꾸거나 지운다 → 바뀐 노드 수. 쓴 버전은 updated_at·content_edited_at을 올린다.
 
     부서는 값이 같으면 교체·비움. 담당자는 목록에서 그 이름만 교체·제거하고 순서를 지켜 중복을 합친다
     (그 이름이 없는 노드는 원문 그대로).
@@ -413,7 +413,8 @@ async def write_node_values(
         changed += 1
     if changed:
         version = await session.get(MapVersion, version_id)
-        version.updated_at = now_kst()  # 그래프 PUT과 같은 관례 — 노드만 바뀌어도 버전 시각을 올린다
+        # 그래프 PUT과 같은 관례 — 노드만 바뀌어도 버전 시각을 올린다. 사람이 고친 것이라 맵 정리도 수정으로 센다
+        version.updated_at = version.content_edited_at = now_kst()
     return changed
 
 

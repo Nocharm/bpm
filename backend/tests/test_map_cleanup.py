@@ -28,6 +28,7 @@ from app.models import (
     Run,
     VersionEvent,
 )
+from app.ref_audit_apply import write_node_values
 from app.settings import settings
 from tests.run_helpers import OWNING_DEPARTMENT, as_user
 
@@ -371,6 +372,19 @@ def test_due_date_shows_on_map_until_someone_edits(client: TestClient, cleanup_e
 
     assert saved.status_code == 200, saved.text
     assert get_due() == (None, None)
+
+
+def test_fixing_stale_references_counts_as_an_edit(client: TestClient, cleanup_env: None) -> None:
+    created = _create_map(client)
+    _send(client, [created["id"]])
+
+    async def _fix(session) -> int:
+        version_id = await session.scalar(select(MapVersion.id).where(MapVersion.map_id == created["id"]))
+        await session.execute(update(Node).where(Node.version_id == version_id).values(department="Gone Team"))
+        return await write_node_values(session, version_id, "node_dept", "Gone Team", "New Team", "replace")
+
+    assert _run(_fix) == 2
+    assert _find(_list(client)["scheduled"], created["id"]) is None
 
 
 def test_admin_can_cancel(client: TestClient, cleanup_env: None) -> None:
