@@ -40,6 +40,8 @@ import type { Lang, MessageKey } from "@/lib/i18n-messages";
 import { clearLdapToken } from "@/lib/ldap-session";
 import { runGuardedNavigation } from "@/lib/navigation-guard";
 import { useRefAuditSummary } from "@/lib/ref-audit-summary";
+import { applyTabIcon } from "@/lib/tab-icon";
+import { BpmLogo } from "@/components/bpm-logo";
 import { FeedbackSidePanel } from "@/components/feedback-side-panel";
 import { InboxBadge } from "@/components/inbox-badge";
 import { NotificationBell } from "@/components/notification-bell";
@@ -83,7 +85,9 @@ function NavMeasureRow({
     <>
       <div className="flex items-center gap-4">
         <span className="flex items-baseline gap-1.5">
-          <span className="text-body-strong display-strong text-ink">{t("app.name")}</span>
+          <span className="leading-none">
+            <BpmLogo />
+          </span>
           {APP_VERSION !== "" && <span className="text-fine text-ink-tertiary">v{APP_VERSION}</span>}
         </span>
         <div className="inline-flex gap-1 rounded-sm bg-surface-alt p-1 text-fine">
@@ -123,7 +127,17 @@ function NavMeasureRow({
         <span className="inline-flex items-center">
           <Bell size={16} strokeWidth={1.5} />
         </span>
-        <span className="rounded-sm px-2 py-1 text-caption">{loggedIn ? userName : t("nav.login")}</span>
+        <span className="rounded-sm px-2 py-1 text-caption">
+          {!loggedIn ? (
+            t("nav.login")
+          ) : stage >= 4 ? (
+            <span className="inline-flex">
+              <User size={16} strokeWidth={1.5} />
+            </span>
+          ) : (
+            userName
+          )}
+        </span>
         <div className="inline-flex items-center rounded-sm border border-hairline bg-surface-alt p-0.5 text-fine">
           {stage < 3
             ? (["ko", "en"] as const).map((code) => (
@@ -176,14 +190,21 @@ export function TopNav() {
   const measure1Ref = useRef<HTMLDivElement | null>(null);
   const measure2Ref = useRef<HTMLDivElement | null>(null);
   const measure3Ref = useRef<HTMLDivElement | null>(null);
+  const measure4Ref = useRef<HTMLDivElement | null>(null);
   const [stage, setStage] = useState(0);
   const userName = user?.name ?? "";
 
-  // 실측 4복제(S0~S3) 자연폭 vs nav 가용폭(clientWidth − px-4 32px) — 필터 모드 훅 선례
+  // 실측 5복제(S0~S4) 자연폭 vs nav 가용폭(clientWidth − px-4 32px) — 필터 모드 훅 선례
   // (app/page.tsx filterMode). deps는 폭에 영향을 주는 변수(언어·이름·활성 탭)만.
   useEffect(() => {
     const nav = navRef.current;
-    const clones = [measure0Ref.current, measure1Ref.current, measure2Ref.current, measure3Ref.current];
+    const clones = [
+      measure0Ref.current,
+      measure1Ref.current,
+      measure2Ref.current,
+      measure3Ref.current,
+      measure4Ref.current,
+    ];
     if (!nav || clones.some((c) => c === null)) return;
     const update = () => {
       setStage(
@@ -203,6 +224,11 @@ export function TopNav() {
       ro.disconnect();
     };
   }, [lang, userName, tabIndex]);
+
+  // 탭 아이콘도 강조색을 따른다 — 첫 로드와 색을 바꿀 때, 그리고 화면을 옮겨 Next.js가 링크를 다시 넣을 때. 실패해도 기본 아이콘이 남는다
+  useEffect(() => {
+    applyTabIcon(accentId).catch((err: unknown) => console.error("tab icon update failed", err));
+  }, [accentId, pathname]);
 
   // 로그아웃 분기용 모드 — Providers·로그인 페이지와 캐시 공유(부팅당 1회만 fetch)
   useEffect(() => {
@@ -266,7 +292,8 @@ export function TopNav() {
           {/* 홈 로고 = 새로고침 의미 — 저장된 홈 검색·필터를 비우고 전체 리로드(SPA 아님) */}
           <Link
             href="/"
-            className="text-body-strong display-strong text-ink"
+            data-id="nav-brand"
+            className="shrink-0 leading-none text-ink"
             onClick={(e) => {
               e.preventDefault();
               try {
@@ -278,9 +305,11 @@ export function TopNav() {
               window.location.assign("/");
             }}
           >
-            {t("app.name")}
+            <BpmLogo />
+            <span className="sr-only">{t("app.name")}</span>
           </Link>
-          {APP_VERSION !== "" && (
+          {/* S5: 로고는 접히지 않아 가장 좁은 창에서는 버전과 활성 탭 글자를 숨겨 자리를 낸다 */}
+          {APP_VERSION !== "" && stage < 5 && (
             <Tooltip label={t("nav.appVersion")}>
               <span data-id="nav-app-version" className="text-fine text-ink-tertiary">
                 v{APP_VERSION}
@@ -293,13 +322,14 @@ export function TopNav() {
         <div className="inline-flex gap-1 rounded-sm bg-surface-alt p-1 text-fine">
           {NAV_TABS.map((tab, i) => {
             const active = i === tabIndex;
+            const isLabelShown = stage === 0 || (active && stage < 5);
             const Icon = tab.Icon;
             return (
               <Link
                 key={tab.href}
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                title={stage >= 1 && !active ? t(tab.labelKey) : undefined}
+                title={isLabelShown ? undefined : t(tab.labelKey)}
                 className={
                   "inline-flex items-center justify-center rounded-xs px-2.5 py-1 transition-colors " +
                   (active ? "bg-surface text-accent shadow-sm" : "text-ink-secondary hover:text-ink")
@@ -309,7 +339,7 @@ export function TopNav() {
                 <span
                   className={
                     "overflow-hidden whitespace-nowrap transition-all duration-350 ease-smooth " +
-                    (stage === 0 || active ? "ml-1 max-w-28 opacity-100" : "max-w-0 opacity-0")
+                    (isLabelShown ? "ml-1 max-w-28 opacity-100" : "max-w-0 opacity-0")
                   }
                 >
                   {t(tab.labelKey)}
@@ -540,7 +570,7 @@ export function TopNav() {
         </div>
       </div>
       <FeedbackSidePanel open={feedbackOpen} onClose={closeFeedbackPanel} />
-      {/* 측정 복제 S0~S3 — 좌그룹+스페이서+우그룹 한 줄 자연폭. 비상호작용 스팬만(클론이
+      {/* 측정 복제 S0~S4 — 좌그룹+스페이서+우그룹 한 줄 자연폭. 비상호작용 스팬만(클론이
           폴링·포커스를 만들면 안 됨), 뱃지/벨은 정적 플레이스홀더. T9 교훈: 이 복제들 때문에
           nav.scrollWidth는 오염되므로 오버플로 검증은 가시 rect 기반이어야 한다.
           w-max 필수(T3 실측 발견): absolute+left-0만 있고 right가 없으면 containing block(nav 전체
@@ -550,14 +580,14 @@ export function TopNav() {
           nav보다 넓어지고, visibility:hidden 박스도 조상의 스크롤 가능 오버플로엔 반영돼(페인트만
           숨김) 문서에 실제 가로 스크롤이 생긴다. nav 자체엔 overflow-hidden 금지 — 유저메뉴/벨
           드롭다운이 nav 40px 박스 아래로 나가야 한다. 대신 전용 래퍼(absolute inset-0
-          overflow-hidden)로 클론 4개만 nav 크기에 시각적으로 가둔다. 클론 각자의 scrollWidth는
+          overflow-hidden)로 클론 5개만 nav 크기에 시각적으로 가둔다. 클론 각자의 scrollWidth는
           자기 박스 자체의 내재 크기라 조상의 overflow-hidden 클리핑과 무관 — 측정치는 그대로 정확
           (실측 확인 완료). */}
       <div aria-hidden className="pointer-events-none invisible absolute inset-0 overflow-hidden">
-        {([0, 1, 2, 3] as const).map((s) => (
+        {([0, 1, 2, 3, 4] as const).map((s) => (
           <div
             key={s}
-            ref={[measure0Ref, measure1Ref, measure2Ref, measure3Ref][s]}
+            ref={[measure0Ref, measure1Ref, measure2Ref, measure3Ref, measure4Ref][s]}
             className="absolute left-0 top-0 flex w-max items-center"
           >
             <NavMeasureRow stage={s} lang={lang} userName={userName} activeIdx={tabIndex} loggedIn={user !== null} t={t} />

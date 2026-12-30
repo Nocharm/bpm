@@ -1,16 +1,15 @@
 // 상단 네비 4단계 반응형 실구동 검증 — top-nav.tsx가 폭 실측 기반(pickDisplayStage)으로
 // S0(현행) → S1(탭 비활성 아이콘만) → S2(피드백 아이콘만) → S3(언어 1버튼) → S4(이름→User 아이콘)
+// → S5(버전·활성 탭 글자 숨김)
 // 순으로 누적 강등되며, 줄바꿈·좌우그룹 충돌·가로 넘침·문서 오버플로 없이 전환되는지 확인
 // (Task 3, T9 교훈 준수). 문서 오버플로 체크는 코드리뷰 발견 픽스(측정 복제 클리핑 래퍼) 회귀 가드.
 //
 // 실행 (frontend/ 에서): node scripts/pw-verify-topnav-responsive.mjs
 // 전제: backend :8000 + frontend :3000 기동, playwright-core 설치.
 //
-// 실측 결과 각주(설계 스펙 §5의 "760px→S4" 가정 보정): 시드 데이터(admin.sys="System Admin",
-// 표준 EN/KO 라벨) 기준 760px는 S1까지만 내려간다(피드백 라벨 700px대까지 유지, 언어/이름은 stage>=2
-// 필요). 진짜 S4는 avail<~644px(폭 ~660px대 후반 경계) 부터 — 이는 버그가 아니라 pickDisplayStage가
-// "필요한 만큼만" 강등하는 설계대로 동작한 결과. 760은 실측대로 S1 앵커로 단언하고, 별도 SUPPLEMENTARY
-// 폭(600px)에서 S4 도달을 확인해 캐스케이드 전 구간이 실제로 배선됐음을 검증한다.
+// 앵커 폭은 시드 데이터(admin.sys="System Admin", 표준 EN/KO 라벨) 실측값이다. 2026-12-31 글자 이름이
+// 로고로 바뀌며 41px 넓어져 S1은 760 → 900, S4는 600 → 740으로 옮겼고, 로고는 글자처럼 접히지 않아
+// 600px에서는 S5(버전·활성 탭 글자 숨김)까지 내려간다. 로고와 버전의 밑선·측정 복제의 로고 폭도 함께 본다.
 import { chromium } from "playwright-core";
 
 const CHROME =
@@ -23,8 +22,10 @@ const SHOT_DIR =
   process.env.SHOT_DIR ??
   "/private/tmp/claude-501/-Users-hyeonjin-Documents-bpm/52181cf7-17a0-4fb1-bdd6-38f77defa103/scratchpad";
 
-const WIDTHS = [1440, 1200, 1000, 860, 760];
-const S4_CONFIRM_WIDTH = 600; // 실측 S4 임계(avail<~644, 폭 ~660대) 아래 안전 여유폭
+const WIDTHS = [1440, 1200, 1000, 900, 760];
+const S1_WIDTH = 900; // S1 구간 en 861~938px·ko 844~937px의 안쪽
+const S4_WIDTH = 740; // S4 구간 704~776px의 안쪽
+const S5_WIDTH = 600; // S5 구간 약 568~702px의 안쪽(그 아래는 다 접어도 넘친다)
 const LANGS = ["en", "ko"];
 
 const results = [];
@@ -106,6 +107,40 @@ async function measure(label) {
   return { count: data.visible.length, midYs, overflowPx, collisionPx, docOverflowPx };
 }
 
+// 로고 — 글자 밑선(viewBox y=100)이 버전 글자의 밑선과 맞는지, 측정 복제의 로고가 보이는 로고와 같은 크기인지.
+async function checkLogo(label) {
+  const logo = await page.evaluate(() => {
+    const size = (el) => {
+      const r = el.getBoundingClientRect();
+      return { width: r.width, height: r.height };
+    };
+    const link = document.querySelector('[data-id="nav-brand"]');
+    const svg = link.querySelector("svg");
+    const box = svg.viewBox.baseVal;
+    const rect = svg.getBoundingClientRect();
+    // 폭·높이 0인 inline-block의 아래 변이 그 줄의 밑선이다
+    const probe = document.createElement("span");
+    probe.style.cssText = "display:inline-block;width:0;height:0";
+    document.querySelector('[data-id="nav-app-version"]').appendChild(probe);
+    const versionBaseline = probe.getBoundingClientRect().bottom;
+    probe.remove();
+    return {
+      name: link.textContent,
+      live: size(svg),
+      clones: Array.from(document.querySelectorAll("nav > [aria-hidden] > div")).map((c) => size(c.querySelector("svg"))),
+      baselineGap: rect.top + ((100 - box.y) / box.height) * rect.height - versionBaseline,
+    };
+  });
+  check(`${label}: logo keeps the text name for screen readers`, logo.name === "Business Process Map", logo.name);
+  check(`${label}: logo height 22.5px`, Math.abs(logo.live.height - 22.5) < 0.1, `height=${logo.live.height}`);
+  check(
+    `${label}: measurement clones use the same logo`,
+    logo.clones.length === 5 && logo.clones.every((c) => Math.abs(c.width - logo.live.width) < 0.1),
+    `live=${logo.live.width} clones=[${logo.clones.map((c) => c.width).join(",")}]`,
+  );
+  check(`${label}: version sits on the logo baseline`, Math.abs(logo.baselineGap) <= 0.5, `gap=${logo.baselineGap.toFixed(2)}`);
+}
+
 async function shot(name) {
   await page.screenshot({ path: `${SHOT_DIR}/topnav-${name}.png` }).catch(() => {});
 }
@@ -113,7 +148,7 @@ async function shot(name) {
 // 탭 라벨 offsetWidth>0 개수 — 비활성 아이콘만(S1+)인지 라벨 노출(S0)인지 판정.
 async function countVisibleTabLabels() {
   return page.evaluate(() => {
-    const links = document.querySelectorAll('nav > div:first-child a[href]');
+    const links = document.querySelectorAll('nav > div:first-child a[href]:not([data-id="nav-brand"])');
     let n = 0;
     for (const link of links) {
       const span = link.querySelector("span");
@@ -202,6 +237,7 @@ try {
       await measure(`${lang}@${width}px`);
 
       if (width === 1440) {
+        await checkLogo(`${lang}@1440px`);
         // S0 앵커: 탭 라벨 3개 모두 노출 + 피드백 라벨 노출 + 언어 버튼 2개 + 유저 이름 텍스트.
         const tabLabels = await countVisibleTabLabels();
         check(`${lang}@1440px: S0 - 3 tab labels visible`, tabLabels === 3, `tabLabels=${tabLabels}`);
@@ -211,36 +247,42 @@ try {
         check(`${lang}@1440px: S0 - user name text (no icon)`, await userShowsNameText());
       }
 
-      if (width === 760) {
-        // S1 앵커(실측 보정 — 스펙 초안의 "760→S4" 가정은 실 시드 데이터로 재현 안 됨, 위 헤더 각주
-        // 참고): 탭만 강등(비활성 아이콘만), 피드백/언어/이름은 아직 S0 그대로.
+      if (width === S1_WIDTH) {
+        // S1 앵커(위 헤더 각주 참고): 탭만 강등(비활성 아이콘만), 피드백/언어/이름은 아직 S0 그대로.
         const tabLabels = await countVisibleTabLabels();
-        check(`${lang}@760px: S1 - exactly 1 tab label (only active)`, tabLabels === 1, `tabLabels=${tabLabels}`);
-        check(`${lang}@760px: S1 - feedback label still visible (not yet S2)`, await feedbackLabelVisible());
+        check(`${lang}@${S1_WIDTH}px: S1 - exactly 1 tab label (only active)`, tabLabels === 1, `tabLabels=${tabLabels}`);
+        check(`${lang}@${S1_WIDTH}px: S1 - feedback label still visible (not yet S2)`, await feedbackLabelVisible());
         const langCount = await langButtonCount();
-        check(`${lang}@760px: S1 - still 2 lang buttons (not yet S3)`, langCount === 2, `count=${langCount}`);
-        check(`${lang}@760px: S1 - user still shows name text (not yet S4)`, await userShowsNameText());
+        check(`${lang}@${S1_WIDTH}px: S1 - still 2 lang buttons (not yet S3)`, langCount === 2, `count=${langCount}`);
+        check(`${lang}@${S1_WIDTH}px: S1 - user still shows name text (not yet S4)`, await userShowsNameText());
       }
 
       await shot(`${lang}-${width}`);
     }
 
-    // SUPPLEMENTARY: 공식 5폭 스윕에는 없지만, 캐스케이드 최종 단계(S4)가 실제로 렌더되는지
-    // end-to-end 확인하는 폭. 실측 임계(avail<~644px, 폭 ~660대 경계) 아래 안전 여유.
-    section(`lang=${lang} - S4 confirmation (supplementary ${S4_CONFIRM_WIDTH}px)`);
-    await page.setViewportSize({ width: S4_CONFIRM_WIDTH, height: 900 });
-    await page.waitForTimeout(400);
-    await measure(`${lang}@${S4_CONFIRM_WIDTH}px(S4-confirm)`);
-    const tabLabels = await countVisibleTabLabels();
-    check(`${lang}@${S4_CONFIRM_WIDTH}px: S4 - ≤1 tab label visible`, tabLabels <= 1, `tabLabels=${tabLabels}`);
-    check(`${lang}@${S4_CONFIRM_WIDTH}px: S4 - no feedback label`, !(await feedbackLabelVisible()));
-    const langCount = await langButtonCount();
-    check(`${lang}@${S4_CONFIRM_WIDTH}px: S4 - 1 lang button`, langCount === 1, `count=${langCount}`);
-    check(`${lang}@${S4_CONFIRM_WIDTH}px: S4 - user renders svg icon not name text`, await userShowsIcon());
-    await shot(`${lang}-${S4_CONFIRM_WIDTH}-s4confirm`);
+    // S4: 이름이 아이콘으로, 버전과 활성 탭 글자는 아직 보인다.
+    section(`lang=${lang} - S4 (${S4_WIDTH}px)`);
+    await page.setViewportSize({ width: S4_WIDTH, height: 900 });
+    await page.waitForTimeout(600); // 라벨 접힘 트랜지션(350ms)까지
+    await measure(`${lang}@${S4_WIDTH}px`);
+    check(`${lang}@${S4_WIDTH}px: S4 - exactly 1 tab label`, (await countVisibleTabLabels()) === 1);
+    check(`${lang}@${S4_WIDTH}px: S4 - no feedback label`, !(await feedbackLabelVisible()));
+    check(`${lang}@${S4_WIDTH}px: S4 - 1 lang button`, (await langButtonCount()) === 1);
+    check(`${lang}@${S4_WIDTH}px: S4 - user renders svg icon not name text`, await userShowsIcon());
+    check(`${lang}@${S4_WIDTH}px: S4 - version visible`, (await page.locator('[data-id="nav-app-version"]').count()) === 1);
+    await shot(`${lang}-${S4_WIDTH}-s4`);
+
+    // S5: 로고가 접히지 않으므로 버전과 활성 탭 글자를 숨겨 넘침을 막는다.
+    section(`lang=${lang} - S5 (${S5_WIDTH}px)`);
+    await page.setViewportSize({ width: S5_WIDTH, height: 900 });
+    await page.waitForTimeout(600);
+    await measure(`${lang}@${S5_WIDTH}px`);
+    check(`${lang}@${S5_WIDTH}px: S5 - no tab label`, (await countVisibleTabLabels()) === 0);
+    check(`${lang}@${S5_WIDTH}px: S5 - version hidden`, (await page.locator('[data-id="nav-app-version"]').count()) === 0);
+    await shot(`${lang}-${S5_WIDTH}-s5`);
   }
 
-  // S1 인터랙션 sanity — 760px(위에서 실측 확인된 S1 경계)에서 비활성(아이콘만) 탭을 클릭하면
+  // S1 인터랙션 sanity — S1_WIDTH(위에서 실측 확인된 S1 경계)에서 비활성(아이콘만) 탭을 클릭하면
   // 실제로 이동하는지. 홈('/')이 활성이므로 비활성 탭(/notices)을 클릭.
   section("S1 interaction sanity");
   await page.evaluate(() => {
@@ -248,10 +290,10 @@ try {
     window.localStorage.setItem("bpm.lang", "en");
   });
   await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
-  await page.setViewportSize({ width: 760, height: 900 });
+  await page.setViewportSize({ width: S1_WIDTH, height: 900 });
   await page.waitForTimeout(400);
-  const tabLabelsAt760 = await countVisibleTabLabels();
-  check("S1 interaction sanity: precondition - 760px is S1 (icon-only inactive tabs)", tabLabelsAt760 === 1, `tabLabels=${tabLabelsAt760}`);
+  const tabLabelsAtS1 = await countVisibleTabLabels();
+  check("S1 interaction sanity: precondition - S1 (icon-only inactive tabs)", tabLabelsAtS1 === 1, `tabLabels=${tabLabelsAtS1}`);
   await page.locator('nav a[href="/notices"]').click();
   await page.waitForURL(/\/notices/, { timeout: 5000 }).catch(() => {});
   check(

@@ -4,7 +4,7 @@
 
 > 생성 파일 — 손으로 고치지 말고 `node scripts/build-component-catalog.mjs`(frontend/)로 재생성한다. 컴포넌트를 추가·이동·삭제하거나 사용처가 바뀌면 같은 커밋에서 재생성. `--check`는 최신 여부만 검사. 역할 열이 비어 있으면 그 파일에 머리 주석(한 줄 역할 설명)이 없다는 뜻 — 주석을 채운다.
 
-총 336개 · 2026-12-28 기준
+총 338개 · 2026-12-30 기준
 
 ## components/
 
@@ -24,7 +24,9 @@
 | `attribute-read-rows.tsx` | `AttributeReadRows` | 읽기 전용 BPM 속성 행 | `app/maps/[mapId]/page.tsx` |
 | `auth-loading.tsx` | `AuthLoadingScreen` |   | `app/login/page.tsx`, `components/providers.tsx` |
 | `auto-height.tsx` | `AutoHeight` | 내용 높이에 맞춰 늘어나고, 바뀔 때 부드럽게 전환되는 컨테이너. | `app/inbox/page.tsx`, `components/group-bulk-modal.tsx`, `components/node-summary-modal.tsx`, `components/permissions/subprocess-designation-modal.tsx` |
+| `bpm-app-icon.tsx` | `BpmAppIcon` | 앱 아이콘(로그인 화면) | `app/login/page.tsx` |
 | `bpm-attribute-picker.tsx` | `BpmAttributePicker` | 노드 BPM 속성 담당자·부서 피커(편집 전용) | `app/maps/[mapId]/page.tsx` |
+| `bpm-logo.tsx` | `BpmLogo` | 상단 막대의 서비스 로고(글자 윤곽선) | `components/top-nav.tsx` |
 | `branch-icon.tsx` | `BranchGlyph` | 분기(Yes/No/Other) 아이콘 | `app/maps/[mapId]/page.tsx`, `components/edge-branch-modal.tsx`, `components/edge-select-modal.tsx`, `components/swap-outputs-modal.tsx` |
 | `canvas-zoom-scale.tsx` | `CanvasZoomScale` | 캔버스 줌 컨트롤 pill | `app/maps/[mapId]/page.tsx` |
 | `change-summary-section.tsx` | `ChangeSummaryDisclosure`, `ChangeSummarySection` | 기준 버전 대비 변경 요약 | `app/maps/[mapId]/page.tsx`, `components/framework-confirm-section.tsx` |

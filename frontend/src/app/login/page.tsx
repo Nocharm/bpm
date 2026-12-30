@@ -1,10 +1,11 @@
 "use client";
 
-import { Lock, LogIn, LogOut, Workflow } from "lucide-react";
+import { Lock, LogIn, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { AuthLoadingScreen } from "@/components/auth-loading";
+import { BpmAppIcon } from "@/components/bpm-app-icon";
 import { DevLoginModal } from "@/components/dev-login-modal";
 import { LdapLoginForm } from "@/components/ldap-login-form";
 import { setDevUser } from "@/lib/api";
@@ -138,11 +139,8 @@ export default function LoginPage() {
     <div className="flex flex-1 items-center justify-center bg-surface-pearl">
       <div className="flex flex-col items-center">
         <div data-id="login-card" className="w-80 rounded-md border border-hairline bg-surface p-6 shadow-lg">
-          <div
-            data-id="login-brand"
-            className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-lg bg-accent-tint"
-          >
-            <Workflow size={28} strokeWidth={1.5} className="text-accent" />
+          <div data-id="login-brand" className="mx-auto mb-4 h-14 w-14">
+            <BpmAppIcon className="h-14 w-14" />
           </div>
           <p className="mb-1 text-body-strong display-strong text-ink">{t("login.title")}</p>
           <p className="mb-4 text-caption text-ink-muted">{t("login.subtitle")}</p>
