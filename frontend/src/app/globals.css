@@ -166,11 +166,11 @@
   --breakpoint-split: 61.25rem;
 }
 
-/* 로고의 강조색 — 사용자가 고른 강조색을 따라간다(components/bpm-logo.tsx) */
+/* 로고의 강조색 — 사용자가 고른 강조색을 따라간다(components/bpm-logo.tsx · bpm-app-icon.tsx) */
 :root {
   --logo-accent: var(--color-accent);
-  /* 앱 아이콘의 s — 검은 바탕이라 밝힌 강조색. 비율은 기본 바이올렛에서 원본 #a891ff가 나오는 값이고, 탭 아이콘(lib/tab-icon.ts)과 같다 */
-  --logo-icon-accent: color-mix(in srgb, var(--color-accent) 58.1%, white);
+  /* 앱 아이콘 바탕 — accent-tint(11%)는 흰 배경에서 묻혀 한 단계 진하게. 탭 아이콘(lib/tab-icon.ts)과 같은 비율 */
+  --logo-icon-bg: color-mix(in srgb, var(--color-accent) 20%, white);
 }
 
 body {

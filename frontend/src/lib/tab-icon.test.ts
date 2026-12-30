@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applyTabIcon, getIconColor, ICON_BASE_COLOR } from "./tab-icon";
+import { applyTabIcon, getIconColors } from "./tab-icon";
 
 const ICON_SVG = readFileSync(join(process.cwd(), "src/app/icon.svg"), "utf8");
 
@@ -26,16 +26,18 @@ afterEach(() => {
 });
 
 describe("tab icon", () => {
-  it("icon.svg uses the base color, which is what the default accent resolves to", () => {
-    expect(ICON_SVG).toContain(ICON_BASE_COLOR);
-    expect(getIconColor("violet")).toBe(ICON_BASE_COLOR);
+  it("icon.svg is drawn in the colors the default accent resolves to", () => {
+    expect(ICON_SVG).toContain(getIconColors("violet").accent);
+    expect(ICON_SVG).toContain(getIconColors("violet").background);
   });
 
   it("recolors the icon for a chosen accent and restores the file for the default", async () => {
     await applyTabIcon("ocean");
-    expect(getHref()).toContain(getIconColor("ocean"));
+    expect(getHref()).toContain(getIconColors("ocean").accent);
+    expect(getHref()).toContain(getIconColors("ocean").background);
     expect(getHref()).not.toContain(" | ");
-    expect(getHref()).not.toContain(ICON_BASE_COLOR);
+    expect(getHref()).not.toContain(getIconColors("violet").accent);
+    expect(getHref()).not.toContain(getIconColors("violet").background);
 
     await applyTabIcon("violet");
     expect(getHref()).toBe("http://localhost/icon.svg");
